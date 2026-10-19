@@ -527,7 +527,7 @@
     <!-- Side slots at 9 and 3 o'clock: empty by default, pick a source in the editor -->
     <ComplicationSlot slotId="4" x="20" y="200" width="72" height="72" supportedTypes="SHORT_TEXT RANGED_VALUE" isCustomizable="TRUE">
       <Variant mode="AMBIENT" target="alpha" value="0" />
-      <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY" />
+      <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingOval x="0" y="0" width="72" height="72" />
       <Complication type="SHORT_TEXT">
         <PartDraw x="0" y="0" width="72" height="72">
@@ -568,7 +568,7 @@
     </ComplicationSlot>
     <ComplicationSlot slotId="5" x="358" y="200" width="72" height="72" supportedTypes="SHORT_TEXT RANGED_VALUE" isCustomizable="TRUE">
       <Variant mode="AMBIENT" target="alpha" value="0" />
-      <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY" />
+      <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingOval x="0" y="0" width="72" height="72" />
       <Complication type="SHORT_TEXT">
         <PartDraw x="0" y="0" width="72" height="72">
