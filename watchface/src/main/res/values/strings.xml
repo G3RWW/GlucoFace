@@ -11,6 +11,26 @@
     <string name="glucose_bar">Large + range bar</string>
     <string name="glucose_compact">Compact</string>
 
+    <string name="cfg_time_font">Time font</string>
+    <string name="font_system">System</string>
+    <string name="font_digital">Digital</string>
+    <string name="font_tall">Tall</string>
+    <string name="font_mono">Mono</string>
+    <string name="font_rounded">Rounded</string>
+
+    <string name="cfg_hand_style">Hand style</string>
+    <string name="hand_classic">Classic</string>
+    <string name="hand_slim">Slim</string>
+    <string name="hand_skeleton">Outline</string>
+    <string name="hand_lollipop">Lollipop</string>
+
+    <string name="cfg_glucose_colors">Glucose colours</string>
+    <string name="gcolors_classic">Classic (red / green / amber)</string>
+    <string name="gcolors_colorblind">Colour-blind friendly</string>
+    <string name="gcolors_soft">Soft</string>
+    <string name="gcolors_white">White in range</string>
+    <string name="gcolors_night">Night (dimmed)</string>
+
     <string name="cfg_background">Background</string>
     <string name="bg_black">Black (best battery)</string>
     <string name="bg_gradient">Gradient</string>
