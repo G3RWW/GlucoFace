@@ -50,8 +50,11 @@ What keeps the watch side cheap:
   refreshed only when a new reading arrives (about every 5 min), as one Data Layer push.
 - **The "3m ago" text costs nothing.** It is a `TimeDifferenceComplicationText`, which the
   system re-renders by itself without waking our app.
-- **Stale detection is one deferred job** that each new reading replaces. While data flows
-  it never runs. If data stops, it fires once and greys the number out.
+- **Stale detection is one non-wakeup alarm** that each new reading replaces. While data flows
+  it never fires. If data stops, it greys the number out the next time the watch is awake
+  anyway. It never wakes the watch on its own.
+- **WorkManager is not started unless you enable the watch's Nightscout fallback.** The app
+  process wakes for every reading, so skipping that start-up work saves time on each wake.
 - **All network work happens on the phone.** xDrip+ is push-based (no polling at all).
   Nightscout is fetched once per expected reading (last reading + 5 min 20 s) with inexact,
   Doze-friendly alarms.
@@ -59,11 +62,13 @@ What keeps the watch side cheap:
   extra complications. AOD keeps only the time, date (dimmed) and glucose on black.
 - **The seconds hand/digits are off by default.** Turning them on forces a redraw every second.
 - **The animated background plays once** when you raise your wrist or tap, then holds still.
-  It never loops.
+  It never loops. The bundled GIF is small (300×300, 12 frames, about 4 MB once decoded), so the
+  face loads quickly. A large GIF is the most common reason a watch face loads slowly.
 - **The standalone Nightscout fallback on the watch is off by default.** When enabled it runs
   at most every 15 min, and only touches the network if the phone has gone quiet for more than 6 min.
 
-Best battery settings: **Background = Black**, seconds off, xDrip+ as the source.
+Best battery settings: **Background = Black**, seconds off, xDrip+ as the source,
+only the complications you actually use.
 
 ## Build and install (Android Studio)
 
@@ -85,6 +90,14 @@ Best battery settings: **Background = Black**, seconds off, xDrip+ as the source
    - `phone` run configuration → your phone
 4. **Choose the face:** long-press the current face → swipe to the end → **+** → *GlucoFace*.
    You can also do this in the Galaxy Wearable app → Watch faces.
+
+## The watch app
+
+Open **GlucoFace** from the watch's app list, or tap the glucose value on the face. It shows
+the current value (coloured like the face), delta, age and source, plus a **Refresh** button.
+The layout scales to the screen size and scrolls with touch or the rotating bezel, so the
+button stays reachable on any watch size. With Nightscout as the source, Refresh fetches
+right away. Otherwise it redraws the complication with the latest stored reading.
 
 ## Data source setup (phone app)
 
@@ -126,10 +139,24 @@ Long-press the face → **Customise** (or use Galaxy Wearable app → Watch face
 | Option | Choices |
 |--------|---------|
 | Clock style | Digital · Analog · Analog + digital |
+| Glucose style | **Large** · **Large + range bar** (red/green/amber bar with a dot showing where you are) · **Compact** (value and delta on one line) |
 | Background | Black (best battery) · Gradient · **My photos** · **Animated** |
 | Accent colour | Mint · Ice · Amber · Rose · Violet · White |
 | Seconds | on / off (off is better for battery) |
-| Complications | Tap any slot to change its data source, or set it to *Empty* to hide it. Defaults: glucose, watch battery, steps, next calendar event. |
+| Complications | Tap any slot to change its data source, or set it to *Empty* to hide it. See the slot map below. |
+
+Complication slots:
+
+| Slot | Position | Default | Shows |
+|------|----------|---------|-------|
+| Glucose | top centre | Glucose (GlucoFace) | value + trend, delta + age, colour by range |
+| Left / right | 9 and 3 o'clock (round) | empty | any short text, or a ring for ranged values (battery, goals…) |
+| Bottom left / bottom right | below the time | watch battery / steps | short text or a value with a bar |
+| Bottom | lowest line | next calendar event | long text |
+
+To use a side slot: Customise → swipe to the complications page → tap the left or right circle
+→ pick a data source. Any complication works there, including Glucose (GlucoFace), e.g. as a
+second, compact glucose readout.
 
 Glucose colours: **red** = below range, **green** = in range, **amber** = above range,
 **grey** = no reading for 11+ min. Under the value you see the delta and the reading's age,
@@ -143,15 +170,31 @@ Until you pick something, `bg_default.png` is shown.
 ### Your own GIF
 WFF has no picker for animated images, so a GIF has to be bundled into the APK:
 1. Replace `watchface/src/main/res/drawable/bg_anim.gif` with your GIF. Keep the same file
-   name and resize it to **450×450**.
-2. Keep it small: a few seconds and a reduced colour palette (under about 1 MB) decodes faster
-   and drains less battery.
+   name. It is stretched to fill the screen, so **300×300** is plenty.
+2. Keep it small: the watch decodes **every frame** into memory when the face loads
+   (width × height × 4 bytes × frames). 300×300 × 12 frames ≈ 4 MB. A 450×450 GIF with
+   60 frames would be ≈ 49 MB, which makes the face slow to load and can get it killed.
+   Aim for ≤ 15 frames and ≤ 64 colours.
 3. Reinstall `:watchface` and pick *Background → Animated*.
 
 ### Changing the layout
 Everything visual lives in `watchface/src/main/res/raw/watchface.xml`, on a 450×450 canvas
-that is scaled to the watch's 438×438 screen. To add a style, add a `ListOption` to
-`clockStyle` in `<UserConfigurations>` plus a matching `ListOption` inside the `<Scene>`.
+that the system scales to the real screen (438×438 on the Watch8 Classic, other sizes on other
+watches).
+
+That XML is **generated** by `watchface/tools/generate_watchface.py`, because the colour and
+style branches are repetitive. Edit the script, then regenerate from the project root:
+
+```
+python3 watchface/tools/generate_watchface.py watchface/src/main/res/raw/watchface.xml
+```
+
+Two Watch Face Format rules the layout relies on (breaking them makes options stop applying
+or slots disappear):
+- configurations (`ListConfiguration`, `BooleanConfiguration`) must **not be nested** inside each other in the Scene;
+- `ComplicationSlot`s must sit **outside** configurations and `Condition`s, at most 8 in total.
+  Combine options with a `Condition` expression instead, e.g.
+  `[CONFIGURATION.showSeconds] == "TRUE" && [CONFIGURATION.clockStyle] == "0"`.
 
 ## Checking the watch face XML
 

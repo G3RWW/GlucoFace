@@ -6,6 +6,11 @@
     <string name="style_analog">Analog</string>
     <string name="style_hybrid">Analog + digital</string>
 
+    <string name="cfg_glucose_style">Glucose style</string>
+    <string name="glucose_large">Large</string>
+    <string name="glucose_bar">Large + range bar</string>
+    <string name="glucose_compact">Compact</string>
+
     <string name="cfg_background">Background</string>
     <string name="bg_black">Black (best battery)</string>
     <string name="bg_gradient">Gradient</string>
