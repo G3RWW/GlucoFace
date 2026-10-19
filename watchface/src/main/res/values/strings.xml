@@ -1,0 +1,25 @@
+<resources>
+    <string name="watch_face_name">GlucoFace</string>
+
+    <string name="cfg_clock_style">Clock style</string>
+    <string name="style_digital">Digital</string>
+    <string name="style_analog">Analog</string>
+    <string name="style_hybrid">Analog + digital</string>
+
+    <string name="cfg_background">Background</string>
+    <string name="bg_black">Black (best battery)</string>
+    <string name="bg_gradient">Gradient</string>
+    <string name="bg_photo">My photos</string>
+    <string name="bg_animated">Animated</string>
+
+    <string name="cfg_theme">Accent colour</string>
+    <string name="color_mint">Mint</string>
+    <string name="color_ice">Ice</string>
+    <string name="color_amber">Amber</string>
+    <string name="color_rose">Rose</string>
+    <string name="color_violet">Violet</string>
+    <string name="color_white">White</string>
+
+    <string name="cfg_show_complications">Battery, steps and calendar</string>
+    <string name="cfg_show_seconds">Seconds (uses more battery)</string>
+</resources>

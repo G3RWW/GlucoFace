@@ -1,0 +1,145 @@
+package com.g3rww.glucoface.ui
+
+import android.os.Bundle
+import android.text.format.DateUtils
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import com.g3rww.glucoface.R
+import com.g3rww.glucoface.databinding.ActivityMainBinding
+import com.g3rww.glucoface.shared.DataSource
+import com.g3rww.glucoface.shared.GlucoseFormat
+import com.g3rww.glucoface.shared.GlucoseSettings
+import com.g3rww.glucoface.shared.GlucoseUnit
+import com.g3rww.glucoface.shared.PrefsStore
+import com.g3rww.glucoface.source.NightscoutPoller
+import com.g3rww.glucoface.sync.WearSync
+import kotlinx.coroutines.launch
+import java.util.Locale
+
+class MainActivity : AppCompatActivity() {
+
+    private lateinit var binding: ActivityMainBinding
+    private lateinit var store: PrefsStore
+
+    /** Unit the threshold fields are currently shown in, so a unit switch converts them. */
+    private var shownUnit = GlucoseUnit.MMOL
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        binding = ActivityMainBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+        store = PrefsStore(this)
+
+        load(store.settings())
+
+        binding.sourceGroup.setOnCheckedChangeListener { _, _ -> updateVisibility() }
+        binding.unitGroup.setOnCheckedChangeListener { _, _ -> convertThresholds() }
+        binding.save.setOnClickListener { save() }
+        binding.fetchNow.setOnClickListener {
+            lifecycleScope.launch {
+                val fresh = NightscoutPoller.pollNow(applicationContext)
+                Toast.makeText(
+                    this@MainActivity,
+                    if (fresh) R.string.fetch_ok else R.string.fetch_nothing_new,
+                    Toast.LENGTH_SHORT,
+                ).show()
+                renderStatus()
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        renderStatus()
+    }
+
+    private fun load(s: GlucoseSettings) {
+        binding.sourceGroup.check(if (s.source == DataSource.XDRIP) R.id.sourceXdrip else R.id.sourceNightscout)
+        shownUnit = s.unit
+        binding.unitGroup.check(if (s.unit == GlucoseUnit.MMOL) R.id.unitMmol else R.id.unitMgdl)
+        binding.low.setText(formatThreshold(s.lowMgdl, s.unit))
+        binding.high.setText(formatThreshold(s.highMgdl, s.unit))
+        binding.nsUrl.setText(s.nightscoutUrl)
+        binding.nsToken.setText(s.nightscoutToken)
+        binding.watchFallback.isChecked = s.watchStandaloneFallback
+        updateVisibility()
+    }
+
+    private fun selectedUnit() =
+        if (binding.unitGroup.checkedRadioButtonId == R.id.unitMgdl) GlucoseUnit.MGDL else GlucoseUnit.MMOL
+
+    private fun selectedSource() =
+        if (binding.sourceGroup.checkedRadioButtonId == R.id.sourceNightscout) DataSource.NIGHTSCOUT else DataSource.XDRIP
+
+    private fun updateVisibility() {
+        val ns = selectedSource() == DataSource.NIGHTSCOUT
+        binding.nightscoutSection.visibility = if (ns) android.view.View.VISIBLE else android.view.View.GONE
+        binding.xdripHelp.visibility = if (ns) android.view.View.GONE else android.view.View.VISIBLE
+    }
+
+    private fun convertThresholds() {
+        val newUnit = selectedUnit()
+        if (newUnit == shownUnit) return
+        fun convert(text: String) = text.replace(',', '.').toDoubleOrNull()
+            ?.let { formatThreshold(GlucoseFormat.fromUnit(it, shownUnit), newUnit) } ?: text
+        binding.low.setText(convert(binding.low.text.toString()))
+        binding.high.setText(convert(binding.high.text.toString()))
+        shownUnit = newUnit
+    }
+
+    private fun formatThreshold(mgdl: Double, unit: GlucoseUnit) =
+        if (unit == GlucoseUnit.MMOL) String.format(Locale.US, "%.1f", mgdl / GlucoseFormat.MGDL_PER_MMOL)
+        else String.format(Locale.US, "%.0f", mgdl)
+
+    private fun save() {
+        val unit = selectedUnit()
+        val low = binding.low.text.toString().replace(',', '.').toDoubleOrNull()?.let { GlucoseFormat.fromUnit(it, unit) }
+        val high = binding.high.text.toString().replace(',', '.').toDoubleOrNull()?.let { GlucoseFormat.fromUnit(it, unit) }
+        if (low == null || high == null || low < 40 || high > 400 || low >= high) {
+            Toast.makeText(this, R.string.invalid_thresholds, Toast.LENGTH_LONG).show()
+            return
+        }
+        val settings = GlucoseSettings(
+            source = selectedSource(),
+            unit = unit,
+            lowMgdl = low,
+            highMgdl = high,
+            nightscoutUrl = binding.nsUrl.text.toString().trim(),
+            nightscoutToken = binding.nsToken.text.toString().trim(),
+            watchStandaloneFallback = binding.watchFallback.isChecked,
+        )
+        store.saveSettings(settings)
+
+        lifecycleScope.launch {
+            if (settings.source == DataSource.NIGHTSCOUT) NightscoutPoller.pollNow(applicationContext)
+            else NightscoutPoller.cancel(applicationContext)
+            val sent = runCatching { WearSync.sendSettings(applicationContext, settings) }.isSuccess
+            Toast.makeText(
+                this@MainActivity,
+                if (sent) R.string.saved else R.string.saved_watch_offline,
+                Toast.LENGTH_SHORT,
+            ).show()
+            renderStatus()
+        }
+    }
+
+    private fun renderStatus() {
+        val settings = store.settings()
+        val r = store.latestReading()
+        binding.status.text = if (r == null) {
+            getString(R.string.status_none)
+        } else {
+            val ago = DateUtils.getRelativeTimeSpanString(r.timestamp, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
+            getString(
+                R.string.status_line,
+                GlucoseFormat.value(r.mgdl, settings.unit),
+                GlucoseFormat.unitLabel(settings.unit),
+                GlucoseFormat.arrow(r.direction),
+                GlucoseFormat.delta(r.deltaMgdl, settings.unit),
+                ago,
+                r.source,
+            )
+        }
+    }
+}
