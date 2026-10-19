@@ -4,4 +4,8 @@
     <string name="refresh">Refresh</string>
     <string name="status_no_data">No reading yet.\nOpen GlucoFace on your phone and set up xDrip+ or Nightscout.</string>
     <string name="status_detail">%1$s %2$s\n%3$s\nvia %4$s</string>
+    <string name="install_update">Install update (v%1$d)</string>
+    <string name="about_line">App %1$s (%2$d)\n%3$s</string>
+    <string name="about_face_version">Watch face v%1$d</string>
+    <string name="about_face_none">Watch face not installed</string>
 </resources>

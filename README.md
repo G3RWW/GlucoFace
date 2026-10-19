@@ -99,6 +99,33 @@ only the complications you actually use.
 > (`com.g3rww.glucoface.watchface`)? Remove it once:
 > `adb uninstall com.g3rww.glucoface.watchface`. Otherwise you'll see two GlucoFace entries.
 
+## Updating the watch (no Play Store, no watch debugging)
+
+The phone app carries **both** the watch app and the watch face. After you install a new phone
+app, it brings the watch up to date by itself:
+
+1. The phone compares what the watch reports with what it carries.
+2. If the **watch app** is older, it sends it; the watch app installs its own update.
+3. The updated watch app restarts and reports its new version, so the phone sends the
+   **watch face** if that is older too (Watch Face Push, below).
+
+The button **Update watch now (app + watch face)** does the same right away, and the phone app's
+About section shows the versions on both sides.
+
+**The first watch app update needs you once.** Android asks before an app installs updates to
+itself. When the phone says the update is on the watch, open **GlucoFace on the watch**, tap
+**Install update**, allow installs from GlucoFace, and confirm. From then on GlucoFace is the
+app's own installer, and Android 12+ lets later updates install silently in the background.
+
+Notes:
+- The watch app must be version **1.4 or newer** (installed once from Android Studio) to receive
+  updates this way.
+- Bump `versionCode` in `wear/build.gradle.kts` (watch app) or `watchface/build.gradle.kts`
+  (face) for every change. The phone only sends a higher version than the watch has.
+- The bundled watch app is the minified release build, signed with the same debug key as
+  Android Studio installs, so it can update an app installed from Studio. Build both apps on
+  the same PC.
+
 ## Updating the watch face (no Play Store)
 
 The face is installed with **Watch Face Push** (Wear OS 6), the same mechanism watch face store
@@ -137,6 +164,15 @@ the current value (coloured like the face), delta, age and source, plus a **Refr
 The layout scales to the screen size and scrolls with touch or the rotating bezel, so the
 button stays reachable on any watch size. With Nightscout as the source, Refresh fetches
 right away. Otherwise it redraws the complication with the latest stored reading.
+
+### Checking versions
+Both apps show what's installed, which helps after an update:
+- **Phone app → About**: phone app version, the watch face version it carries, and what the
+  watch reports (watch app version + installed watch face version).
+- **Watch app**: its own version and the installed watch face version, under the Refresh button.
+
+The watch reports its versions when you open GlucoFace on the watch, press **Sync now**, save
+settings, or install a face.
 
 ## Data source setup (phone app)
 
@@ -189,12 +225,12 @@ Complication slots:
 | Slot | Position | Default | Shows |
 |------|----------|---------|-------|
 | Glucose | top centre | Glucose (GlucoFace) | value + trend, delta + age, colour by range |
-| Left / right | 9 and 3 o'clock (round) | empty | any short text, or a ring for ranged values (battery, goals…) |
+| Left / right edge | curved along the bezel at 9 and 3 o'clock | empty | curved, readable text (value + label, e.g. "82% Battery"); ranged values also get a progress band along the edge |
 | Bottom left / bottom right | below the time | watch battery / steps | short text or a value with a bar |
 | Bottom | lowest line | next calendar event | long text |
 
-To use a side slot: Customise → swipe to the complications page → tap the left or right circle
-→ pick a data source. Any complication works there, including Glucose (GlucoFace), e.g. as a
+To use an edge slot: Customise → Complications → tap the left or right edge → pick a data
+source. Any complication works there, including Glucose (GlucoFace), e.g. as a
 second, compact glucose readout.
 
 Glucose colours: **red** = below range, **green** = in range, **amber** = above range,

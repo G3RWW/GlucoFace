@@ -38,8 +38,8 @@ android {
         minSdk = 33 // Watch Face Push minimum. Galaxy Watch8 runs Wear OS 6 (API 36).
         targetSdk = 35
         // Bump for every face change: the watch only installs a higher versionCode.
-        versionCode = 8
-        versionName = "1.3.4"
+        versionCode = 9
+        versionName = "1.4"
     }
 
     signingConfigs {
