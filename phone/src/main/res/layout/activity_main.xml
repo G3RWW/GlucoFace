@@ -190,5 +190,17 @@
             android:layout_marginTop="16dp"
             android:text="@string/face_help"
             android:textAppearance="?attr/textAppearanceBodySmall" />
+
+        <!-- About: versions of everything, to check what is installed -->
+        <TextView
+            style="@style/SectionTitle"
+            android:text="@string/section_about" />
+
+        <TextView
+            android:id="@+id/about"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="?attr/textAppearanceBodyMedium"
+            android:textIsSelectable="true" />
     </LinearLayout>
 </ScrollView>

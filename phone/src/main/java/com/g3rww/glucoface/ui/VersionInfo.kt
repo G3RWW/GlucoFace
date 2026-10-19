@@ -1,0 +1,37 @@
+package com.g3rww.glucoface.ui
+
+import android.content.Context
+import android.net.Uri
+import com.g3rww.glucoface.shared.DataPaths
+import com.google.android.gms.wearable.DataMapItem
+import com.google.android.gms.wearable.Wearable
+import kotlinx.coroutines.tasks.await
+
+/** Versions shown in the phone app's About section. */
+object VersionInfo {
+
+    data class Watch(val appVersionName: String, val appVersionCode: Long, val faceVersion: Long?)
+
+    fun phoneVersion(context: Context): Pair<String, Long> {
+        val info = context.packageManager.getPackageInfo(context.packageName, 0)
+        return (info.versionName ?: "?") to info.longVersionCode
+    }
+
+    /** What each watch last reported (empty until a watch app has published its versions). */
+    suspend fun watches(context: Context): List<Watch> {
+        val uri = Uri.Builder().scheme("wear").authority("*").path(DataPaths.WATCH_INFO).build() // all watches
+        val buffer = Wearable.getDataClient(context).getDataItems(uri).await()
+        try {
+            return buffer.map { item ->
+                val map = DataMapItem.fromDataItem(item).dataMap
+                Watch(
+                    appVersionName = map.getString(DataPaths.KEY_APP_VERSION_NAME, "?"),
+                    appVersionCode = map.getLong(DataPaths.KEY_APP_VERSION_CODE, 0L),
+                    faceVersion = map.getLong(DataPaths.KEY_FACE_VERSION, -1L).takeIf { it >= 0 },
+                )
+            }
+        } finally {
+            buffer.release()
+        }
+    }
+}

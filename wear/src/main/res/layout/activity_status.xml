@@ -47,5 +47,12 @@
             android:text="@string/refresh"
             android:textColor="#000000"
             android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/about"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:textColor="#808080" />
     </LinearLayout>
 </ScrollView>

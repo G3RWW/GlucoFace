@@ -21,7 +21,10 @@ class DataLayerListenerService : WearableListenerService() {
             val map = DataMapItem.fromDataItem(item).dataMap.asReader()
             when (item.uri.path) {
                 DataPaths.READING -> DataMapCodec.readReading(map)?.let { GlucoseUpdates.onNewReading(this, it) }
-                DataPaths.SETTINGS -> GlucoseUpdates.onSettings(this, DataMapCodec.readSettings(map))
+                DataPaths.SETTINGS -> {
+                    GlucoseUpdates.onSettings(this, DataMapCodec.readSettings(map))
+                    WatchInfo.publish(this)
+                }
             }
         }
     }

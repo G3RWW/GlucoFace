@@ -5,6 +5,7 @@ import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.util.Log
 import androidx.wear.watchfacepush.WatchFacePushManagerFactory
+import com.g3rww.glucoface.data.WatchInfo
 import com.g3rww.glucoface.shared.DataPaths
 import com.google.android.gms.wearable.ChannelClient
 import com.google.android.gms.wearable.Wearable
@@ -46,6 +47,7 @@ object WatchFaceInstaller {
             apk.delete()
             runCatching { channelClient.close(channel).await() }
         }
+        runCatching { WatchInfo.publish(context) }
         reply(context, channel.nodeId, message)
     }
 

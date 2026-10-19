@@ -57,13 +57,17 @@ class MainActivity : AppCompatActivity() {
     private val faceResultListener = MessageClient.OnMessageReceivedListener { event ->
         if (event.path == DataPaths.FACE_RESULT) {
             val text = event.data.decodeToString()
-            runOnUiThread { Toast.makeText(this, text, Toast.LENGTH_LONG).show() }
+            runOnUiThread {
+                Toast.makeText(this, text, Toast.LENGTH_LONG).show()
+                renderAbout()
+            }
         }
     }
 
     override fun onResume() {
         super.onResume()
         renderStatus()
+        renderAbout()
         Wearable.getMessageClient(this).addListener(faceResultListener)
     }
 
@@ -187,7 +191,25 @@ class MainActivity : AppCompatActivity() {
             }
             Toast.makeText(this@MainActivity, "$sourcePart, $watchPart", Toast.LENGTH_LONG).show()
             renderStatus()
+            renderAbout()
             binding.syncNow.isEnabled = true
+        }
+    }
+
+    /** Phone app, bundled face, and what each watch reports (app + installed face). */
+    private fun renderAbout() {
+        lifecycleScope.launch {
+            val (phoneName, phoneCode) = VersionInfo.phoneVersion(applicationContext)
+            val lines = mutableListOf(getString(R.string.about_phone, phoneName, phoneCode))
+            WatchFaceSender.bundledVersion(applicationContext)?.let { lines += getString(R.string.about_face_bundled, it) }
+            val watches = runCatching { VersionInfo.watches(applicationContext) }.getOrDefault(emptyList())
+            if (watches.isEmpty()) lines += getString(R.string.about_watch_unknown)
+            for (w in watches) {
+                lines += getString(R.string.about_watch, w.appVersionName, w.appVersionCode)
+                lines += w.faceVersion?.let { getString(R.string.about_face_on_watch, it) }
+                    ?: getString(R.string.about_face_not_on_watch)
+            }
+            binding.about.text = lines.joinToString("\n")
         }
     }
 
