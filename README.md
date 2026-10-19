@@ -32,9 +32,10 @@ WFF can't do network calls, so glucose reaches the face as a **complication**:
 
 | Module       | What it is |
 |--------------|-----------|
-| `:watchface` | The WFF face (`res/raw/watchface.xml`). Resources only, no code (`hasCode=false`). |
-| `:wear`      | Watch app. Provides the **"Glucose (GlucoFace)" complication**, receives data from the phone, has an optional standalone Nightscout fallback and a small status screen. |
-| `:phone`     | Phone companion. Receives xDrip+ broadcasts or polls Nightscout, holds the settings (units, range, URL), and pushes everything to the watch. |
+| `:watchface` | The WFF face (`res/raw/watchface.xml`). Resources only, no code (`hasCode=false`). Package `com.g3rww.glucoface.watchfacepush.glucoface`, delivered with **Watch Face Push**. |
+| `:wear`      | Watch app. Provides the **"Glucose (GlucoFace)" complication**, receives data from the phone, **installs/updates the watch face** (Watch Face Push), has an optional standalone Nightscout fallback and a small status screen. |
+| `:phone`     | Phone companion. Receives xDrip+ broadcasts or polls Nightscout, holds the settings (units, range, URL), pushes everything to the watch, and **carries the watch face** for one-tap installs and updates. |
+| `buildSrc`   | `WatchFacePushPackageTask`: validates the face with Google's Watch Face Push validator at build time and bundles it, with its validation token, into `:phone` and `:wear`. |
 | `:shared`    | Models, mmol/mg conversion, trend arrows, Nightscout client, Data Layer encoding. |
 
 `:phone` and `:wear` share the applicationId `com.g3rww.glucoface`. That is required for
@@ -83,13 +84,49 @@ only the complications you actually use.
      adb pair <watch-ip>:<pair-port>      # enter the code shown on the watch
      adb connect <watch-ip>:<port>
      ```
-3. **Install all three apps:**
+3. **Install the two apps** (the watch face travels inside them, see below):
    - `wear` run configuration → the watch
-   - `watchface` → the watch. It has no activity: in the run configuration set
-     *Launch: Nothing*, or run `./gradlew :watchface:installDebug`.
    - `phone` run configuration → your phone
-4. **Choose the face:** long-press the current face → swipe to the end → **+** → *GlucoFace*.
+
+   Building either one first builds `:watchface` and checks it with Google's Watch Face Push
+   validator. If the face has a problem, the build stops and lists what to fix.
+4. **Install the face:** in the phone app press **Install / update watch face on watch**. The
+   watch confirms with a message on the phone.
+5. **Choose the face:** long-press the current face → swipe to the end → **+** → *GlucoFace*.
    You can also do this in the Galaxy Wearable app → Watch faces.
+
+> Coming from an older version that installed the face with adb
+> (`com.g3rww.glucoface.watchface`)? Remove it once:
+> `adb uninstall com.g3rww.glucoface.watchface`. Otherwise you'll see two GlucoFace entries.
+
+## Updating the watch face (no Play Store)
+
+The face is installed with **Watch Face Push** (Wear OS 6), the same mechanism watch face store
+apps use. It works like this:
+
+```
+ build ─► :watchface APK ─► Google validator ─► token ──┐
+                                                         ▼
+ phone app (carries APK + token) ──Bluetooth──► watch app ──► Watch Face Push API ──► installed face
+```
+
+To ship a face change:
+1. Change the face (`watchface.xml` / the generator), then **bump `versionCode`** in
+   `watchface/build.gradle.kts`. The watch only installs a higher version.
+2. Install the `phone` app on your phone (Android Studio, or copy the APK over). There's no need
+   to connect to the watch.
+3. Press **Install / update watch face on watch**. You'll get "Watch face updated to version N",
+   or "already up to date". Your customisations are kept.
+
+Notes:
+- Wear OS 6 lets one app hold **one** pushed face. GlucoFace uses that one slot.
+- The **watch app** itself still updates with adb / Android Studio (rarely needed), and it
+  also carries the face as its *default watch face*, installed along with it.
+- If the validator rejects the face and you need a build anyway, add
+  `-Pglucoface.skipWatchFacePush=true` (or put `glucoface.skipWatchFacePush=true` in
+  `gradle.properties`). That build carries no face.
+- Faces are signed with the debug key here. Google recommends a separate signing key for
+  pushed faces if you ever publish.
 
 ## The watch app
 
@@ -175,7 +212,8 @@ WFF has no picker for animated images, so a GIF has to be bundled into the APK:
    (width × height × 4 bytes × frames). 300×300 × 12 frames ≈ 4 MB. A 450×450 GIF with
    60 frames would be ≈ 49 MB, which makes the face slow to load and can get it killed.
    Aim for ≤ 15 frames and ≤ 64 colours.
-3. Reinstall `:watchface` and pick *Background → Animated*.
+3. Bump `versionCode` in `watchface/build.gradle.kts`, reinstall the phone app, press
+   **Install / update watch face**, and pick *Background → Animated*.
 
 ### Changing the layout
 Everything visual lives in `watchface/src/main/res/raw/watchface.xml`, on a 450×450 canvas
@@ -198,11 +236,21 @@ or slots disappear):
 
 ## Checking the watch face XML
 
-Google publishes a validator for WFF files: <https://github.com/google/watchface>
-(`third_party/wff/specification/validator`). Run it against `res/raw/watchface.xml` after
-edits. Google Play also runs it on upload.
+Every phone or watch app build runs Google's **Watch Face Push validator** on the face
+(`./gradlew :watchface:packageWatchFacePush` runs only that step). It checks the XML against
+the Watch Face Format schema, the package name and the APK contents. A failure stops the build
+and lists each problem. The standalone WFF validator is also available at
+<https://github.com/google/watchface>.
 
 ## Troubleshooting
+
+- **"Watch face failed Watch Face Push validation"** while building: the list under it names
+  each problem in `watchface.xml`. Fix it in the generator and regenerate. Needs internet the
+  first time, to download the validator from Google Maven and one helper from JitPack.
+- **"No watch with the GlucoFace watch app is connected"**: install the `wear` app on the
+  watch and keep the watch connected to the phone.
+- **"This watch needs Wear OS 6"**: Watch Face Push only exists on Wear OS 6+. On older
+  watches install the face directly: `./gradlew :watchface:installRelease`.
 
 - **Editor changes show in the preview but not on the face.** Wear OS caches a face's
   options and slot bindings per installed instance. After reinstalling a changed

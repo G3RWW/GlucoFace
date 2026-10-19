@@ -6,6 +6,19 @@ object DataPaths {
     const val READING = "$PREFIX/reading"
     const val SETTINGS = "$PREFIX/settings"
 
+    /** Watch Face Push: phone streams the face APK over a channel, watch replies with a message. */
+    const val FACE_CHANNEL = "$PREFIX/face"
+    const val FACE_RESULT = "$PREFIX/face-result"
+
+    /** Capability the watch app advertises (wear/src/main/res/values/wear.xml). */
+    const val WATCH_APP_CAPABILITY = "glucoface_watch_app"
+
+    /** Package of the pushed watch face (must be "<watch app package>.watchfacepush.<name>"). */
+    const val FACE_PACKAGE = "com.g3rww.glucoface.watchfacepush.glucoface"
+
+    /** Version of the face transfer stream format. */
+    const val FACE_STREAM_FORMAT = 1
+
     const val KEY_MGDL = "mgdl"
     const val KEY_TIMESTAMP = "ts"
     const val KEY_DIRECTION = "dir"
