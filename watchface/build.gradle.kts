@@ -11,8 +11,8 @@ android {
         applicationId = "com.g3rww.glucoface.watchface"
         minSdk = 33 // Wear OS 4+ (WFF v2). Galaxy Watch8 runs Wear OS 6.
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
     }
 
     buildTypes {
