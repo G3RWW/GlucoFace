@@ -41,12 +41,26 @@ object WatchFaceInstaller {
             install(context, apk, token, version)
         } catch (e: Exception) {
             Log.w(TAG, "Watch face install failed", e)
-            "Watch face install failed: ${e.message ?: e.javaClass.simpleName}"
+            "Watch face install failed: ${describe(e)}"
         } finally {
             apk.delete()
             runCatching { channelClient.close(channel).await() }
         }
         reply(context, channel.nodeId, message)
+    }
+
+    /**
+     * Exception class, error code and cause, so "an error occurred" becomes something actionable.
+     * The error code is read reflectively because its accessor differs between library versions.
+     */
+    private fun describe(e: Throwable): String {
+        val code = runCatching { e.javaClass.getMethod("getErrorCode").invoke(e) }.getOrNull()
+        return buildString {
+            append(e.javaClass.simpleName)
+            if (code != null) append(" (error code ").append(code).append(')')
+            e.message?.let { append(": ").append(it) }
+            e.cause?.let { append(" | cause: ").append(it.javaClass.simpleName).append(": ").append(it.message) }
+        }
     }
 
     private suspend fun install(context: Context, apk: File, token: String, version: Long): String {
@@ -55,6 +69,11 @@ object WatchFaceInstaller {
         // Slot ids are not stable: always read the current state right before using one.
         val state = manager.listWatchFaces()
         val ours = state.installedWatchFaceDetails.firstOrNull { it.packageName == DataPaths.FACE_PACKAGE }
+        Log.i(
+            TAG,
+            "Installing v$version (${apk.length()} bytes). Free slots: ${state.remainingSlotCount}, installed: " +
+                state.installedWatchFaceDetails.joinToString { "${it.packageName} v${it.versionCode}" },
+        )
 
         ParcelFileDescriptor.open(apk, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
             return when {
