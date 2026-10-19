@@ -125,8 +125,10 @@ Notes:
 - If the validator rejects the face and you need a build anyway, add
   `-Pglucoface.skipWatchFacePush=true` (or put `glucoface.skipWatchFacePush=true` in
   `gradle.properties`). That build carries no face.
-- Faces are signed with the debug key here. Google recommends a separate signing key for
-  pushed faces if you ever publish.
+- The face is signed with its **own key**, separate from the apps' key, as Watch Face Push
+  expects. The first build creates it in `~/.android/glucoface-watchface.jks` (outside the
+  repo). **Keep that file**: a face already on the watch can only be updated with the same
+  key. On a new PC, copy it over first, or remove the face from the watch before installing.
 
 ## The watch app
 
@@ -247,6 +249,10 @@ and lists each problem. The standalone WFF validator is also available at
 - **"Watch face failed Watch Face Push validation"** while building: the list under it names
   each problem in `watchface.xml`. Fix it in the generator and regenerate. Needs internet the
   first time, to download the validator from Google Maven and one helper from JitPack.
+- **"Watch face install failed: …"**: the message names the exception and error code. The
+  watch logs details under the tag `GlucoFaceFacePush`:
+  `adb logcat -s GlucoFaceFacePush`. If the face was installed earlier with a different key,
+  remove it first: `adb uninstall com.g3rww.glucoface.watchfacepush.glucoface`.
 - **"No watch with the GlucoFace watch app is connected"**: install the `wear` app on the
   watch and keep the watch connected to the phone.
 - **"This watch needs Wear OS 6"**: Watch Face Push only exists on Wear OS 6+. On older
