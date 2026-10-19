@@ -249,7 +249,7 @@ def side_slot(slot_id, x):
     """Round slot at 9 or 3 o'clock; empty until the user picks a data source."""
     return f'''<ComplicationSlot slotId="{slot_id}" x="{x}" y="200" width="72" height="72" supportedTypes="SHORT_TEXT RANGED_VALUE" isCustomizable="TRUE">
   <Variant mode="AMBIENT" target="alpha" value="0" />
-  <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY" />
+  <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
   <BoundingOval x="0" y="0" width="72" height="72" />
   <Complication type="SHORT_TEXT">
     <PartDraw x="0" y="0" width="72" height="72">
@@ -471,4 +471,21 @@ xml = f'''<?xml version="1.0" encoding="utf-8"?>
   </Scene>
 </WatchFace>
 '''
+# Sanity checks for rules the watch enforces at load time (a violation makes the face
+# impossible to select: "Failed to add favorite").
+import xml.etree.ElementTree as ET
+_root = ET.fromstring(xml.encode("utf-8"))
+_slots = list(_root.iter("ComplicationSlot"))
+assert len(_slots) <= 8, f"WFF allows at most 8 complication slots, found {len(_slots)}"
+for _slot in _slots:
+    _supported = _slot.get("supportedTypes").split()
+    _policy = _slot.find("DefaultProviderPolicy")
+    for _attr in ("defaultSystemProviderType", "primaryProviderType", "secondaryProviderType"):
+        _type = _policy.get(_attr) if _policy is not None else None
+        assert _type is None or _type in _supported, (
+            f"Slot {_slot.get('slotId')}: {_attr}={_type} must be one of supportedTypes {_supported}")
+    _rendered = {c.get("type") for c in _slot.findall("Complication")}
+    assert set(_supported) <= _rendered, (
+        f"Slot {_slot.get('slotId')}: every supported type needs a <Complication> ({set(_supported) - _rendered} missing)")
+
 open(out, "w").write(xml)
