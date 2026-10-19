@@ -15,10 +15,12 @@ out = sys.argv[1]
 W = 450
 C = W // 2
 
-LOW = "#FFFF5C5C"
-INRANGE = "#FF6EF0A0"
-HIGH = "#FFFFC14D"
-STALE = "#FF8C8C8C"
+# Glucose colours come from the "Glucose colours" theme picked in the editor
+# (ColorConfiguration glucoseColors: low, in range, high, stale).
+LOW = "[CONFIGURATION.glucoseColors.0]"
+INRANGE = "[CONFIGURATION.glucoseColors.1]"
+HIGH = "[CONFIGURATION.glucoseColors.2]"
+STALE = "[CONFIGURATION.glucoseColors.3]"
 GLUCOSE_PROVIDER = "com.g3rww.glucoface/com.g3rww.glucoface.complication.GlucoseComplicationService"
 
 def ind(s, n):
@@ -47,13 +49,13 @@ def title_text(y, h, size, x=0, w=260, align="CENTER"):
 # with a dot at the current zone (GlucoseZone keeps fresh values within 0..3).
 range_bar = f'''<PartDraw x="40" y="66" width="180" height="6">
   <RoundRectangle x="0" y="0" width="58" height="6" cornerRadiusX="3" cornerRadiusY="3">
-    <Fill color="#99FF5C5C" />
+    <Fill color="{LOW}" />
   </RoundRectangle>
   <RoundRectangle x="61" y="0" width="58" height="6" cornerRadiusX="3" cornerRadiusY="3">
-    <Fill color="#996EF0A0" />
+    <Fill color="{INRANGE}" />
   </RoundRectangle>
   <RoundRectangle x="122" y="0" width="58" height="6" cornerRadiusX="3" cornerRadiusY="3">
-    <Fill color="#99FFC14D" />
+    <Fill color="{HIGH}" />
   </RoundRectangle>
 </PartDraw>'''
 range_marker = f'''<PartDraw x="34" y="63" width="12" height="12">
@@ -127,27 +129,104 @@ dial = f'''<!-- Hour markers (analog styles). Dimmed in always-on. -->
 {ind(ticks, 2)}
 </Group>'''
 
-hands = f'''<Group name="hands" x="0" y="0" width="{W}" height="{W}">
-{ind(hand("Hour", "[HOUR_0_11] * 30 + [MINUTE] * 0.5", 12, C - 120, 120, "#FFFFFFFF"), 2)}
-{ind(hand("Minute", "[MINUTE] * 6", 8, C - 180, 180, "[CONFIGURATION.theme.0]"), 2)}
-  <PartDraw x="{C-9}" y="{C-9}" width="18" height="18">
-    <Ellipse x="0" y="0" width="18" height="18">
-      <Fill color="#FFFFFFFF" />
-    </Ellipse>
-  </PartDraw>
-  <PartDraw x="{C-4}" y="{C-4}" width="8" height="8">
-    <Ellipse x="0" y="0" width="8" height="8">
-      <Fill color="#FF000000" />
-    </Ellipse>
-  </PartDraw>
+def bar_hand(name, expr, w, length, color, tail=18, outline=False):
+    paint = f'<Stroke color="{color}" thickness="3" />' if outline else f'<Fill color="{color}" />'
+    return f'''<!-- {name} hand -->
+<PartDraw x="0" y="0" width="{W}" height="{W}" pivotX="0.5" pivotY="0.5">
+  <Transform target="angle" value="{expr}" />
+  <RoundRectangle x="{C - w//2}" y="{C - length}" width="{w}" height="{length + tail}" cornerRadiusX="{w//2}" cornerRadiusY="{w//2}">
+    {paint}
+  </RoundRectangle>
+</PartDraw>'''
+
+def lollipop_hand(name, expr, w, length, dot, color):
+    return f'''<!-- {name} hand -->
+<PartDraw x="0" y="0" width="{W}" height="{W}" pivotX="0.5" pivotY="0.5">
+  <Transform target="angle" value="{expr}" />
+  <RoundRectangle x="{C - w//2}" y="{C - length + dot}" width="{w}" height="{length - dot + 16}" cornerRadiusX="{w//2}" cornerRadiusY="{w//2}">
+    <Fill color="{color}" />
+  </RoundRectangle>
+  <Ellipse x="{C - dot//2}" y="{C - length}" width="{dot}" height="{dot}">
+    <Fill color="{color}" />
+  </Ellipse>
+</PartDraw>'''
+
+HOUR = "[HOUR_0_11] * 30 + [MINUTE] * 0.5"
+MINUTE = "[MINUTE] * 6"
+ACCENT = "[CONFIGURATION.theme.0]"
+# (option id, string name, hour + minute hands)
+HAND_STYLES = [
+    ("0", "hand_classic", bar_hand("Hour", HOUR, 12, 120, "#FFFFFFFF") + "\n" + bar_hand("Minute", MINUTE, 8, 180, ACCENT)),
+    ("1", "hand_slim", bar_hand("Hour", HOUR, 6, 115, "#FFFFFFFF", tail=24) + "\n" + bar_hand("Minute", MINUTE, 4, 188, ACCENT, tail=24)),
+    ("2", "hand_skeleton", bar_hand("Hour", HOUR, 16, 118, "#FFFFFFFF", outline=True) + "\n" + bar_hand("Minute", MINUTE, 12, 180, ACCENT, outline=True)),
+    ("3", "hand_lollipop", lollipop_hand("Hour", HOUR, 5, 112, 22, "#FFFFFFFF") + "\n" + lollipop_hand("Minute", MINUTE, 4, 182, 18, ACCENT)),
+]
+
+cap = f'''<PartDraw x="{C-9}" y="{C-9}" width="18" height="18">
+  <Ellipse x="0" y="0" width="18" height="18">
+    <Fill color="#FFFFFFFF" />
+  </Ellipse>
+</PartDraw>
+<PartDraw x="{C-4}" y="{C-4}" width="8" height="8">
+  <Ellipse x="0" y="0" width="8" height="8">
+    <Fill color="#FF000000" />
+  </Ellipse>
+</PartDraw>'''
+
+# Something to draw when no branch applies (e.g. hands in digital mode): fully transparent.
+NOTHING = '''<PartDraw x="0" y="0" width="1" height="1">
+  <Rectangle x="0" y="0" width="1" height="1">
+    <Fill color="#00000000" />
+  </Rectangle>
+</PartDraw>'''
+
+def flat_condition(name, branches):
+    """branches: [(expression name, expression, body)] -> one top-level Condition (WFF can't nest configurations)."""
+    exprs = "\n".join(f'<Expression name="{n}">{e}</Expression>' for n, e, _ in branches)
+    compares = "\n".join(f'<Compare expression="{n}">\n{ind(body, 2)}\n</Compare>' for n, _, body in branches)
+    return f'''<Group name="{name}" x="0" y="0" width="{W}" height="{W}">
+  <Condition>
+    <Expressions>
+{ind(exprs, 6)}
+    </Expressions>
+{ind(compares, 4)}
+    <Default>
+{ind(NOTHING, 6)}
+    </Default>
+  </Condition>
 </Group>'''
 
-def digital(y, h, size, seconds_x, seconds_y):
+hands_layer = "<!-- Analog hands: clock style (analog / analog + digital) x hand style -->\n" + flat_condition("hands", [
+    (f"hands{i}", f'[CONFIGURATION.clockStyle] != "0" &amp;&amp; [CONFIGURATION.handStyle] == "{i}"', body + "\n" + cap)
+    for i, _, body in HAND_STYLES
+])
+
+# (option id, string name, font family, size for digital, size for analog + digital).
+# Sizes differ because the fonts differ in width; all fit between the edge arcs.
+# Bundled fonts live in res/font (OFL, digits and colon only); licences in watchface/fonts/.
+TIME_FONTS = [
+    ("0", "font_system", "SYNC_TO_DEVICE", 84, 52),
+    ("1", "font_digital", "time_digital", 70, 44),
+    ("2", "font_tall", "time_tall", 104, 64),
+    ("3", "font_mono", "time_mono", 76, 48),
+    ("4", "font_rounded", "time_rounded", 82, 52),
+]
+
+def time_text(y, h, family, size, color):
+    weight = ' weight="BOLD"' if family == "SYNC_TO_DEVICE" else ""
     return f'''<DigitalClock x="0" y="{y}" width="{W}" height="{h}">
   <TimeText x="0" y="0" width="{W}" height="{h}" format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER">
-    <Font family="SYNC_TO_DEVICE" size="{size}" weight="BOLD" color="[CONFIGURATION.theme.0]" />
+    <Font family="{family}" size="{size}"{weight} color="{color}" />
   </TimeText>
 </DigitalClock>'''
+
+time_layer = "<!-- Digital time: clock style (digital / analog + digital) x time font -->\n" + flat_condition("time", [
+    (f"digital{i}", f'[CONFIGURATION.clockStyle] == "0" &amp;&amp; [CONFIGURATION.timeFont] == "{i}"',
+     time_text(200, 108, family, big, ACCENT)) for i, _, family, big, _ in TIME_FONTS
+] + [
+    (f"hybrid{i}", f'[CONFIGURATION.clockStyle] == "2" &amp;&amp; [CONFIGURATION.timeFont] == "{i}"',
+     time_text(222, 64, family, small, "#FFE0E0E0")) for i, _, family, _, small in TIME_FONTS
+])
 
 def small_slot(slot_id, x, provider, ptype):
     return f'''<ComplicationSlot slotId="{slot_id}" x="{x}" y="304" width="120" height="64" supportedTypes="SHORT_TEXT RANGED_VALUE" isCustomizable="TRUE">
@@ -368,27 +447,6 @@ date = f'''<!-- Day / month, straight from the system clock (no complication nee
   </Text>
 </PartText>'''
 
-clock_style = f'''<!-- Clock style -->
-<ListConfiguration id="clockStyle">
-  <!-- 0: digital -->
-  <ListOption id="0">
-{ind(digital(200, 108, 84, 372, 232), 4)}
-  </ListOption>
-  <!-- 1: analog -->
-  <ListOption id="1">
-{ind(hands, 4)}
-  </ListOption>
-  <!-- 2: analog + small digital time -->
-  <ListOption id="2">
-    <DigitalClock x="0" y="222" width="{W}" height="64">
-      <TimeText x="0" y="0" width="{W}" height="64" format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER">
-        <Font family="SYNC_TO_DEVICE" size="52" weight="BOLD" color="#FFE0E0E0" />
-      </TimeText>
-    </DigitalClock>
-{ind(hands, 4)}
-  </ListOption>
-</ListConfiguration>'''
-
 dial_layer = f'''<!-- Hour markers for the analog styles; below the complications so edge arcs cover them -->
 <Group name="dialLayer" x="0" y="0" width="{W}" height="{W}">
   <Condition>
@@ -451,6 +509,16 @@ colors = [
     ("4", "color_violet", "#FFB39DFF #FF2E2552"),
     ("5", "color_white", "#FFFFFFFF #FF3A3A3A"),
 ]
+# Glucose colour themes: low, in range, high, stale (no reading for 11+ min)
+GLUCOSE_COLORS = [
+    ("0", "gcolors_classic", "#FFFF5C5C #FF6EF0A0 #FFFFC14D #FF8C8C8C"),      # red / green / amber
+    ("1", "gcolors_colorblind", "#FFFF7A3D #FF56B4E9 #FFF0E442 #FF8C8C8C"),   # Okabe-Ito based: vermillion / sky blue / yellow
+    ("2", "gcolors_soft", "#FFFF8FA3 #FF8EE6C9 #FFFFD38A #FF8C8C8C"),         # pastel
+    ("3", "gcolors_white", "#FFFF6B6B #FFFFFFFF #FFFFD166 #FF7A7A7A"),        # white when in range, colour only when out
+    ("4", "gcolors_night", "#FFB34747 #FF4F9E72 #FFB38A3A #FF5A5A5A"),        # dimmed, less glare at night
+]
+glucose_color_opts = "\n".join(f'<ColorOption id="{i}" displayName="{n}" colors="{c}" />' for i, n, c in GLUCOSE_COLORS)
+
 color_opts = "\n".join(f'<ColorOption id="{i}" displayName="{n}" colors="{c}" />' for i, n, c in colors)
 
 xml = f'''<?xml version="1.0" encoding="utf-8"?>
@@ -486,6 +554,15 @@ xml = f'''<?xml version="1.0" encoding="utf-8"?>
       <ListOption id="1" displayName="glucose_bar" />
       <ListOption id="2" displayName="glucose_compact" />
     </ListConfiguration>
+    <ListConfiguration id="timeFont" displayName="cfg_time_font" defaultValue="0">
+{ind(chr(10).join(f'<ListOption id="{i}" displayName="{n}" />' for i, n, *_ in TIME_FONTS), 6)}
+    </ListConfiguration>
+    <ListConfiguration id="handStyle" displayName="cfg_hand_style" defaultValue="0">
+{ind(chr(10).join(f'<ListOption id="{i}" displayName="{n}" />' for i, n, _ in HAND_STYLES), 6)}
+    </ListConfiguration>
+    <ColorConfiguration id="glucoseColors" displayName="cfg_glucose_colors" defaultValue="0">
+{ind(glucose_color_opts, 6)}
+    </ColorConfiguration>
     <PhotosConfiguration id="bgPhotos" configType="MULTIPLE" />
     <ColorConfiguration id="theme" displayName="cfg_theme" defaultValue="0">
 {ind(color_opts, 6)}
@@ -504,7 +581,9 @@ xml = f'''<?xml version="1.0" encoding="utf-8"?>
 
 {ind(extras, 4)}
 
-{ind(clock_style, 4)}
+{ind(time_layer, 4)}
+
+{ind(hands_layer, 4)}
 
 {ind(seconds, 4)}
   </Scene>
@@ -526,5 +605,10 @@ for _slot in _slots:
     _rendered = {c.get("type") for c in _slot.findall("Complication")}
     assert set(_supported) <= _rendered, (
         f"Slot {_slot.get('slotId')}: every supported type needs a <Complication> ({set(_supported) - _rendered} missing)")
+
+for _cond in _root.iter("Condition"):
+    _names = {e.get("name") for e in _cond.iter("Expression")}
+    for _cmp in _cond.findall("Compare"):
+        assert _cmp.get("expression") in _names, f"Compare uses undefined expression {_cmp.get('expression')}"
 
 open(out, "w").write(xml)

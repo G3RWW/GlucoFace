@@ -214,6 +214,9 @@ Long-press the face → **Customise** (or use Galaxy Wearable app → Watch face
 | Option | Choices |
 |--------|---------|
 | Clock style | Digital · Analog · Analog + digital |
+| Time font | System · Digital · Tall · Mono · Rounded (digital and analog + digital styles) |
+| Hand style | Classic · Slim · Outline · Lollipop (analog styles) |
+| Glucose colours | Classic (red/green/amber) · Colour-blind friendly · Soft · White in range · Night (dimmed) |
 | Glucose style | **Large** · **Large + range bar** (red/green/amber bar with a dot showing where you are) · **Compact** (value and delta on one line) |
 | Background | Black (best battery) · Gradient · **My photos** · **Animated** |
 | Accent colour | Mint · Ice · Amber · Rose · Violet · White |
@@ -233,14 +236,21 @@ To use an edge slot: Customise → Complications → tap the left or right edge 
 source. Any complication works there, including Glucose (GlucoFace), e.g. as a
 second, compact glucose readout.
 
-Glucose colours: **red** = below range, **green** = in range, **amber** = above range,
-**grey** = no reading for 11+ min. Under the value you see the delta and the reading's age,
+Glucose colours (Classic theme): **red** = below range, **green** = in range, **amber** =
+above range, **grey** = no reading for 11+ min. Other themes swap these colours. *Colour-blind
+friendly* uses vermillion / sky blue / yellow (Okabe–Ito based). *White in range* only colours
+out-of-range values. *Night* is dimmed. Under the value you see the delta and the reading's age,
 e.g. `+0.2 3m`.
 
 ### Your own background photos
 Pick *Background → My photos*, then choose images in the photo picker of the face editor
 (on the phone). You can pick several. They rotate on every third wrist-raise or tap.
 Until you pick something, `bg_default.png` is shown.
+
+### Fonts
+The time fonts are Google Fonts under the SIL Open Font License: Orbitron, Bebas Neue, Space
+Mono and Comfortaa. They are bundled in `watchface/src/main/res/font/`, cut down to the digits
+and the colon (about 19 KB together). Licences are in `watchface/fonts/`.
 
 ### Your own GIF
 WFF has no picker for animated images, so a GIF has to be bundled into the APK:
