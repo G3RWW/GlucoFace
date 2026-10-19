@@ -14,8 +14,8 @@ android {
         applicationId = "com.g3rww.glucoface"
         minSdk = 33 // Watch Face Push library minimum
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 5
+        versionName = "1.4"
     }
 
     buildTypes {
@@ -23,6 +23,9 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            // Same key as Android Studio's debug installs, so the phone app can deliver this
+            // build as an update to an app installed from Studio (see update/AppUpdater).
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 

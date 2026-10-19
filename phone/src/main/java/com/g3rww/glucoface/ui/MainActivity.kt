@@ -16,6 +16,8 @@ import com.g3rww.glucoface.shared.PrefsStore
 import com.g3rww.glucoface.source.NightscoutPoller
 import com.g3rww.glucoface.source.ReadingPipeline
 import com.g3rww.glucoface.source.XDripWebService
+import com.g3rww.glucoface.sync.AutoUpdater
+import com.g3rww.glucoface.sync.WatchAppSender
 import com.g3rww.glucoface.sync.WatchFaceSender
 import com.g3rww.glucoface.sync.WearSync
 import com.google.android.gms.wearable.MessageClient
@@ -46,10 +48,12 @@ class MainActivity : AppCompatActivity() {
         binding.syncNow.setOnClickListener { syncNow() }
         binding.updateFace.setOnClickListener { updateWatchFace() }
         lifecycleScope.launch {
-            val version = WatchFaceSender.bundledVersion(applicationContext)
+            val app = WatchAppSender.bundledVersion(applicationContext)
+            val face = WatchFaceSender.bundledVersion(applicationContext)
             binding.faceStatus.text =
-                if (version != null) getString(R.string.face_bundled, version) else getString(R.string.face_none)
-            binding.updateFace.isEnabled = version != null
+                if (app != null || face != null) getString(R.string.face_bundled, app ?: 0, face ?: 0)
+                else getString(R.string.face_none)
+            binding.updateFace.isEnabled = app != null || face != null
         }
     }
 
@@ -57,13 +61,17 @@ class MainActivity : AppCompatActivity() {
     private val faceResultListener = MessageClient.OnMessageReceivedListener { event ->
         if (event.path == DataPaths.FACE_RESULT) {
             val text = event.data.decodeToString()
-            runOnUiThread { Toast.makeText(this, text, Toast.LENGTH_LONG).show() }
+            runOnUiThread {
+                Toast.makeText(this, text, Toast.LENGTH_LONG).show()
+                renderAbout()
+            }
         }
     }
 
     override fun onResume() {
         super.onResume()
         renderStatus()
+        renderAbout()
         Wearable.getMessageClient(this).addListener(faceResultListener)
     }
 
@@ -72,18 +80,18 @@ class MainActivity : AppCompatActivity() {
         super.onPause()
     }
 
+    /** Sends whatever is older on the watch (watch app first, then the face). */
     private fun updateWatchFace() {
         binding.updateFace.isEnabled = false
         lifecycleScope.launch {
             val message = try {
-                val watches = WatchFaceSender.send(applicationContext)
-                if (watches.isEmpty()) getString(R.string.face_no_watch)
-                else getString(R.string.face_sending, watches.joinToString())
+                AutoUpdater.check(applicationContext, manual = true).joinToString("\n")
             } catch (e: Exception) {
                 getString(R.string.face_send_failed, e.message ?: e.javaClass.simpleName)
             }
             Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
             binding.updateFace.isEnabled = true
+            renderAbout()
         }
     }
 
@@ -187,7 +195,25 @@ class MainActivity : AppCompatActivity() {
             }
             Toast.makeText(this@MainActivity, "$sourcePart, $watchPart", Toast.LENGTH_LONG).show()
             renderStatus()
+            renderAbout()
             binding.syncNow.isEnabled = true
+        }
+    }
+
+    /** Phone app, bundled face, and what each watch reports (app + installed face). */
+    private fun renderAbout() {
+        lifecycleScope.launch {
+            val (phoneName, phoneCode) = VersionInfo.phoneVersion(applicationContext)
+            val lines = mutableListOf(getString(R.string.about_phone, phoneName, phoneCode))
+            WatchFaceSender.bundledVersion(applicationContext)?.let { lines += getString(R.string.about_face_bundled, it) }
+            val watches = runCatching { VersionInfo.watches(applicationContext) }.getOrDefault(emptyList())
+            if (watches.isEmpty()) lines += getString(R.string.about_watch_unknown)
+            for (w in watches) {
+                lines += getString(R.string.about_watch, w.appVersionName, w.appVersionCode)
+                lines += w.faceVersion?.let { getString(R.string.about_face_on_watch, it) }
+                    ?: getString(R.string.about_face_not_on_watch)
+            }
+            binding.about.text = lines.joinToString("\n")
         }
     }
 

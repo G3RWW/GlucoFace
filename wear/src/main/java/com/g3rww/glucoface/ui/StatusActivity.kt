@@ -11,11 +11,13 @@ import android.widget.ScrollView
 import android.widget.TextView
 import com.g3rww.glucoface.R
 import com.g3rww.glucoface.data.GlucoseUpdates
+import com.g3rww.glucoface.data.WatchInfo
 import com.g3rww.glucoface.shared.DataSource
 import com.g3rww.glucoface.shared.GlucoseFormat
 import com.g3rww.glucoface.shared.GlucoseZone
 import com.g3rww.glucoface.shared.NightscoutClient
 import com.g3rww.glucoface.shared.PrefsStore
+import com.g3rww.glucoface.update.AppUpdater
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
@@ -30,6 +32,8 @@ class StatusActivity : Activity() {
     private lateinit var value: TextView
     private lateinit var detail: TextView
     private lateinit var refresh: TextView
+    private lateinit var about: TextView
+    private lateinit var installUpdate: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -39,6 +43,13 @@ class StatusActivity : Activity() {
         value = findViewById(R.id.value)
         detail = findViewById(R.id.detail)
         refresh = findViewById(R.id.refresh)
+        about = findViewById(R.id.about)
+        installUpdate = findViewById(R.id.installUpdate)
+        installUpdate.setOnClickListener {
+            installUpdate.isEnabled = false
+            // In the foreground, so Android can show its "allow" / "install" prompts.
+            runCatching { AppUpdater.install(this) }
+        }
         refresh.setOnClickListener { refresh() }
         value.setOnClickListener { refresh() }
         fitToScreen()
@@ -49,6 +60,26 @@ class StatusActivity : Activity() {
         // Focus lets the rotating bezel scroll the screen.
         scroll.requestFocus()
         render()
+        renderUpdate()
+        renderAbout()
+    }
+
+    private fun renderUpdate() {
+        val pending = AppUpdater.pendingVersion(this)
+        installUpdate.visibility = if (pending != null) android.view.View.VISIBLE else android.view.View.GONE
+        installUpdate.isEnabled = true
+        if (pending != null) installUpdate.text = getString(R.string.install_update, pending)
+    }
+
+    private fun renderAbout() {
+        val info = WatchInfo.read(this)
+        about.text = getString(
+            R.string.about_line,
+            info.appVersionName,
+            info.appVersionCode,
+            info.faceVersion?.let { getString(R.string.about_face_version, it) } ?: getString(R.string.about_face_none),
+        )
+        runCatching { WatchInfo.publish(this) }
     }
 
     override fun onDestroy() {
@@ -70,6 +101,7 @@ class StatusActivity : Activity() {
         value.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * 0.19f)
         detail.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * 0.062f)
         refresh.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * 0.07f)
+        about.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * 0.05f)
 
         // Touch target: at least 48 dp tall (Wear guideline), roughly half the screen wide.
         val minTouch = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 48f, metrics).toInt()
@@ -77,7 +109,12 @@ class StatusActivity : Activity() {
         refresh.minHeight = max(minTouch, (size * 0.15f).toInt())
         refresh.minWidth = (size * 0.5f).toInt()
         refresh.setPadding(hPad, 0, hPad, 0)
+        installUpdate.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * 0.06f)
+        installUpdate.minHeight = max(minTouch, (size * 0.15f).toInt())
+        installUpdate.setPadding(hPad, 0, hPad, 0)
+        (installUpdate.layoutParams as ViewGroup.MarginLayoutParams).topMargin = (size * 0.04f).toInt()
         (refresh.layoutParams as ViewGroup.MarginLayoutParams).topMargin = (size * 0.04f).toInt()
+        (about.layoutParams as ViewGroup.MarginLayoutParams).topMargin = (size * 0.04f).toInt()
     }
 
     private fun render() {

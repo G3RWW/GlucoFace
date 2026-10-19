@@ -245,35 +245,62 @@ calendar_slot = '''<ComplicationSlot slotId="3" x="90" y="370" width="270" heigh
   </Complication>
 </ComplicationSlot>'''
 
-def side_slot(slot_id, x):
-    """Round slot at 9 or 3 o'clock; empty until the user picks a data source."""
-    return f'''<ComplicationSlot slotId="{slot_id}" x="{x}" y="200" width="72" height="72" supportedTypes="SHORT_TEXT RANGED_VALUE" isCustomizable="TRUE">
+import math
+
+def arc_slot(slot_id, side):
+    """
+    Edge complication that follows the bezel (like Samsung's own faces): readable curved text
+    plus, for ranged values (battery, steps goal...), a thin progress band along the edge.
+    side = "left" (centred on 9 o'clock) or "right" (3 o'clock). Empty until the user picks a
+    data source. Angles: 0 = 12 o'clock, clockwise.
+    """
+    centre = 270 if side == "left" else 90
+    span = 70                       # degrees covered by text and band
+    a0, a1 = centre - span // 2, centre + span // 2
+    # Tap area: a box around the arc (BoundingBox is supported by every WFF version).
+    r_out, r_in = 224, 168
+    pts = [(C + r * math.sin(math.radians(a)), C - r * math.cos(math.radians(a)))
+           for r in (r_in, r_out) for a in range(a0, a1 + 1, 5)]
+    bx0, by0 = int(min(p[0] for p in pts)), int(min(p[1] for p in pts))
+    bx1, by1 = int(max(p[0] for p in pts)) + 1, int(max(p[1] for p in pts)) + 1
+    band = f'''<!-- Dark band behind the text so it stays readable over photos / hour markers -->
+<PartDraw x="0" y="0" width="{W}" height="{W}">
+  <Arc centerX="{C}" centerY="{C}" width="{2 * 196}" height="{2 * 196}" startAngle="{a0 - 3}" endAngle="{a1 + 3}">
+    <Stroke color="#8C000000" thickness="50" cap="ROUND" />
+  </Arc>
+</PartDraw>'''
+    def curved_text(template, params, size=26, color="#FFFFFFFF"):
+        p = "".join(f'<Parameter expression="{e}" />' for e in params)
+        return f'''<PartText x="0" y="0" width="{W}" height="{W}">
+  <TextCircular centerX="{C}" centerY="{C}" width="{2 * 186}" height="{2 * 186}" startAngle="{a0}" endAngle="{a1}" align="CENTER" direction="CLOCKWISE" ellipsis="TRUE">
+    <Font family="SYNC_TO_DEVICE" size="{size}" weight="BOLD" color="{color}">
+      <Template>{template}{p}</Template>
+    </Font>
+  </TextCircular>
+</PartText>'''
+    frac = f"({V} - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN])"
+    progress = f'''<!-- Progress band along the bezel -->
+<PartDraw x="0" y="0" width="{W}" height="{W}">
+  <Arc centerX="{C}" centerY="{C}" width="{2 * 214}" height="{2 * 214}" startAngle="{a0}" endAngle="{a1}">
+    <Stroke color="#40FFFFFF" thickness="7" cap="ROUND" />
+  </Arc>
+  <Arc centerX="{C}" centerY="{C}" width="{2 * 214}" height="{2 * 214}" startAngle="{a0}" endAngle="{a1}">
+    <Transform target="endAngle" value="{a0} + {frac} * {span}" />
+    <Stroke color="[CONFIGURATION.theme.0]" thickness="7" cap="ROUND" />
+  </Arc>
+</PartDraw>'''
+    return f'''<ComplicationSlot slotId="{slot_id}" x="0" y="0" width="{W}" height="{W}" supportedTypes="SHORT_TEXT RANGED_VALUE" isCustomizable="TRUE">
   <Variant mode="AMBIENT" target="alpha" value="0" />
   <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
-  <BoundingOval x="0" y="0" width="72" height="72" />
+  <BoundingBox x="{bx0}" y="{by0}" width="{bx1 - bx0}" height="{by1 - by0}" />
   <Complication type="SHORT_TEXT">
-    <PartDraw x="0" y="0" width="72" height="72">
-      <Ellipse x="1" y="1" width="70" height="70">
-        <Fill color="#26FFFFFF" />
-      </Ellipse>
-    </PartDraw>
-    <PartImage x="25" y="8" width="22" height="22" tintColor="[CONFIGURATION.theme.0]">
-      <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
-    </PartImage>
-{ind(text_part(4, 30, 64, 32, 22, "#FFFFFFFF", "[COMPLICATION.TEXT]"), 4)}
+{ind(band, 4)}
+{ind(curved_text("%s %s", ["[COMPLICATION.TEXT]", "[COMPLICATION.TITLE]"]), 4)}
   </Complication>
   <Complication type="RANGED_VALUE">
-    <!-- Ring that fills with the value -->
-    <PartDraw x="0" y="0" width="72" height="72">
-      <Arc centerX="36" centerY="36" width="64" height="64" startAngle="0" endAngle="360">
-        <Stroke color="#40FFFFFF" thickness="5" />
-      </Arc>
-      <Arc centerX="36" centerY="36" width="64" height="64" startAngle="0" endAngle="360">
-        <Transform target="endAngle" value="({V} - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]) * 360" />
-        <Stroke color="[CONFIGURATION.theme.0]" thickness="5" cap="ROUND" />
-      </Arc>
-    </PartDraw>
-{ind(text_part(6, 20, 60, 32, 22, "#FFFFFFFF", "[COMPLICATION.TEXT]"), 4)}
+{ind(band, 4)}
+{ind(progress, 4)}
+{ind(curved_text("%s %s", ["[COMPLICATION.TEXT]", "[COMPLICATION.TITLE]"]), 4)}
   </Complication>
 </ComplicationSlot>'''
 
@@ -349,12 +376,10 @@ clock_style = f'''<!-- Clock style -->
   </ListOption>
   <!-- 1: analog -->
   <ListOption id="1">
-{ind(dial, 4)}
 {ind(hands, 4)}
   </ListOption>
   <!-- 2: analog + small digital time -->
   <ListOption id="2">
-{ind(dial, 4)}
     <DigitalClock x="0" y="222" width="{W}" height="64">
       <TimeText x="0" y="0" width="{W}" height="64" format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER">
         <Font family="SYNC_TO_DEVICE" size="52" weight="BOLD" color="#FFE0E0E0" />
@@ -364,17 +389,29 @@ clock_style = f'''<!-- Clock style -->
   </ListOption>
 </ListConfiguration>'''
 
+dial_layer = f'''<!-- Hour markers for the analog styles; below the complications so edge arcs cover them -->
+<Group name="dialLayer" x="0" y="0" width="{W}" height="{W}">
+  <Condition>
+    <Expressions>
+      <Expression name="analog">[CONFIGURATION.clockStyle] != "0"</Expression>
+    </Expressions>
+    <Compare expression="analog">
+{ind(dial, 6)}
+    </Compare>
+  </Condition>
+</Group>'''
+
 extras = f'''<!--
-  Extra complications: battery, steps, next calendar event, plus two side slots. Change or hide each one in the
+  Extra complications: battery, steps, next calendar event, plus two curved edge slots. Change or hide each one in the
   editor (tap the slot -> "Empty"). Hidden in always-on via Variant.
   Slots sit directly in the Scene: WFF does not allow them inside configurations/conditions.
 -->
 {small_slot(1, 100, "WATCH_BATTERY", "RANGED_VALUE")}
 {small_slot(2, 230, "STEP_COUNT", "SHORT_TEXT")}
 {calendar_slot}
-<!-- Side slots at 9 and 3 o'clock: empty by default, pick a source in the editor -->
-{side_slot(4, 20)}
-{side_slot(5, 358)}'''
+<!-- Edge arcs at 9 and 3 o'clock: empty by default, pick a source in the editor -->
+{arc_slot(4, "left")}
+{arc_slot(5, "right")}'''
 
 # Seconds live in their own top-level Condition because configurations cannot be nested.
 seconds = f'''<!--
@@ -426,7 +463,7 @@ xml = f'''<?xml version="1.0" encoding="utf-8"?>
   Generated by watchface/tools/generate_watchface.py - edit that script and regenerate.
 
   Slots:  0 glucose (GlucoFace app)   1 battery   2 steps   3 next calendar event
-          4 left side (empty)         5 right side (empty)
+          4 left edge arc (empty)     5 right edge arc (empty)
 -->
 <WatchFace width="{W}" height="{W}">
   <Metadata key="CLOCK_TYPE" value="DIGITAL" />
@@ -462,6 +499,8 @@ xml = f'''<?xml version="1.0" encoding="utf-8"?>
 {ind(date, 4)}
 
 {ind(glucose_slot, 4)}
+
+{ind(dial_layer, 4)}
 
 {ind(extras, 4)}
 
