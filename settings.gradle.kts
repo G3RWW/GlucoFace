@@ -11,6 +11,10 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // Only for a dependency of Google's Watch Face Push validator (build time, :watchface).
+        maven("https://jitpack.io") {
+            content { includeGroup("com.github.xgouchet") }
+        }
     }
 }
 

@@ -1,14 +1,17 @@
 package com.g3rww.glucoface.data
 
+import com.g3rww.glucoface.facepush.WatchFaceInstaller
 import com.g3rww.glucoface.shared.DataMapCodec
 import com.g3rww.glucoface.shared.DataPaths
 import com.g3rww.glucoface.shared.asReader
+import com.google.android.gms.wearable.ChannelClient
 import com.google.android.gms.wearable.DataEvent
 import com.google.android.gms.wearable.DataEventBuffer
 import com.google.android.gms.wearable.DataMapItem
 import com.google.android.gms.wearable.WearableListenerService
+import kotlinx.coroutines.runBlocking
 
-/** Receives readings and settings pushed by the phone app. */
+/** Receives readings, settings and watch face updates pushed by the phone app. */
 class DataLayerListenerService : WearableListenerService() {
 
     override fun onDataChanged(dataEvents: DataEventBuffer) {
@@ -21,5 +24,14 @@ class DataLayerListenerService : WearableListenerService() {
                 DataPaths.SETTINGS -> GlucoseUpdates.onSettings(this, DataMapCodec.readSettings(map))
             }
         }
+    }
+
+    /**
+     * Watch face update streamed from the phone. Listener callbacks run on a background thread,
+     * so blocking here keeps the service alive until the install has finished.
+     */
+    override fun onChannelOpened(channel: ChannelClient.Channel) {
+        if (channel.path != DataPaths.FACE_CHANNEL) return
+        runBlocking { WatchFaceInstaller.receiveAndInstall(applicationContext, channel) }
     }
 }

@@ -7,6 +7,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.g3rww.glucoface.R
 import com.g3rww.glucoface.databinding.ActivityMainBinding
+import com.g3rww.glucoface.shared.DataPaths
 import com.g3rww.glucoface.shared.DataSource
 import com.g3rww.glucoface.shared.GlucoseFormat
 import com.g3rww.glucoface.shared.GlucoseSettings
@@ -15,7 +16,10 @@ import com.g3rww.glucoface.shared.PrefsStore
 import com.g3rww.glucoface.source.NightscoutPoller
 import com.g3rww.glucoface.source.ReadingPipeline
 import com.g3rww.glucoface.source.XDripWebService
+import com.g3rww.glucoface.sync.WatchFaceSender
 import com.g3rww.glucoface.sync.WearSync
+import com.google.android.gms.wearable.MessageClient
+import com.google.android.gms.wearable.Wearable
 import kotlinx.coroutines.launch
 import java.io.IOException
 import java.util.Locale
@@ -40,11 +44,47 @@ class MainActivity : AppCompatActivity() {
         binding.unitGroup.setOnCheckedChangeListener { _, _ -> convertThresholds() }
         binding.save.setOnClickListener { save() }
         binding.syncNow.setOnClickListener { syncNow() }
+        binding.updateFace.setOnClickListener { updateWatchFace() }
+        lifecycleScope.launch {
+            val version = WatchFaceSender.bundledVersion(applicationContext)
+            binding.faceStatus.text =
+                if (version != null) getString(R.string.face_bundled, version) else getString(R.string.face_none)
+            binding.updateFace.isEnabled = version != null
+        }
+    }
+
+    /** The watch reports the outcome of a watch face install/update. */
+    private val faceResultListener = MessageClient.OnMessageReceivedListener { event ->
+        if (event.path == DataPaths.FACE_RESULT) {
+            val text = event.data.decodeToString()
+            runOnUiThread { Toast.makeText(this, text, Toast.LENGTH_LONG).show() }
+        }
     }
 
     override fun onResume() {
         super.onResume()
         renderStatus()
+        Wearable.getMessageClient(this).addListener(faceResultListener)
+    }
+
+    override fun onPause() {
+        Wearable.getMessageClient(this).removeListener(faceResultListener)
+        super.onPause()
+    }
+
+    private fun updateWatchFace() {
+        binding.updateFace.isEnabled = false
+        lifecycleScope.launch {
+            val message = try {
+                val watches = WatchFaceSender.send(applicationContext)
+                if (watches.isEmpty()) getString(R.string.face_no_watch)
+                else getString(R.string.face_sending, watches.joinToString())
+            } catch (e: Exception) {
+                getString(R.string.face_send_failed, e.message ?: e.javaClass.simpleName)
+            }
+            Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
+            binding.updateFace.isEnabled = true
+        }
     }
 
     private fun load(s: GlucoseSettings) {

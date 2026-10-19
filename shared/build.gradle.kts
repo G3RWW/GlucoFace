@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "com.g3rww.glucoface.shared"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         minSdk = 29
