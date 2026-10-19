@@ -27,8 +27,12 @@ object GlucoseUpdates {
     fun onNewReading(context: Context, reading: GlucoseReading) {
         val store = PrefsStore(context)
         val current = store.latestReading()
-        // Ignore duplicates/out-of-order deliveries (phone + watch fallback can overlap).
-        if (current != null && reading.timestamp <= current.timestamp) return
+        // Don't store duplicates/out-of-order deliveries (phone + watch fallback can overlap),
+        // but still redraw: a manual sync from the phone re-sends the same reading.
+        if (current != null && reading.timestamp <= current.timestamp) {
+            refreshComplications(context)
+            return
+        }
         store.saveReading(reading)
         refreshComplications(context)
         scheduleStaleCheck(context, reading)

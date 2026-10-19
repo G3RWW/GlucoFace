@@ -13,6 +13,9 @@ object DataPaths {
     const val KEY_HAS_DELTA = "hasDelta"
     const val KEY_SOURCE = "src"
 
+    /** Send time; makes a manual re-sync count as a change so the watch is notified. */
+    const val KEY_SENT_AT = "sentAt"
+
     const val KEY_DATA_SOURCE = "dataSource"
     const val KEY_UNIT = "unit"
     const val KEY_LOW = "low"
