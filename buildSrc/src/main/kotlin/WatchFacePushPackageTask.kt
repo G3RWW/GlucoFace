@@ -66,6 +66,7 @@ abstract class WatchFacePushPackageTask : DefaultTask() {
             ?: throw GradleException("Expected exactly one watch face APK in ${apkDirectory.get().asFile}")
 
         checkApkContents(apk)
+        checkNotTestOnly(apk)
         val token = validate(apk, marketplacePackage.get())
 
         apk.copyTo(File(phoneAssets, "glucoface_watchface.apk"))
@@ -94,6 +95,35 @@ abstract class WatchFacePushPackageTask : DefaultTask() {
                     "(classes.dex: keep isMinifyEnabled = true for the watchface release build).",
             )
         }
+    }
+
+    /**
+     * Android Studio's Run marks APKs android:testOnly="true", and Watch Face Push then fails on
+     * the watch with INSTALL_FAILED_TEST_ONLY. The attribute name only appears in the binary
+     * manifest's string pool when the attribute is set, so a byte search is enough.
+     */
+    private fun checkNotTestOnly(apk: File) {
+        val manifest = ZipFile(apk).use { zip ->
+            zip.getEntry("AndroidManifest.xml")?.let { entry -> zip.getInputStream(entry).use { it.readBytes() } }
+        } ?: throw GradleException("${apk.name} has no AndroidManifest.xml")
+        val needles = listOf(Charsets.UTF_16LE, Charsets.UTF_8).map { "testOnly".toByteArray(it) }
+        if (needles.any { manifest.containsSequence(it) }) {
+            throw GradleException(
+                "The watch face APK is marked test-only (android:testOnly), so the watch would refuse it " +
+                    "(INSTALL_FAILED_TEST_ONLY). Android Studio adds this mark when building from Run.\n" +
+                    "Make sure gradle.properties contains android.injected.testOnly=false, or build once from " +
+                    "a terminal: gradlew :watchface:packageWatchFacePush",
+            )
+        }
+    }
+
+    private fun ByteArray.containsSequence(needle: ByteArray): Boolean {
+        if (needle.isEmpty() || needle.size > size) return false
+        outer@ for (i in 0..size - needle.size) {
+            for (j in needle.indices) if (this[i + j] != needle[j]) continue@outer
+            return true
+        }
+        return false
     }
 
     private fun writeTokenResource(dir: File, token: String) {
