@@ -11,6 +11,11 @@
     <!-- Watch Face Push: install/update the GlucoFace watch face sent by the phone app. -->
     <uses-permission android:name="com.google.wear.permission.PUSH_WATCH_FACES" />
 
+    <!-- Read the installed GlucoFace watch face's version for the About line. -->
+    <queries>
+        <package android:name="com.g3rww.glucoface.watchfacepush.glucoface" />
+    </queries>
+
     <application
         android:name=".GlucoFaceApp"
         android:allowBackup="true"

@@ -11,6 +11,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import com.g3rww.glucoface.R
 import com.g3rww.glucoface.data.GlucoseUpdates
+import com.g3rww.glucoface.data.WatchInfo
 import com.g3rww.glucoface.shared.DataSource
 import com.g3rww.glucoface.shared.GlucoseFormat
 import com.g3rww.glucoface.shared.GlucoseZone
@@ -30,6 +31,7 @@ class StatusActivity : Activity() {
     private lateinit var value: TextView
     private lateinit var detail: TextView
     private lateinit var refresh: TextView
+    private lateinit var about: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -39,6 +41,7 @@ class StatusActivity : Activity() {
         value = findViewById(R.id.value)
         detail = findViewById(R.id.detail)
         refresh = findViewById(R.id.refresh)
+        about = findViewById(R.id.about)
         refresh.setOnClickListener { refresh() }
         value.setOnClickListener { refresh() }
         fitToScreen()
@@ -49,6 +52,18 @@ class StatusActivity : Activity() {
         // Focus lets the rotating bezel scroll the screen.
         scroll.requestFocus()
         render()
+        renderAbout()
+    }
+
+    private fun renderAbout() {
+        val info = WatchInfo.read(this)
+        about.text = getString(
+            R.string.about_line,
+            info.appVersionName,
+            info.appVersionCode,
+            info.faceVersion?.let { getString(R.string.about_face_version, it) } ?: getString(R.string.about_face_none),
+        )
+        runCatching { WatchInfo.publish(this) }
     }
 
     override fun onDestroy() {
@@ -70,6 +85,7 @@ class StatusActivity : Activity() {
         value.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * 0.19f)
         detail.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * 0.062f)
         refresh.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * 0.07f)
+        about.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * 0.05f)
 
         // Touch target: at least 48 dp tall (Wear guideline), roughly half the screen wide.
         val minTouch = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 48f, metrics).toInt()
@@ -78,6 +94,7 @@ class StatusActivity : Activity() {
         refresh.minWidth = (size * 0.5f).toInt()
         refresh.setPadding(hPad, 0, hPad, 0)
         (refresh.layoutParams as ViewGroup.MarginLayoutParams).topMargin = (size * 0.04f).toInt()
+        (about.layoutParams as ViewGroup.MarginLayoutParams).topMargin = (size * 0.04f).toInt()
     }
 
     private fun render() {

@@ -138,6 +138,15 @@ The layout scales to the screen size and scrolls with touch or the rotating beze
 button stays reachable on any watch size. With Nightscout as the source, Refresh fetches
 right away. Otherwise it redraws the complication with the latest stored reading.
 
+### Checking versions
+Both apps show what's installed, which helps after an update:
+- **Phone app → About**: phone app version, the watch face version it carries, and what the
+  watch reports (watch app version + installed watch face version).
+- **Watch app**: its own version and the installed watch face version, under the Refresh button.
+
+The watch reports its versions when you open GlucoFace on the watch, press **Sync now**, save
+settings, or install a face.
+
 ## Data source setup (phone app)
 
 Open **GlucoFace** on the phone:
@@ -189,12 +198,12 @@ Complication slots:
 | Slot | Position | Default | Shows |
 |------|----------|---------|-------|
 | Glucose | top centre | Glucose (GlucoFace) | value + trend, delta + age, colour by range |
-| Left / right | 9 and 3 o'clock (round) | empty | any short text, or a ring for ranged values (battery, goals…) |
+| Left / right edge | curved along the bezel at 9 and 3 o'clock | empty | curved, readable text (value + label, e.g. "82% Battery"); ranged values also get a progress band along the edge |
 | Bottom left / bottom right | below the time | watch battery / steps | short text or a value with a bar |
 | Bottom | lowest line | next calendar event | long text |
 
-To use a side slot: Customise → swipe to the complications page → tap the left or right circle
-→ pick a data source. Any complication works there, including Glucose (GlucoFace), e.g. as a
+To use an edge slot: Customise → Complications → tap the left or right edge → pick a data
+source. Any complication works there, including Glucose (GlucoFace), e.g. as a
 second, compact glucose readout.
 
 Glucose colours: **red** = below range, **green** = in range, **amber** = above range,
