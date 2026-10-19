@@ -8,6 +8,9 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
+    <!-- Watch Face Push: install/update the GlucoFace watch face sent by the phone app. -->
+    <uses-permission android:name="com.google.wear.permission.PUSH_WATCH_FACES" />
+
     <application
         android:name=".GlucoFaceApp"
         android:allowBackup="true"
@@ -19,6 +22,11 @@
         <meta-data
             android:name="com.google.android.wearable.standalone"
             android:value="true" />
+
+        <!-- Default watch face (assets/default_watchface.apk), installed together with this app. -->
+        <meta-data
+            android:name="com.google.android.wearable.marketplace.DEFAULT_WATCHFACE_VALIDATION_TOKEN"
+            android:value="@string/default_wf_token" />
 
         <activity
             android:name=".ui.StatusActivity"
@@ -74,6 +82,13 @@
             android:exported="true">
             <intent-filter>
                 <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/glucoface"
+                    android:scheme="wear" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.CHANNEL_EVENT" />
                 <data
                     android:host="*"
                     android:pathPrefix="/glucoface"

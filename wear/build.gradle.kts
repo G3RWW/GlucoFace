@@ -7,15 +7,15 @@ plugins {
 
 android {
     namespace = "com.g3rww.glucoface"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         // Must match the phone app's applicationId (and signing key) for the Data Layer to connect.
         applicationId = "com.g3rww.glucoface"
-        minSdk = 30
+        minSdk = 33 // Watch Face Push library minimum
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
     }
 
     buildTypes {
@@ -24,6 +24,13 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
         }
+    }
+
+    // Default watch face (installed with this app) + its validation token, from
+    // :watchface:packageWatchFacePush.
+    sourceSets.getByName("main") {
+        assets.srcDir(rootProject.layout.buildDirectory.dir("watchfacepush/wear-assets").get().asFile)
+        res.srcDir(rootProject.layout.buildDirectory.dir("watchfacepush/wear-res").get().asFile)
     }
 
     compileOptions {
@@ -40,7 +47,10 @@ dependencies {
     implementation(libs.kotlinx.coroutines.play.services)
     implementation(libs.wear.complications.data.source)
     implementation(libs.work.runtime.ktx)
+    implementation(libs.wear.watchfacepush)
 }
+
+tasks.named("preBuild") { dependsOn(":watchface:packageWatchFacePush") }
 
 kotlin {
     compilerOptions {
