@@ -8,7 +8,11 @@ object DataPaths {
 
     /** Watch Face Push: phone streams the face APK over a channel, watch replies with a message. */
     const val FACE_CHANNEL = "$PREFIX/face"
+    /** Short status texts from the watch (face/app updates), shown as toasts on the phone. */
     const val FACE_RESULT = "$PREFIX/face-result"
+
+    /** Watch app self-update: phone streams the wear APK (int format, long versionCode, APK bytes). */
+    const val APP_CHANNEL = "$PREFIX/app"
 
     /** Capability the watch app advertises (wear/src/main/res/values/wear.xml). */
     const val WATCH_APP_CAPABILITY = "glucoface_watch_app"

@@ -4,6 +4,7 @@ import com.g3rww.glucoface.facepush.WatchFaceInstaller
 import com.g3rww.glucoface.shared.DataMapCodec
 import com.g3rww.glucoface.shared.DataPaths
 import com.g3rww.glucoface.shared.asReader
+import com.g3rww.glucoface.update.AppUpdater
 import com.google.android.gms.wearable.ChannelClient
 import com.google.android.gms.wearable.DataEvent
 import com.google.android.gms.wearable.DataEventBuffer
@@ -30,11 +31,13 @@ class DataLayerListenerService : WearableListenerService() {
     }
 
     /**
-     * Watch face update streamed from the phone. Listener callbacks run on a background thread,
+     * Watch face or watch app update streamed from the phone. Listener callbacks run on a background thread,
      * so blocking here keeps the service alive until the install has finished.
      */
     override fun onChannelOpened(channel: ChannelClient.Channel) {
-        if (channel.path != DataPaths.FACE_CHANNEL) return
-        runBlocking { WatchFaceInstaller.receiveAndInstall(applicationContext, channel) }
+        when (channel.path) {
+            DataPaths.FACE_CHANNEL -> runBlocking { WatchFaceInstaller.receiveAndInstall(applicationContext, channel) }
+            DataPaths.APP_CHANNEL -> runBlocking { AppUpdater.receive(applicationContext, channel) }
+        }
     }
 }

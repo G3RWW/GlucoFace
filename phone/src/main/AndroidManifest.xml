@@ -33,6 +33,27 @@
             </intent-filter>
         </receiver>
 
+        <!-- Keep the watch app and watch face in step with this app (sync/AutoUpdater). -->
+        <receiver
+            android:name=".sync.AppUpdatedReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <service
+            android:name=".sync.WatchInfoListenerService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
+                <data
+                    android:host="*"
+                    android:path="/glucoface/watch-info"
+                    android:scheme="wear" />
+            </intent-filter>
+        </service>
+
         <receiver
             android:name=".source.NightscoutAlarmReceiver"
             android:exported="false" />
