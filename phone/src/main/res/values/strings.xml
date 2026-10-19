@@ -1,0 +1,25 @@
+<resources>
+    <string name="app_name">GlucoFace</string>
+    <string name="section_source">Glucose source</string>
+    <string name="source_xdrip">xDrip+ (on this phone)</string>
+    <string name="source_nightscout">Nightscout</string>
+    <string name="xdrip_help">In xDrip+: Settings → Inter-app settings → enable “Broadcast locally” and set “Identify receiver” to com.g3rww.glucoface. Readings are pushed to the watch as soon as xDrip+ gets them, with no polling.</string>
+    <string name="ns_url_hint">Nightscout URL (https://…)</string>
+    <string name="ns_token_hint">Access token or API secret (optional)</string>
+    <string name="watch_fallback">Watch fetches Nightscout itself when the phone is out of reach (uses more watch battery)</string>
+    <string name="fetch_now">Fetch now</string>
+    <string name="fetch_ok">New reading sent to watch</string>
+    <string name="fetch_nothing_new">No new reading</string>
+    <string name="section_units">Units and target range</string>
+    <string name="unit_mmol">mmol/L</string>
+    <string name="unit_mgdl">mg/dL</string>
+    <string name="low_hint">Low</string>
+    <string name="high_hint">High</string>
+    <string name="save">Save and send to watch</string>
+    <string name="saved">Saved and sent to watch</string>
+    <string name="saved_watch_offline">Saved. The watch will update when it reconnects.</string>
+    <string name="invalid_thresholds">Check the range: low must be below high (2.2–22.2 mmol/L, 40–400 mg/dL).</string>
+    <string name="status_none">No reading received yet.</string>
+    <string name="status_line">%1$s %2$s %3$s  %4$s\n%5$s · %6$s</string>
+    <string name="face_help">On the watch: long-press the watch face → pick GlucoFace → Customise. The glucose slot uses “Glucose (GlucoFace)” by default; if it looks empty, tap it and choose that data source.</string>
+</resources>

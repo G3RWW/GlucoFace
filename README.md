@@ -1,0 +1,162 @@
+# GlucoFace – glucose watch face for Galaxy Watch8 Classic
+
+A battery-friendly Wear OS watch face that shows your CGM glucose from **xDrip+** or
+**Nightscout**, with selectable clock styles, custom backgrounds (photos / animated GIF),
+accent colours and extra complications (battery, steps, next calendar event, day/month).
+
+> ⚠️ Not a medical device. Don't make treatment decisions from your watch. Check your
+> CGM app or a meter first.
+
+![preview](watchface/src/main/res/drawable/preview.png)
+
+## Why it is built this way
+
+The Galaxy Watch8 / Watch8 Classic runs **Wear OS 6**. Google has phased out the old
+code-based faces (`WatchFaceService` / Canvas) in favour of the **Watch Face Format (WFF)**,
+and new faces must use it. A WFF face is a declarative XML file
+that the system renders itself, so no app code runs to draw the face. That also makes it
+the most battery-efficient kind of watch face you can build.
+
+WFF can't do network calls, so glucose reaches the face as a **complication**:
+
+```
+ Phone                                   Watch
+┌──────────────────────────────┐        ┌──────────────────────────────────────┐
+│ xDrip+ ──broadcast──┐        │        │ :wear  DataLayerListenerService      │
+│                     ▼        │  Data  │          │ (woken only on new data)  │
+│ :phone  XDripReceiver        │ Layer  │          ▼                           │
+│         NightscoutPoller ────┼───────►│        PrefsStore ──► Glucose        │
+│         (1 request/reading)  │  (BT)  │                      Complication ───┼──► :watchface (WFF)
+└──────────────────────────────┘        └──────────────────────────────────────┘
+```
+
+| Module       | What it is |
+|--------------|-----------|
+| `:watchface` | The WFF face (`res/raw/watchface.xml`). Resources only, no code (`hasCode=false`). |
+| `:wear`      | Watch app. Provides the **"Glucose (GlucoFace)" complication**, receives data from the phone, has an optional standalone Nightscout fallback and a small status screen. |
+| `:phone`     | Phone companion. Receives xDrip+ broadcasts or polls Nightscout, holds the settings (units, range, URL), and pushes everything to the watch. |
+| `:shared`    | Models, mmol/mg conversion, trend arrows, Nightscout client, Data Layer encoding. |
+
+`:phone` and `:wear` share the applicationId `com.g3rww.glucoface`. That is required for
+the Wearable Data Layer: both must have the **same package name and the same signing key**.
+Debug builds from the same computer already meet this.
+
+## Battery design
+
+What keeps the watch side cheap:
+
+- **The face is drawn by the system (WFF)**, not by our code.
+- **No polling on the watch.** The complication has `UPDATE_PERIOD_SECONDS = 0`. It is
+  refreshed only when a new reading arrives (about every 5 min), as one Data Layer push.
+- **The "3m ago" text costs nothing.** It is a `TimeDifferenceComplicationText`, which the
+  system re-renders by itself without waking our app.
+- **Stale detection is one deferred job** that each new reading replaces. While data flows
+  it never runs. If data stops, it fires once and greys the number out.
+- **All network work happens on the phone.** xDrip+ is push-based (no polling at all).
+  Nightscout is fetched once per expected reading (last reading + 5 min 20 s) with inexact,
+  Doze-friendly alarms.
+- **Always-on display (AOD)** hides the background, photos, animation, seconds and
+  extra complications. AOD keeps only the time, date (dimmed) and glucose on black.
+- **The seconds hand/digits are off by default.** Turning them on forces a redraw every second.
+- **The animated background plays once** when you raise your wrist or tap, then holds still.
+  It never loops.
+- **The standalone Nightscout fallback on the watch is off by default.** When enabled it runs
+  at most every 15 min, and only touches the network if the phone has gone quiet for more than 6 min.
+
+Best battery settings: **Background = Black**, seconds off, xDrip+ as the source.
+
+## Build and install (Android Studio)
+
+1. **Open** this folder in Android Studio (Narwhal or newer). Let it sync. If it offers to
+   bump AGP or library versions, accepting is fine.
+2. **Connect the watch** (Galaxy Watch8 Classic):
+   - On the watch, go to Settings → About watch → Software information → tap
+     *Software version* 5× to enable Developer options.
+   - Turn on Settings → Developer options → **ADB debugging** and **Wireless debugging**.
+   - In Wireless debugging, tap *Pair new device*, then on the computer run:
+     ```
+     adb pair <watch-ip>:<pair-port>      # enter the code shown on the watch
+     adb connect <watch-ip>:<port>
+     ```
+3. **Install all three apps:**
+   - `wear` run configuration → the watch
+   - `watchface` → the watch. It has no activity: in the run configuration set
+     *Launch: Nothing*, or run `./gradlew :watchface:installDebug`.
+   - `phone` run configuration → your phone
+4. **Choose the face:** long-press the current face → swipe to the end → **+** → *GlucoFace*.
+   You can also do this in the Galaxy Wearable app → Watch faces.
+
+## Data source setup (phone app)
+
+Open **GlucoFace** on the phone:
+
+**xDrip+ (recommended: no polling, lowest battery use)**
+1. In GlucoFace select *xDrip+*, then save.
+2. In xDrip+ go to Settings → Inter-app settings, then:
+   - turn on **Broadcast locally**
+   - set **Identify receiver** to `com.g3rww.glucoface`
+
+   Android 8+ blocks implicit broadcasts to manifest receivers, so the receiver name is needed.
+
+**Nightscout**
+1. Select *Nightscout* and enter your site URL, e.g. `https://my-ns.herokuapp.com`.
+2. Token (optional): a Nightscout *access token* (`name-0123456789abcdef`, role `readable`)
+   is sent as `?token=`. Anything else is treated as `API_SECRET` and sent as SHA-1.
+3. Optional: *Watch fetches Nightscout itself…* lets an LTE / Wi-Fi watch keep updating
+   when the phone is away.
+
+**Units and range:** mmol/L is the default (3.9–10.0). mg/dL is available too. Changing the
+range recolours the face right away.
+
+## Customising on the watch
+
+Long-press the face → **Customise** (or use Galaxy Wearable app → Watch faces → Customise):
+
+| Option | Choices |
+|--------|---------|
+| Clock style | Digital · Analog · Analog + digital |
+| Background | Black (best battery) · Gradient · **My photos** · **Animated** |
+| Accent colour | Mint · Ice · Amber · Rose · Violet · White |
+| Battery, steps and calendar | on / off |
+| Seconds | on / off (off is better for battery) |
+| Complications | Tap any slot to change its data source. Defaults: glucose, watch battery, steps, next calendar event. |
+
+Glucose colours: **red** = below range, **green** = in range, **amber** = above range,
+**grey** = no reading for 11+ min. Under the value you see the delta and the reading's age,
+e.g. `+0.2 3m`.
+
+### Your own background photos
+Pick *Background → My photos*, then choose images in the photo picker of the face editor
+(on the phone). You can pick several. They rotate on every third wrist-raise or tap.
+Until you pick something, `bg_default.png` is shown.
+
+### Your own GIF
+WFF has no picker for animated images, so a GIF has to be bundled into the APK:
+1. Replace `watchface/src/main/res/drawable/bg_anim.gif` with your GIF. Keep the same file
+   name and resize it to **450×450**.
+2. Keep it small: a few seconds and a reduced colour palette (under about 1 MB) decodes faster
+   and drains less battery.
+3. Reinstall `:watchface` and pick *Background → Animated*.
+
+### Changing the layout
+Everything visual lives in `watchface/src/main/res/raw/watchface.xml`, on a 450×450 canvas
+that is scaled to the watch's 438×438 screen. To add a style, add a `ListOption` to
+`clockStyle` in `<UserConfigurations>` plus a matching `ListOption` inside the `<Scene>`.
+
+## Checking the watch face XML
+
+Google publishes a validator for WFF files: <https://github.com/google/watchface>
+(`third_party/wff/specification/validator`). Run it against `res/raw/watchface.xml` after
+edits. Google Play also runs it on upload.
+
+## Troubleshooting
+
+- **The glucose slot is empty or shows "---".** Long-press → Customise → tap the glucose
+  slot → choose **Glucose (GlucoFace)**. Wear OS may ask once for permission to show its data.
+- **No data on the watch.** Open GlucoFace on the watch. If it says "No reading yet", check the
+  phone app's status line. If the phone has a value but the watch doesn't, make sure both apps
+  came from the same build/keystore.
+- **xDrip+ values don't arrive.** Re-check *Identify receiver* (`com.g3rww.glucoface`), and that
+  battery optimisation on the phone isn't restricting GlucoFace.
+- **Nightscout values arrive late.** Phone Doze can delay inexact alarms by several minutes
+  when the phone has been idle for a long time. xDrip+ broadcast mode has no such delay.

@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">GlucoFace</string>
+    <string name="complication_label">Glucose (GlucoFace)</string>
+    <string name="refresh">Refresh</string>
+    <string name="status_no_data">No reading yet.\nOpen GlucoFace on your phone and set up xDrip+ or Nightscout.</string>
+    <string name="status_detail">%1$s %2$s\n%3$s\nvia %4$s</string>
+</resources>
