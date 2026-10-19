@@ -13,8 +13,11 @@ import com.g3rww.glucoface.shared.GlucoseSettings
 import com.g3rww.glucoface.shared.GlucoseUnit
 import com.g3rww.glucoface.shared.PrefsStore
 import com.g3rww.glucoface.source.NightscoutPoller
+import com.g3rww.glucoface.source.ReadingPipeline
+import com.g3rww.glucoface.source.XDripWebService
 import com.g3rww.glucoface.sync.WearSync
 import kotlinx.coroutines.launch
+import java.io.IOException
 import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
@@ -36,17 +39,7 @@ class MainActivity : AppCompatActivity() {
         binding.sourceGroup.setOnCheckedChangeListener { _, _ -> updateVisibility() }
         binding.unitGroup.setOnCheckedChangeListener { _, _ -> convertThresholds() }
         binding.save.setOnClickListener { save() }
-        binding.fetchNow.setOnClickListener {
-            lifecycleScope.launch {
-                val fresh = NightscoutPoller.pollNow(applicationContext)
-                Toast.makeText(
-                    this@MainActivity,
-                    if (fresh) R.string.fetch_ok else R.string.fetch_nothing_new,
-                    Toast.LENGTH_SHORT,
-                ).show()
-                renderStatus()
-            }
-        }
+        binding.syncNow.setOnClickListener { syncNow() }
     }
 
     override fun onResume() {
@@ -121,6 +114,40 @@ class MainActivity : AppCompatActivity() {
                 Toast.LENGTH_SHORT,
             ).show()
             renderStatus()
+        }
+    }
+
+    /**
+     * Pulls the latest reading from the selected source right now, then pushes settings and
+     * the latest reading to the watch (even if unchanged, e.g. after reinstalling the watch app).
+     */
+    private fun syncNow() {
+        binding.syncNow.isEnabled = false
+        lifecycleScope.launch {
+            val settings = store.settings()
+            val sourcePart = try {
+                val fresh = when (settings.source) {
+                    DataSource.XDRIP -> XDripWebService.fetchLatest()
+                        ?.let { ReadingPipeline.publish(applicationContext, it) } ?: false
+                    DataSource.NIGHTSCOUT -> NightscoutPoller.pollNow(applicationContext)
+                }
+                getString(if (fresh) R.string.sync_new_reading else R.string.sync_no_new_reading)
+            } catch (e: IOException) {
+                if (settings.source == DataSource.XDRIP) getString(R.string.sync_xdrip_unreachable)
+                else getString(R.string.sync_source_failed, e.message ?: e.javaClass.simpleName)
+            } catch (e: Exception) {
+                getString(R.string.sync_source_failed, e.message ?: e.javaClass.simpleName)
+            }
+            val watchPart = try {
+                val watches = WearSync.syncNow(applicationContext, settings, store.latestReading())
+                if (watches.isEmpty()) getString(R.string.sync_no_watch)
+                else getString(R.string.sync_sent, watches.joinToString())
+            } catch (e: Exception) {
+                getString(R.string.sync_watch_failed, e.message ?: e.javaClass.simpleName)
+            }
+            Toast.makeText(this@MainActivity, "$sourcePart, $watchPart", Toast.LENGTH_LONG).show()
+            renderStatus()
+            binding.syncNow.isEnabled = true
         }
     }
 

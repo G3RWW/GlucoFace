@@ -92,13 +92,6 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:text="@string/watch_fallback" />
-
-            <Button
-                android:id="@+id/fetchNow"
-                style="?attr/materialButtonOutlinedStyle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/fetch_now" />
         </LinearLayout>
 
         <!-- Units and range -->
@@ -165,6 +158,13 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
             android:text="@string/save" />
+
+        <Button
+            android:id="@+id/syncNow"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/sync_now" />
 
         <TextView
             android:layout_width="match_parent"
