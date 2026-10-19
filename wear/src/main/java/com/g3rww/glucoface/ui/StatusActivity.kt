@@ -17,6 +17,7 @@ import com.g3rww.glucoface.shared.GlucoseFormat
 import com.g3rww.glucoface.shared.GlucoseZone
 import com.g3rww.glucoface.shared.NightscoutClient
 import com.g3rww.glucoface.shared.PrefsStore
+import com.g3rww.glucoface.update.AppUpdater
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
@@ -32,6 +33,7 @@ class StatusActivity : Activity() {
     private lateinit var detail: TextView
     private lateinit var refresh: TextView
     private lateinit var about: TextView
+    private lateinit var installUpdate: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -42,6 +44,12 @@ class StatusActivity : Activity() {
         detail = findViewById(R.id.detail)
         refresh = findViewById(R.id.refresh)
         about = findViewById(R.id.about)
+        installUpdate = findViewById(R.id.installUpdate)
+        installUpdate.setOnClickListener {
+            installUpdate.isEnabled = false
+            // In the foreground, so Android can show its "allow" / "install" prompts.
+            runCatching { AppUpdater.install(this) }
+        }
         refresh.setOnClickListener { refresh() }
         value.setOnClickListener { refresh() }
         fitToScreen()
@@ -52,7 +60,15 @@ class StatusActivity : Activity() {
         // Focus lets the rotating bezel scroll the screen.
         scroll.requestFocus()
         render()
+        renderUpdate()
         renderAbout()
+    }
+
+    private fun renderUpdate() {
+        val pending = AppUpdater.pendingVersion(this)
+        installUpdate.visibility = if (pending != null) android.view.View.VISIBLE else android.view.View.GONE
+        installUpdate.isEnabled = true
+        if (pending != null) installUpdate.text = getString(R.string.install_update, pending)
     }
 
     private fun renderAbout() {
@@ -93,6 +109,10 @@ class StatusActivity : Activity() {
         refresh.minHeight = max(minTouch, (size * 0.15f).toInt())
         refresh.minWidth = (size * 0.5f).toInt()
         refresh.setPadding(hPad, 0, hPad, 0)
+        installUpdate.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * 0.06f)
+        installUpdate.minHeight = max(minTouch, (size * 0.15f).toInt())
+        installUpdate.setPadding(hPad, 0, hPad, 0)
+        (installUpdate.layoutParams as ViewGroup.MarginLayoutParams).topMargin = (size * 0.04f).toInt()
         (refresh.layoutParams as ViewGroup.MarginLayoutParams).topMargin = (size * 0.04f).toInt()
         (about.layoutParams as ViewGroup.MarginLayoutParams).topMargin = (size * 0.04f).toInt()
     }

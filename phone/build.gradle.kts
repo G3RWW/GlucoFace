@@ -14,8 +14,8 @@ android {
         applicationId = "com.g3rww.glucoface"
         minSdk = 29
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.3"
     }
 
     buildTypes {
@@ -38,7 +38,23 @@ android {
     sourceSets.getByName("main").assets.srcDir(rootProject.layout.buildDirectory.dir("watchfacepush/phone-assets").get().asFile)
 }
 
-tasks.named("preBuild") { dependsOn(":watchface:packageWatchFacePush") }
+// The watch app (release, signed with the debug key) travels inside the phone app, so updating
+// the phone app also updates the watch (sync/AutoUpdater + wear/update/AppUpdater).
+val wearApkDir = layout.buildDirectory.dir("generated/wearApk")
+val bundleWearApk = tasks.register<Sync>("bundleWearApk") {
+    dependsOn(":wear:assembleRelease")
+    from(rootProject.file("wear/build/outputs/apk/release")) {
+        include("*.apk")
+        rename { "glucoface_wear.apk" }
+    }
+    into(wearApkDir)
+}
+android.sourceSets.getByName("main").assets.srcDir(wearApkDir.get().asFile)
+
+tasks.named("preBuild") {
+    dependsOn(":watchface:packageWatchFacePush")
+    dependsOn(bundleWearApk)
+}
 
 dependencies {
     implementation(project(":shared"))
