@@ -166,6 +166,24 @@
             android:layout_height="wrap_content"
             android:text="@string/sync_now" />
 
+        <!-- Watch face (Watch Face Push) -->
+        <TextView
+            style="@style/SectionTitle"
+            android:text="@string/section_face" />
+
+        <TextView
+            android:id="@+id/faceStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="?attr/textAppearanceBodyMedium" />
+
+        <Button
+            android:id="@+id/updateFace"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/update_face" />
+
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

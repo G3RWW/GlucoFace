@@ -1,5 +1,5 @@
 [versions]
-agp = "8.9.1"
+agp = "8.11.1"
 kotlin = "2.1.20"
 coreKtx = "1.15.0"
 appcompat = "1.7.0"
@@ -9,6 +9,8 @@ coroutines = "1.10.2"
 complications = "1.2.1"
 work = "2.10.0"
 lifecycle = "2.8.7"
+watchfacePush = "1.0.0"
+wffValidatorPush = "1.0.0-alpha10"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
@@ -19,6 +21,8 @@ kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutine
 kotlinx-coroutines-play-services = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-play-services", version.ref = "coroutines" }
 wear-complications-data-source = { module = "androidx.wear.watchface:watchface-complications-data-source-ktx", version.ref = "complications" }
 lifecycle-runtime-ktx = { module = "androidx.lifecycle:lifecycle-runtime-ktx", version.ref = "lifecycle" }
+wear-watchfacepush = { module = "androidx.wear.watchfacepush:watchfacepush", version.ref = "watchfacePush" }
+wff-validator-push = { module = "com.google.android.wearable.watchface.validator:validator-push", version.ref = "wffValidatorPush" }
 work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version.ref = "work" }
 
 [plugins]

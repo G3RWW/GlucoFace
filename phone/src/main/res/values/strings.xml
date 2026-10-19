@@ -26,5 +26,12 @@
     <string name="invalid_thresholds">Check the range: low must be below high (2.2–22.2 mmol/L, 40–400 mg/dL).</string>
     <string name="status_none">No reading received yet.</string>
     <string name="status_line">%1$s %2$s %3$s  %4$s\n%5$s · %6$s</string>
-    <string name="face_help">On the watch: long-press the watch face → pick GlucoFace → Customise. The glucose slot uses “Glucose (GlucoFace)” by default; if it looks empty, tap it and choose that data source.</string>
+    <string name="section_face">Watch face</string>
+    <string name="face_bundled">This app carries GlucoFace watch face version %1$d. Update installs it on the watch (Wear OS 6), no Play Store needed.</string>
+    <string name="face_none">This build has no watch face bundled.</string>
+    <string name="update_face">Install / update watch face on watch</string>
+    <string name="face_sending">Sending watch face to %1$s… the watch will confirm.</string>
+    <string name="face_no_watch">No watch with the GlucoFace watch app is connected.</string>
+    <string name="face_send_failed">Sending the watch face failed: %1$s</string>
+    <string name="face_help">First time: press “Install / update watch face”, then on the watch long-press the face → + → GlucoFace. To customise: long-press → Customise. The glucose slot uses “Glucose (GlucoFace)” by default; if it looks empty, tap it and choose that data source.</string>
 </resources>

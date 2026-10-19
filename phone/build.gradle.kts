@@ -7,15 +7,15 @@ plugins {
 
 android {
     namespace = "com.g3rww.glucoface"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         // Must match the wear app's applicationId (and signing key) for the Data Layer to connect.
         applicationId = "com.g3rww.glucoface"
         minSdk = 29
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
     }
 
     buildTypes {
@@ -33,7 +33,12 @@ android {
     buildFeatures {
         viewBinding = true
     }
+
+    // Validated watch face + token from :watchface:packageWatchFacePush ("Update watch face").
+    sourceSets.getByName("main").assets.srcDir(rootProject.layout.buildDirectory.dir("watchfacepush/phone-assets").get().asFile)
 }
+
+tasks.named("preBuild") { dependsOn(":watchface:packageWatchFacePush") }
 
 dependencies {
     implementation(project(":shared"))
