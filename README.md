@@ -253,6 +253,10 @@ and lists each problem. The standalone WFF validator is also available at
   watch logs details under the tag `GlucoFaceFacePush`:
   `adb logcat -s GlucoFaceFacePush`. If the face was installed earlier with a different key,
   remove it first: `adb uninstall com.g3rww.glucoface.watchfacepush.glucoface`.
+- **Install fails with `INSTALL_FAILED_TEST_ONLY`** (watch logcat): Android Studio marks APKs
+  built with Run as test-only, and Watch Face Push refuses those. `gradle.properties` turns this
+  off (`android.injected.testOnly=false`), and the build stops with an explanation if a test-only
+  face slips through. If it does, run `gradlew :watchface:packageWatchFacePush` once from a terminal.
 - **"No watch with the GlucoFace watch app is connected"**: install the `wear` app on the
   watch and keep the watch connected to the phone.
 - **"This watch needs Wear OS 6"**: Watch Face Push only exists on Wear OS 6+. On older
