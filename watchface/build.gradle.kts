@@ -4,6 +4,26 @@ plugins {
     alias(libs.plugins.android.application)
 }
 
+// Watch Face Push wants the face signed with a different key than the app that installs it
+// (the GlucoFace watch app uses the debug key). A personal key is created once, outside the
+// repository, in ~/.android/glucoface-watchface.jks. Keep that file: faces already on the watch
+// can only be updated with the same key.
+val faceKeystore = File(System.getProperty("user.home"), ".android/glucoface-watchface.jks")
+val faceKeyPassword = "glucoface"
+if (!faceKeystore.exists()) {
+    faceKeystore.parentFile.mkdirs()
+    val keytool = File(System.getProperty("java.home"), "bin/" + if (System.getProperty("os.name").startsWith("Windows")) "keytool.exe" else "keytool")
+    providers.exec {
+        commandLine(
+            keytool.absolutePath, "-genkeypair", "-noprompt",
+            "-keystore", faceKeystore.absolutePath, "-storetype", "PKCS12",
+            "-storepass", faceKeyPassword, "-keypass", faceKeyPassword,
+            "-alias", "watchface", "-keyalg", "RSA", "-keysize", "2048", "-validity", "10000",
+            "-dname", "CN=GlucoFace Watch Face",
+        )
+    }.result.get().assertNormalExitValue()
+}
+
 // Watch Face Format face: resources only, no code. The system renders watchface.xml.
 //
 // It is delivered with Watch Face Push: the phone app carries the validated APK and sends it to
@@ -18,8 +38,17 @@ android {
         minSdk = 33 // Watch Face Push minimum. Galaxy Watch8 runs Wear OS 6 (API 36).
         targetSdk = 35
         // Bump for every face change: the watch only installs a higher versionCode.
-        versionCode = 5
-        versionName = "1.3.1"
+        versionCode = 6
+        versionName = "1.3.2"
+    }
+
+    signingConfigs {
+        create("watchface") {
+            storeFile = faceKeystore
+            storePassword = faceKeyPassword
+            keyAlias = "watchface"
+            keyPassword = faceKeyPassword
+        }
     }
 
     buildTypes {
@@ -30,9 +59,7 @@ android {
             // Never shrink resources: drawables are referenced only from res/raw/watchface.xml,
             // so the resource shrinker would think they are unused and strip them.
             isShrinkResources = false
-            // Personal builds: sign with the debug key. Google recommends a separate key for
-            // pushed faces when publishing; swap in your own signingConfig if you do.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("watchface")
         }
     }
 
