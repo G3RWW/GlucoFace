@@ -18,20 +18,27 @@ android {
         minSdk = 33 // Watch Face Push minimum. Galaxy Watch8 runs Wear OS 6 (API 36).
         targetSdk = 35
         // Bump for every face change: the watch only installs a higher versionCode.
-        versionCode = 4
-        versionName = "1.3"
+        versionCode = 5
+        versionName = "1.3.1"
     }
 
     buildTypes {
         release {
-            // Never shrink: drawables are referenced only from res/raw/watchface.xml,
+            // R8 on: the app's R class is the only "code" in this module, and without R8 it is
+            // packaged as classes.dex. Watch Face Push rejects any APK containing code files.
+            isMinifyEnabled = true
+            // Never shrink resources: drawables are referenced only from res/raw/watchface.xml,
             // so the resource shrinker would think they are unused and strip them.
-            isMinifyEnabled = false
             isShrinkResources = false
             // Personal builds: sign with the debug key. Google recommends a separate key for
             // pushed faces when publishing; swap in your own signingConfig if you do.
             signingConfig = signingConfigs.getByName("debug")
         }
+    }
+
+    // Watch Face Push allows only AndroidManifest.xml, resources.arsc, res/** and META-INF/**.
+    packaging {
+        resources.excludes += listOf("kotlin/**", "DebugProbesKt.bin", "**/*.kotlin_builtins")
     }
 }
 
