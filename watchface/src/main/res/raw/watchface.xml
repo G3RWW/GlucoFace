@@ -31,6 +31,26 @@
       <ListOption id="1" displayName="glucose_bar" />
       <ListOption id="2" displayName="glucose_compact" />
     </ListConfiguration>
+    <ListConfiguration id="timeFont" displayName="cfg_time_font" defaultValue="0">
+      <ListOption id="0" displayName="font_system" />
+      <ListOption id="1" displayName="font_digital" />
+      <ListOption id="2" displayName="font_tall" />
+      <ListOption id="3" displayName="font_mono" />
+      <ListOption id="4" displayName="font_rounded" />
+    </ListConfiguration>
+    <ListConfiguration id="handStyle" displayName="cfg_hand_style" defaultValue="0">
+      <ListOption id="0" displayName="hand_classic" />
+      <ListOption id="1" displayName="hand_slim" />
+      <ListOption id="2" displayName="hand_skeleton" />
+      <ListOption id="3" displayName="hand_lollipop" />
+    </ListConfiguration>
+    <ColorConfiguration id="glucoseColors" displayName="cfg_glucose_colors" defaultValue="0">
+      <ColorOption id="0" displayName="gcolors_classic" colors="#FFFF5C5C #FF6EF0A0 #FFFFC14D #FF8C8C8C" />
+      <ColorOption id="1" displayName="gcolors_colorblind" colors="#FFFF7A3D #FF56B4E9 #FFF0E442 #FF8C8C8C" />
+      <ColorOption id="2" displayName="gcolors_soft" colors="#FFFF8FA3 #FF8EE6C9 #FFFFD38A #FF8C8C8C" />
+      <ColorOption id="3" displayName="gcolors_white" colors="#FFFF6B6B #FFFFFFFF #FFFFD166 #FF7A7A7A" />
+      <ColorOption id="4" displayName="gcolors_night" colors="#FFB34747 #FF4F9E72 #FFB38A3A #FF5A5A5A" />
+    </ColorConfiguration>
     <PhotosConfiguration id="bgPhotos" configType="MULTIPLE" />
     <ColorConfiguration id="theme" displayName="cfg_theme" defaultValue="0">
       <ColorOption id="0" displayName="color_mint" colors="#FF4DD0A1 #FF1B4D3C" />
@@ -142,7 +162,7 @@
             <Compare expression="cstale">
               <PartText x="0" y="16" width="150" height="62">
                 <Text align="END" ellipsis="TRUE">
-                  <Font family="SYNC_TO_DEVICE" size="50" weight="BOLD" color="#FF8C8C8C">
+                  <Font family="SYNC_TO_DEVICE" size="50" weight="BOLD" color="[CONFIGURATION.glucoseColors.3]">
                     <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
                   </Font>
                 </Text>
@@ -158,7 +178,7 @@
             <Compare expression="chigh">
               <PartText x="0" y="16" width="150" height="62">
                 <Text align="END" ellipsis="TRUE">
-                  <Font family="SYNC_TO_DEVICE" size="50" weight="BOLD" color="#FFFFC14D">
+                  <Font family="SYNC_TO_DEVICE" size="50" weight="BOLD" color="[CONFIGURATION.glucoseColors.2]">
                     <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
                   </Font>
                 </Text>
@@ -174,7 +194,7 @@
             <Compare expression="clow">
               <PartText x="0" y="16" width="150" height="62">
                 <Text align="END" ellipsis="TRUE">
-                  <Font family="SYNC_TO_DEVICE" size="50" weight="BOLD" color="#FFFF5C5C">
+                  <Font family="SYNC_TO_DEVICE" size="50" weight="BOLD" color="[CONFIGURATION.glucoseColors.0]">
                     <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
                   </Font>
                 </Text>
@@ -190,7 +210,7 @@
             <Compare expression="cok">
               <PartText x="0" y="16" width="150" height="62">
                 <Text align="END" ellipsis="TRUE">
-                  <Font family="SYNC_TO_DEVICE" size="50" weight="BOLD" color="#FF6EF0A0">
+                  <Font family="SYNC_TO_DEVICE" size="50" weight="BOLD" color="[CONFIGURATION.glucoseColors.1]">
                     <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
                   </Font>
                 </Text>
@@ -206,20 +226,20 @@
             <Compare expression="bstale">
               <PartText x="0" y="0" width="260" height="64">
                 <Text align="CENTER" ellipsis="TRUE">
-                  <Font family="SYNC_TO_DEVICE" size="56" weight="BOLD" color="#FF8C8C8C">
+                  <Font family="SYNC_TO_DEVICE" size="56" weight="BOLD" color="[CONFIGURATION.glucoseColors.3]">
                     <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
                   </Font>
                 </Text>
               </PartText>
               <PartDraw x="40" y="66" width="180" height="6">
                 <RoundRectangle x="0" y="0" width="58" height="6" cornerRadiusX="3" cornerRadiusY="3">
-                  <Fill color="#99FF5C5C" />
+                  <Fill color="[CONFIGURATION.glucoseColors.0]" />
                 </RoundRectangle>
                 <RoundRectangle x="61" y="0" width="58" height="6" cornerRadiusX="3" cornerRadiusY="3">
-                  <Fill color="#996EF0A0" />
+                  <Fill color="[CONFIGURATION.glucoseColors.1]" />
                 </RoundRectangle>
                 <RoundRectangle x="122" y="0" width="58" height="6" cornerRadiusX="3" cornerRadiusY="3">
-                  <Fill color="#99FFC14D" />
+                  <Fill color="[CONFIGURATION.glucoseColors.2]" />
                 </RoundRectangle>
               </PartDraw>
               <PartText x="0" y="76" width="260" height="30">
@@ -233,20 +253,20 @@
             <Compare expression="bhigh">
               <PartText x="0" y="0" width="260" height="64">
                 <Text align="CENTER" ellipsis="TRUE">
-                  <Font family="SYNC_TO_DEVICE" size="56" weight="BOLD" color="#FFFFC14D">
+                  <Font family="SYNC_TO_DEVICE" size="56" weight="BOLD" color="[CONFIGURATION.glucoseColors.2]">
                     <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
                   </Font>
                 </Text>
               </PartText>
               <PartDraw x="40" y="66" width="180" height="6">
                 <RoundRectangle x="0" y="0" width="58" height="6" cornerRadiusX="3" cornerRadiusY="3">
-                  <Fill color="#99FF5C5C" />
+                  <Fill color="[CONFIGURATION.glucoseColors.0]" />
                 </RoundRectangle>
                 <RoundRectangle x="61" y="0" width="58" height="6" cornerRadiusX="3" cornerRadiusY="3">
-                  <Fill color="#996EF0A0" />
+                  <Fill color="[CONFIGURATION.glucoseColors.1]" />
                 </RoundRectangle>
                 <RoundRectangle x="122" y="0" width="58" height="6" cornerRadiusX="3" cornerRadiusY="3">
-                  <Fill color="#99FFC14D" />
+                  <Fill color="[CONFIGURATION.glucoseColors.2]" />
                 </RoundRectangle>
               </PartDraw>
               <PartDraw x="34" y="63" width="12" height="12">
@@ -267,20 +287,20 @@
             <Compare expression="blow">
               <PartText x="0" y="0" width="260" height="64">
                 <Text align="CENTER" ellipsis="TRUE">
-                  <Font family="SYNC_TO_DEVICE" size="56" weight="BOLD" color="#FFFF5C5C">
+                  <Font family="SYNC_TO_DEVICE" size="56" weight="BOLD" color="[CONFIGURATION.glucoseColors.0]">
                     <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
                   </Font>
                 </Text>
               </PartText>
               <PartDraw x="40" y="66" width="180" height="6">
                 <RoundRectangle x="0" y="0" width="58" height="6" cornerRadiusX="3" cornerRadiusY="3">
-                  <Fill color="#99FF5C5C" />
+                  <Fill color="[CONFIGURATION.glucoseColors.0]" />
                 </RoundRectangle>
                 <RoundRectangle x="61" y="0" width="58" height="6" cornerRadiusX="3" cornerRadiusY="3">
-                  <Fill color="#996EF0A0" />
+                  <Fill color="[CONFIGURATION.glucoseColors.1]" />
                 </RoundRectangle>
                 <RoundRectangle x="122" y="0" width="58" height="6" cornerRadiusX="3" cornerRadiusY="3">
-                  <Fill color="#99FFC14D" />
+                  <Fill color="[CONFIGURATION.glucoseColors.2]" />
                 </RoundRectangle>
               </PartDraw>
               <PartDraw x="34" y="63" width="12" height="12">
@@ -301,20 +321,20 @@
             <Compare expression="bok">
               <PartText x="0" y="0" width="260" height="64">
                 <Text align="CENTER" ellipsis="TRUE">
-                  <Font family="SYNC_TO_DEVICE" size="56" weight="BOLD" color="#FF6EF0A0">
+                  <Font family="SYNC_TO_DEVICE" size="56" weight="BOLD" color="[CONFIGURATION.glucoseColors.1]">
                     <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
                   </Font>
                 </Text>
               </PartText>
               <PartDraw x="40" y="66" width="180" height="6">
                 <RoundRectangle x="0" y="0" width="58" height="6" cornerRadiusX="3" cornerRadiusY="3">
-                  <Fill color="#99FF5C5C" />
+                  <Fill color="[CONFIGURATION.glucoseColors.0]" />
                 </RoundRectangle>
                 <RoundRectangle x="61" y="0" width="58" height="6" cornerRadiusX="3" cornerRadiusY="3">
-                  <Fill color="#996EF0A0" />
+                  <Fill color="[CONFIGURATION.glucoseColors.1]" />
                 </RoundRectangle>
                 <RoundRectangle x="122" y="0" width="58" height="6" cornerRadiusX="3" cornerRadiusY="3">
-                  <Fill color="#99FFC14D" />
+                  <Fill color="[CONFIGURATION.glucoseColors.2]" />
                 </RoundRectangle>
               </PartDraw>
               <PartDraw x="34" y="63" width="12" height="12">
@@ -335,7 +355,7 @@
             <Compare expression="stale">
               <PartText x="0" y="0" width="260" height="74">
                 <Text align="CENTER" ellipsis="TRUE">
-                  <Font family="SYNC_TO_DEVICE" size="66" weight="BOLD" color="#FF8C8C8C">
+                  <Font family="SYNC_TO_DEVICE" size="66" weight="BOLD" color="[CONFIGURATION.glucoseColors.3]">
                     <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
                   </Font>
                 </Text>
@@ -351,7 +371,7 @@
             <Compare expression="high">
               <PartText x="0" y="0" width="260" height="74">
                 <Text align="CENTER" ellipsis="TRUE">
-                  <Font family="SYNC_TO_DEVICE" size="66" weight="BOLD" color="#FFFFC14D">
+                  <Font family="SYNC_TO_DEVICE" size="66" weight="BOLD" color="[CONFIGURATION.glucoseColors.2]">
                     <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
                   </Font>
                 </Text>
@@ -367,7 +387,7 @@
             <Compare expression="low">
               <PartText x="0" y="0" width="260" height="74">
                 <Text align="CENTER" ellipsis="TRUE">
-                  <Font family="SYNC_TO_DEVICE" size="66" weight="BOLD" color="#FFFF5C5C">
+                  <Font family="SYNC_TO_DEVICE" size="66" weight="BOLD" color="[CONFIGURATION.glucoseColors.0]">
                     <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
                   </Font>
                 </Text>
@@ -383,7 +403,7 @@
             <Default>
               <PartText x="0" y="0" width="260" height="74">
                 <Text align="CENTER" ellipsis="TRUE">
-                  <Font family="SYNC_TO_DEVICE" size="66" weight="BOLD" color="#FF6EF0A0">
+                  <Font family="SYNC_TO_DEVICE" size="66" weight="BOLD" color="[CONFIGURATION.glucoseColors.1]">
                     <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
                   </Font>
                 </Text>
@@ -691,19 +711,111 @@
       </Complication>
     </ComplicationSlot>
 
-    <!-- Clock style -->
-    <ListConfiguration id="clockStyle">
-      <!-- 0: digital -->
-      <ListOption id="0">
-        <DigitalClock x="0" y="200" width="450" height="108">
-          <TimeText x="0" y="0" width="450" height="108" format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER">
-            <Font family="SYNC_TO_DEVICE" size="84" weight="BOLD" color="[CONFIGURATION.theme.0]" />
-          </TimeText>
-        </DigitalClock>
-      </ListOption>
-      <!-- 1: analog -->
-      <ListOption id="1">
-        <Group name="hands" x="0" y="0" width="450" height="450">
+    <!-- Digital time: clock style (digital / analog + digital) x time font -->
+    <Group name="time" x="0" y="0" width="450" height="450">
+      <Condition>
+        <Expressions>
+          <Expression name="digital0">[CONFIGURATION.clockStyle] == "0" &amp;&amp; [CONFIGURATION.timeFont] == "0"</Expression>
+          <Expression name="digital1">[CONFIGURATION.clockStyle] == "0" &amp;&amp; [CONFIGURATION.timeFont] == "1"</Expression>
+          <Expression name="digital2">[CONFIGURATION.clockStyle] == "0" &amp;&amp; [CONFIGURATION.timeFont] == "2"</Expression>
+          <Expression name="digital3">[CONFIGURATION.clockStyle] == "0" &amp;&amp; [CONFIGURATION.timeFont] == "3"</Expression>
+          <Expression name="digital4">[CONFIGURATION.clockStyle] == "0" &amp;&amp; [CONFIGURATION.timeFont] == "4"</Expression>
+          <Expression name="hybrid0">[CONFIGURATION.clockStyle] == "2" &amp;&amp; [CONFIGURATION.timeFont] == "0"</Expression>
+          <Expression name="hybrid1">[CONFIGURATION.clockStyle] == "2" &amp;&amp; [CONFIGURATION.timeFont] == "1"</Expression>
+          <Expression name="hybrid2">[CONFIGURATION.clockStyle] == "2" &amp;&amp; [CONFIGURATION.timeFont] == "2"</Expression>
+          <Expression name="hybrid3">[CONFIGURATION.clockStyle] == "2" &amp;&amp; [CONFIGURATION.timeFont] == "3"</Expression>
+          <Expression name="hybrid4">[CONFIGURATION.clockStyle] == "2" &amp;&amp; [CONFIGURATION.timeFont] == "4"</Expression>
+        </Expressions>
+        <Compare expression="digital0">
+          <DigitalClock x="0" y="200" width="450" height="108">
+            <TimeText x="0" y="0" width="450" height="108" format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER">
+              <Font family="SYNC_TO_DEVICE" size="84" weight="BOLD" color="[CONFIGURATION.theme.0]" />
+            </TimeText>
+          </DigitalClock>
+        </Compare>
+        <Compare expression="digital1">
+          <DigitalClock x="0" y="200" width="450" height="108">
+            <TimeText x="0" y="0" width="450" height="108" format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER">
+              <Font family="time_digital" size="70" color="[CONFIGURATION.theme.0]" />
+            </TimeText>
+          </DigitalClock>
+        </Compare>
+        <Compare expression="digital2">
+          <DigitalClock x="0" y="200" width="450" height="108">
+            <TimeText x="0" y="0" width="450" height="108" format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER">
+              <Font family="time_tall" size="104" color="[CONFIGURATION.theme.0]" />
+            </TimeText>
+          </DigitalClock>
+        </Compare>
+        <Compare expression="digital3">
+          <DigitalClock x="0" y="200" width="450" height="108">
+            <TimeText x="0" y="0" width="450" height="108" format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER">
+              <Font family="time_mono" size="76" color="[CONFIGURATION.theme.0]" />
+            </TimeText>
+          </DigitalClock>
+        </Compare>
+        <Compare expression="digital4">
+          <DigitalClock x="0" y="200" width="450" height="108">
+            <TimeText x="0" y="0" width="450" height="108" format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER">
+              <Font family="time_rounded" size="82" color="[CONFIGURATION.theme.0]" />
+            </TimeText>
+          </DigitalClock>
+        </Compare>
+        <Compare expression="hybrid0">
+          <DigitalClock x="0" y="222" width="450" height="64">
+            <TimeText x="0" y="0" width="450" height="64" format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER">
+              <Font family="SYNC_TO_DEVICE" size="52" weight="BOLD" color="#FFE0E0E0" />
+            </TimeText>
+          </DigitalClock>
+        </Compare>
+        <Compare expression="hybrid1">
+          <DigitalClock x="0" y="222" width="450" height="64">
+            <TimeText x="0" y="0" width="450" height="64" format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER">
+              <Font family="time_digital" size="44" color="#FFE0E0E0" />
+            </TimeText>
+          </DigitalClock>
+        </Compare>
+        <Compare expression="hybrid2">
+          <DigitalClock x="0" y="222" width="450" height="64">
+            <TimeText x="0" y="0" width="450" height="64" format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER">
+              <Font family="time_tall" size="64" color="#FFE0E0E0" />
+            </TimeText>
+          </DigitalClock>
+        </Compare>
+        <Compare expression="hybrid3">
+          <DigitalClock x="0" y="222" width="450" height="64">
+            <TimeText x="0" y="0" width="450" height="64" format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER">
+              <Font family="time_mono" size="48" color="#FFE0E0E0" />
+            </TimeText>
+          </DigitalClock>
+        </Compare>
+        <Compare expression="hybrid4">
+          <DigitalClock x="0" y="222" width="450" height="64">
+            <TimeText x="0" y="0" width="450" height="64" format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER">
+              <Font family="time_rounded" size="52" color="#FFE0E0E0" />
+            </TimeText>
+          </DigitalClock>
+        </Compare>
+        <Default>
+          <PartDraw x="0" y="0" width="1" height="1">
+            <Rectangle x="0" y="0" width="1" height="1">
+              <Fill color="#00000000" />
+            </Rectangle>
+          </PartDraw>
+        </Default>
+      </Condition>
+    </Group>
+
+    <!-- Analog hands: clock style (analog / analog + digital) x hand style -->
+    <Group name="hands" x="0" y="0" width="450" height="450">
+      <Condition>
+        <Expressions>
+          <Expression name="hands0">[CONFIGURATION.clockStyle] != "0" &amp;&amp; [CONFIGURATION.handStyle] == "0"</Expression>
+          <Expression name="hands1">[CONFIGURATION.clockStyle] != "0" &amp;&amp; [CONFIGURATION.handStyle] == "1"</Expression>
+          <Expression name="hands2">[CONFIGURATION.clockStyle] != "0" &amp;&amp; [CONFIGURATION.handStyle] == "2"</Expression>
+          <Expression name="hands3">[CONFIGURATION.clockStyle] != "0" &amp;&amp; [CONFIGURATION.handStyle] == "3"</Expression>
+        </Expressions>
+        <Compare expression="hands0">
           <!-- Hour hand -->
           <PartDraw x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
             <Transform target="angle" value="[HOUR_0_11] * 30 + [MINUTE] * 0.5" />
@@ -728,27 +840,19 @@
               <Fill color="#FF000000" />
             </Ellipse>
           </PartDraw>
-        </Group>
-      </ListOption>
-      <!-- 2: analog + small digital time -->
-      <ListOption id="2">
-        <DigitalClock x="0" y="222" width="450" height="64">
-          <TimeText x="0" y="0" width="450" height="64" format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER">
-            <Font family="SYNC_TO_DEVICE" size="52" weight="BOLD" color="#FFE0E0E0" />
-          </TimeText>
-        </DigitalClock>
-        <Group name="hands" x="0" y="0" width="450" height="450">
+        </Compare>
+        <Compare expression="hands1">
           <!-- Hour hand -->
           <PartDraw x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
             <Transform target="angle" value="[HOUR_0_11] * 30 + [MINUTE] * 0.5" />
-            <RoundRectangle x="219" y="105" width="12" height="138" cornerRadiusX="6" cornerRadiusY="6">
+            <RoundRectangle x="222" y="110" width="6" height="139" cornerRadiusX="3" cornerRadiusY="3">
               <Fill color="#FFFFFFFF" />
             </RoundRectangle>
           </PartDraw>
           <!-- Minute hand -->
           <PartDraw x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
             <Transform target="angle" value="[MINUTE] * 6" />
-            <RoundRectangle x="221" y="45" width="8" height="198" cornerRadiusX="4" cornerRadiusY="4">
+            <RoundRectangle x="223" y="37" width="4" height="212" cornerRadiusX="2" cornerRadiusY="2">
               <Fill color="[CONFIGURATION.theme.0]" />
             </RoundRectangle>
           </PartDraw>
@@ -762,9 +866,74 @@
               <Fill color="#FF000000" />
             </Ellipse>
           </PartDraw>
-        </Group>
-      </ListOption>
-    </ListConfiguration>
+        </Compare>
+        <Compare expression="hands2">
+          <!-- Hour hand -->
+          <PartDraw x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+            <Transform target="angle" value="[HOUR_0_11] * 30 + [MINUTE] * 0.5" />
+            <RoundRectangle x="217" y="107" width="16" height="136" cornerRadiusX="8" cornerRadiusY="8">
+              <Stroke color="#FFFFFFFF" thickness="3" />
+            </RoundRectangle>
+          </PartDraw>
+          <!-- Minute hand -->
+          <PartDraw x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+            <Transform target="angle" value="[MINUTE] * 6" />
+            <RoundRectangle x="219" y="45" width="12" height="198" cornerRadiusX="6" cornerRadiusY="6">
+              <Stroke color="[CONFIGURATION.theme.0]" thickness="3" />
+            </RoundRectangle>
+          </PartDraw>
+          <PartDraw x="216" y="216" width="18" height="18">
+            <Ellipse x="0" y="0" width="18" height="18">
+              <Fill color="#FFFFFFFF" />
+            </Ellipse>
+          </PartDraw>
+          <PartDraw x="221" y="221" width="8" height="8">
+            <Ellipse x="0" y="0" width="8" height="8">
+              <Fill color="#FF000000" />
+            </Ellipse>
+          </PartDraw>
+        </Compare>
+        <Compare expression="hands3">
+          <!-- Hour hand -->
+          <PartDraw x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+            <Transform target="angle" value="[HOUR_0_11] * 30 + [MINUTE] * 0.5" />
+            <RoundRectangle x="223" y="135" width="5" height="106" cornerRadiusX="2" cornerRadiusY="2">
+              <Fill color="#FFFFFFFF" />
+            </RoundRectangle>
+            <Ellipse x="214" y="113" width="22" height="22">
+              <Fill color="#FFFFFFFF" />
+            </Ellipse>
+          </PartDraw>
+          <!-- Minute hand -->
+          <PartDraw x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+            <Transform target="angle" value="[MINUTE] * 6" />
+            <RoundRectangle x="223" y="61" width="4" height="180" cornerRadiusX="2" cornerRadiusY="2">
+              <Fill color="[CONFIGURATION.theme.0]" />
+            </RoundRectangle>
+            <Ellipse x="216" y="43" width="18" height="18">
+              <Fill color="[CONFIGURATION.theme.0]" />
+            </Ellipse>
+          </PartDraw>
+          <PartDraw x="216" y="216" width="18" height="18">
+            <Ellipse x="0" y="0" width="18" height="18">
+              <Fill color="#FFFFFFFF" />
+            </Ellipse>
+          </PartDraw>
+          <PartDraw x="221" y="221" width="8" height="8">
+            <Ellipse x="0" y="0" width="8" height="8">
+              <Fill color="#FF000000" />
+            </Ellipse>
+          </PartDraw>
+        </Compare>
+        <Default>
+          <PartDraw x="0" y="0" width="1" height="1">
+            <Rectangle x="0" y="0" width="1" height="1">
+              <Fill color="#00000000" />
+            </Rectangle>
+          </PartDraw>
+        </Default>
+      </Condition>
+    </Group>
 
     <!--
       Seconds (off by default: they force a redraw every second). Configurations can't be
