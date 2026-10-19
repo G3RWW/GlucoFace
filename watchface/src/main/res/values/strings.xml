@@ -20,6 +20,5 @@
     <string name="color_violet">Violet</string>
     <string name="color_white">White</string>
 
-    <string name="cfg_show_complications">Battery, steps and calendar</string>
     <string name="cfg_show_seconds">Seconds (uses more battery)</string>
 </resources>

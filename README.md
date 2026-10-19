@@ -117,9 +117,8 @@ Long-press the face → **Customise** (or use Galaxy Wearable app → Watch face
 | Clock style | Digital · Analog · Analog + digital |
 | Background | Black (best battery) · Gradient · **My photos** · **Animated** |
 | Accent colour | Mint · Ice · Amber · Rose · Violet · White |
-| Battery, steps and calendar | on / off |
 | Seconds | on / off (off is better for battery) |
-| Complications | Tap any slot to change its data source. Defaults: glucose, watch battery, steps, next calendar event. |
+| Complications | Tap any slot to change its data source, or set it to *Empty* to hide it. Defaults: glucose, watch battery, steps, next calendar event. |
 
 Glucose colours: **red** = below range, **green** = in range, **amber** = above range,
 **grey** = no reading for 11+ min. Under the value you see the delta and the reading's age,
@@ -150,6 +149,14 @@ Google publishes a validator for WFF files: <https://github.com/google/watchface
 edits. Google Play also runs it on upload.
 
 ## Troubleshooting
+
+- **Editor changes show in the preview but not on the face.** Wear OS caches a face's
+  options and slot bindings per installed instance. After reinstalling a changed
+  `watchface.xml`, long-press the face, swipe it up to remove it from your favourites,
+  add GlucoFace again with **+**, and only then customise it. On the emulator, a
+  cold boot (Device Manager → ⋮ → Cold Boot) also clears stale state.
+- **The editor won't re-apply a slot's default after reinstalling.** A slot that already has a data
+  source keeps it. Tap the slot in the editor and pick the source you want.
 
 - **The glucose slot is empty or shows "---".** Long-press → Customise → tap the glucose
   slot → choose **Glucose (GlucoFace)**. Wear OS may ask once for permission to show its data.
