@@ -1,13 +1,15 @@
 package com.g3rww.glucoface.data
 
+import android.app.AlarmManager
+import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
+import android.os.SystemClock
 import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUpdateRequester
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
-import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.g3rww.glucoface.complication.GlucoseComplicationService
@@ -15,13 +17,11 @@ import com.g3rww.glucoface.shared.GlucoseReading
 import com.g3rww.glucoface.shared.GlucoseSettings
 import com.g3rww.glucoface.shared.PrefsStore
 import com.g3rww.glucoface.work.NightscoutFallbackWorker
-import com.g3rww.glucoface.work.StaleCheckWorker
 import java.util.concurrent.TimeUnit
 
 /** Single entry point for anything that changes what the complication shows. */
 object GlucoseUpdates {
 
-    private const val STALE_WORK = "stale-check"
     private const val FALLBACK_WORK = "nightscout-fallback"
 
     fun onNewReading(context: Context, reading: GlucoseReading) {
@@ -39,9 +39,12 @@ object GlucoseUpdates {
     }
 
     fun onSettings(context: Context, settings: GlucoseSettings) {
-        PrefsStore(context).saveSettings(settings)
+        val store = PrefsStore(context)
+        val wasFallback = store.settings().watchStandaloneFallback
+        store.saveSettings(settings)
         refreshComplications(context)
-        updateFallbackSchedule(context, settings)
+        // Only touch WorkManager when the fallback is or was on, so it never starts otherwise.
+        if (wasFallback || settings.watchStandaloneFallback) updateFallbackSchedule(context, settings)
     }
 
     fun refreshComplications(context: Context) {
@@ -51,16 +54,22 @@ object GlucoseUpdates {
     }
 
     /**
-     * One deferred job that turns the number grey if no newer reading arrives.
-     * Every new reading replaces it, so while data flows it never actually runs.
+     * One alarm that turns the number grey if no newer reading arrives. Every new reading
+     * replaces it, so while data flows it never fires. It is a non-wakeup alarm: it never
+     * wakes the watch on its own and is delivered the next time the watch is awake anyway
+     * (screen on, or the once-a-minute always-on update), which is all a colour change needs.
      */
     private fun scheduleStaleCheck(context: Context, reading: GlucoseReading) {
         val delay = (reading.timestamp + GlucoseReading.STALE_AFTER_MS + 30_000L - System.currentTimeMillis())
             .coerceAtLeast(30_000L)
-        val request = OneTimeWorkRequestBuilder<StaleCheckWorker>()
-            .setInitialDelay(delay, TimeUnit.MILLISECONDS)
-            .build()
-        WorkManager.getInstance(context).enqueueUniqueWork(STALE_WORK, ExistingWorkPolicy.REPLACE, request)
+        val intent = PendingIntent.getBroadcast(
+            context,
+            0,
+            Intent(context, StaleCheckReceiver::class.java),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        context.getSystemService(AlarmManager::class.java)
+            .set(AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime() + delay, intent)
     }
 
     /**

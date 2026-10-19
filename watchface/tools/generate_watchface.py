@@ -1,0 +1,474 @@
+"""
+Generates watchface/src/main/res/raw/watchface.xml (Watch Face Format).
+
+The XML is repetitive (colour branches, hands, slots), so it is produced from this script.
+After editing, regenerate from the project root:
+
+    python3 watchface/tools/generate_watchface.py watchface/src/main/res/raw/watchface.xml
+
+WFF rules this layout depends on:
+  - configurations (ListConfiguration/BooleanConfiguration) must not be nested in the Scene
+  - ComplicationSlots must sit outside configurations and Conditions (max 8 slots)
+"""
+import sys
+out = sys.argv[1]
+W = 450
+C = W // 2
+
+LOW = "#FFFF5C5C"
+INRANGE = "#FF6EF0A0"
+HIGH = "#FFFFC14D"
+STALE = "#FF8C8C8C"
+GLUCOSE_PROVIDER = "com.g3rww.glucoface/com.g3rww.glucoface.complication.GlucoseComplicationService"
+
+def ind(s, n):
+    pad = " " * n
+    return "\n".join(pad + l if l.strip() else l for l in s.strip("\n").split("\n"))
+
+V = "[COMPLICATION.RANGED_VALUE_VALUE]"
+GSTYLE = "[CONFIGURATION.glucoseStyle]"
+
+def text_part(x, y, w, h, size, color, expr, align="CENTER", weight="BOLD"):
+    return f'''<PartText x="{x}" y="{y}" width="{w}" height="{h}">
+  <Text align="{align}" ellipsis="TRUE">
+    <Font family="SYNC_TO_DEVICE" size="{size}" weight="{weight}" color="{color}">
+      <Template>%s<Parameter expression="{expr}" /></Template>
+    </Font>
+  </Text>
+</PartText>'''
+
+def glucose_text(color):
+    return text_part(0, 0, 260, 74, 66, color, "[COMPLICATION.TEXT]")
+
+def title_text(y, h, size, x=0, w=260, align="CENTER"):
+    return text_part(x, y, w, h, size, "#FFBDBDBD", "[COMPLICATION.TITLE]", align, "NORMAL")
+
+# Range bar for the "Large + bar" style: red | green | amber over the 0..3 zone scale,
+# with a dot at the current zone (GlucoseZone keeps fresh values within 0..3).
+range_bar = f'''<PartDraw x="40" y="66" width="180" height="6">
+  <RoundRectangle x="0" y="0" width="58" height="6" cornerRadiusX="3" cornerRadiusY="3">
+    <Fill color="#99FF5C5C" />
+  </RoundRectangle>
+  <RoundRectangle x="61" y="0" width="58" height="6" cornerRadiusX="3" cornerRadiusY="3">
+    <Fill color="#996EF0A0" />
+  </RoundRectangle>
+  <RoundRectangle x="122" y="0" width="58" height="6" cornerRadiusX="3" cornerRadiusY="3">
+    <Fill color="#99FFC14D" />
+  </RoundRectangle>
+</PartDraw>'''
+range_marker = f'''<PartDraw x="34" y="63" width="12" height="12">
+  <Transform target="x" value="34 + {V} * 60" />
+  <Ellipse x="0" y="0" width="12" height="12">
+    <Fill color="#FFFFFFFF" />
+    <Stroke color="#FF000000" thickness="2" />
+  </Ellipse>
+</PartDraw>'''
+
+def glucose_block(style, color, stale):
+    if style == "compact":
+        return "\n".join([
+            text_part(0, 16, 150, 62, 50, color, "[COMPLICATION.TEXT]", "END"),
+            title_text(30, 36, 22, x=160, w=100, align="START"),
+        ])
+    if style == "bar":
+        parts = [text_part(0, 0, 260, 64, 56, color, "[COMPLICATION.TEXT]"), range_bar]
+        if not stale:
+            parts.append(range_marker)
+        parts.append(title_text(76, 30, 22))
+        return "\n".join(parts)
+    return "\n".join([glucose_text(color), title_text(72, 34, 26)])
+
+def glucose_condition():
+    branches = []
+    for style, prefix in (("compact", "c"), ("bar", "b"), ("large", "")):
+        for state, color in (("stale", STALE), ("high", HIGH), ("low", LOW), ("ok", INRANGE)):
+            body = ind(glucose_block(style, color, state == "stale"), 2)
+            if style == "large" and state == "ok":
+                branches.append(f"<Default>\n{body}\n</Default>")
+            else:
+                branches.append(f'<Compare expression="{prefix}{state}">\n{body}\n</Compare>')
+    exprs = []
+    for style, prefix, cond in (("compact", "c", f'{GSTYLE} == "2"'), ("bar", "b", f'{GSTYLE} == "1"'), ("large", "", None)):
+        for state, test in (("stale", f"{V} &gt; 3"), ("high", f"{V} &gt; 2"), ("low", f"{V} &lt; 1"), ("ok", None)):
+            if style == "large" and state == "ok":
+                continue
+            terms = [t for t in (cond, test) if t]
+            exprs.append(f'<Expression name="{prefix}{state}">{" &amp;&amp; ".join(terms)}</Expression>')
+    return f'''<Condition>
+  <Expressions>
+{ind(chr(10).join(exprs), 4)}
+  </Expressions>
+{ind(chr(10).join(branches), 2)}
+</Condition>'''
+
+def tick(i):
+    major = i % 3 == 0
+    w, h = (8, 26) if major else (4, 16)
+    color = "[CONFIGURATION.theme.0]" if major else "#FFBDBDBD"
+    return f'''<PartDraw x="0" y="0" width="{W}" height="{W}" angle="{i*30}" pivotX="0.5" pivotY="0.5">
+  <RoundRectangle x="{C - w//2}" y="8" width="{w}" height="{h}" cornerRadiusX="{w//2}" cornerRadiusY="{w//2}">
+    <Fill color="{color}" />
+  </RoundRectangle>
+</PartDraw>'''
+
+def hand(name, expr, w, top, length, color, tail=18):
+    return f'''<!-- {name} hand -->
+<PartDraw x="0" y="0" width="{W}" height="{W}" pivotX="0.5" pivotY="0.5">
+  <Transform target="angle" value="{expr}" />
+  <RoundRectangle x="{C - w//2}" y="{top}" width="{w}" height="{length + tail}" cornerRadiusX="{w//2}" cornerRadiusY="{w//2}">
+    <Fill color="{color}" />
+  </RoundRectangle>
+</PartDraw>'''
+
+ticks = "\n".join(tick(i) for i in range(12))
+dial = f'''<!-- Hour markers (analog styles). Dimmed in always-on. -->
+<Group name="dial" x="0" y="0" width="{W}" height="{W}">
+  <Variant mode="AMBIENT" target="alpha" value="110" />
+{ind(ticks, 2)}
+</Group>'''
+
+hands = f'''<Group name="hands" x="0" y="0" width="{W}" height="{W}">
+{ind(hand("Hour", "[HOUR_0_11] * 30 + [MINUTE] * 0.5", 12, C - 120, 120, "#FFFFFFFF"), 2)}
+{ind(hand("Minute", "[MINUTE] * 6", 8, C - 180, 180, "[CONFIGURATION.theme.0]"), 2)}
+  <PartDraw x="{C-9}" y="{C-9}" width="18" height="18">
+    <Ellipse x="0" y="0" width="18" height="18">
+      <Fill color="#FFFFFFFF" />
+    </Ellipse>
+  </PartDraw>
+  <PartDraw x="{C-4}" y="{C-4}" width="8" height="8">
+    <Ellipse x="0" y="0" width="8" height="8">
+      <Fill color="#FF000000" />
+    </Ellipse>
+  </PartDraw>
+</Group>'''
+
+def digital(y, h, size, seconds_x, seconds_y):
+    return f'''<DigitalClock x="0" y="{y}" width="{W}" height="{h}">
+  <TimeText x="0" y="0" width="{W}" height="{h}" format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER">
+    <Font family="SYNC_TO_DEVICE" size="{size}" weight="BOLD" color="[CONFIGURATION.theme.0]" />
+  </TimeText>
+</DigitalClock>'''
+
+def small_slot(slot_id, x, provider, ptype):
+    return f'''<ComplicationSlot slotId="{slot_id}" x="{x}" y="304" width="120" height="64" supportedTypes="SHORT_TEXT RANGED_VALUE" isCustomizable="TRUE">
+  <Variant mode="AMBIENT" target="alpha" value="0" />
+  <DefaultProviderPolicy defaultSystemProvider="{provider}" defaultSystemProviderType="{ptype}" />
+  <BoundingBox x="0" y="0" width="120" height="64" />
+  <Complication type="SHORT_TEXT">
+    <PartImage x="48" y="2" width="24" height="24" tintColor="[CONFIGURATION.theme.0]">
+      <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+    </PartImage>
+    <PartText x="0" y="26" width="120" height="36">
+      <Text align="CENTER" ellipsis="TRUE">
+        <Font family="SYNC_TO_DEVICE" size="28" weight="BOLD" color="#FFFFFFFF">
+          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+        </Font>
+      </Text>
+    </PartText>
+  </Complication>
+  <Complication type="RANGED_VALUE">
+    <PartImage x="48" y="0" width="22" height="22" tintColor="[CONFIGURATION.theme.0]">
+      <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+    </PartImage>
+    <PartText x="0" y="20" width="120" height="34">
+      <Text align="CENTER" ellipsis="TRUE">
+        <Font family="SYNC_TO_DEVICE" size="27" weight="BOLD" color="#FFFFFFFF">
+          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+        </Font>
+      </Text>
+    </PartText>
+    <!-- Progress bar: track + fill whose width follows the value -->
+    <PartDraw x="20" y="56" width="80" height="6">
+      <RoundRectangle x="0" y="0" width="80" height="6" cornerRadiusX="3" cornerRadiusY="3">
+        <Fill color="#FF3A3A3A" />
+      </RoundRectangle>
+      <RoundRectangle x="0" y="0" width="80" height="6" cornerRadiusX="3" cornerRadiusY="3">
+        <Transform target="width" value="([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]) * 80" />
+        <Fill color="[CONFIGURATION.theme.0]" />
+      </RoundRectangle>
+    </PartDraw>
+  </Complication>
+</ComplicationSlot>'''
+
+glucose_branches = "\n".join([
+    f'<Compare expression="stale">\n{ind(glucose_text(STALE), 2)}\n</Compare>',
+    f'<Compare expression="high">\n{ind(glucose_text(HIGH), 2)}\n</Compare>',
+    f'<Compare expression="low">\n{ind(glucose_text(LOW), 2)}\n</Compare>',
+    f'<Default>\n{ind(glucose_text(INRANGE), 2)}\n</Default>',
+])
+
+glucose_slot = f'''<!--
+  Glucose. Default data source is the GlucoFace watch app. It sends RANGED_VALUE where
+  value is a zone on a fixed 0..4 scale (see shared/GlucoseZone.kt), so colouring works
+  for both mmol/L and mg/dL and for any target range set on the phone:
+    < 1 low (red), 1..2 in range (green), > 2 high (amber), > 3 stale (grey).
+  TEXT = "7.4↗", TITLE = "+0.2 3m" (the age ticks on its own).
+  The "Glucose style" option picks Large, Large + range bar, or Compact.
+-->
+<ComplicationSlot slotId="0" x="95" y="96" width="260" height="106" supportedTypes="RANGED_VALUE SHORT_TEXT" isCustomizable="TRUE">
+  <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" primaryProvider="{GLUCOSE_PROVIDER}" primaryProviderType="RANGED_VALUE" />
+  <BoundingBox x="0" y="0" width="260" height="106" />
+  <Complication type="RANGED_VALUE">
+    <!-- Style (Large / Large + bar / Compact) x colour state, flattened into one Condition -->
+    <Group name="glucose" x="0" y="0" width="260" height="106">
+{ind(glucose_condition(), 6)}
+    </Group>
+  </Complication>
+  <!-- Any other short-text provider (e.g. xDrip+'s own complication) -->
+  <Complication type="SHORT_TEXT">
+{ind(glucose_text("#FFFFFFFF"), 4)}
+{ind(title_text(72, 34, 26), 4)}
+  </Complication>
+</ComplicationSlot>'''
+
+calendar_slot = '''<ComplicationSlot slotId="3" x="90" y="370" width="270" height="44" supportedTypes="LONG_TEXT SHORT_TEXT" isCustomizable="TRUE">
+  <Variant mode="AMBIENT" target="alpha" value="0" />
+  <DefaultProviderPolicy defaultSystemProvider="NEXT_EVENT" defaultSystemProviderType="LONG_TEXT" />
+  <BoundingBox x="0" y="0" width="270" height="44" />
+  <Complication type="LONG_TEXT">
+    <PartText x="0" y="0" width="270" height="44">
+      <Text align="CENTER" ellipsis="TRUE">
+        <Font family="SYNC_TO_DEVICE" size="24" weight="NORMAL" color="#FFE0E0E0">
+          <Template>%s %s<Parameter expression="[COMPLICATION.TITLE]" /><Parameter expression="[COMPLICATION.TEXT]" /></Template>
+        </Font>
+      </Text>
+    </PartText>
+  </Complication>
+  <Complication type="SHORT_TEXT">
+    <PartText x="0" y="0" width="270" height="44">
+      <Text align="CENTER" ellipsis="TRUE">
+        <Font family="SYNC_TO_DEVICE" size="24" weight="NORMAL" color="#FFE0E0E0">
+          <Template>%s %s<Parameter expression="[COMPLICATION.TITLE]" /><Parameter expression="[COMPLICATION.TEXT]" /></Template>
+        </Font>
+      </Text>
+    </PartText>
+  </Complication>
+</ComplicationSlot>'''
+
+def side_slot(slot_id, x):
+    """Round slot at 9 or 3 o'clock; empty until the user picks a data source."""
+    return f'''<ComplicationSlot slotId="{slot_id}" x="{x}" y="200" width="72" height="72" supportedTypes="SHORT_TEXT RANGED_VALUE" isCustomizable="TRUE">
+  <Variant mode="AMBIENT" target="alpha" value="0" />
+  <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY" />
+  <BoundingOval x="0" y="0" width="72" height="72" />
+  <Complication type="SHORT_TEXT">
+    <PartDraw x="0" y="0" width="72" height="72">
+      <Ellipse x="1" y="1" width="70" height="70">
+        <Fill color="#26FFFFFF" />
+      </Ellipse>
+    </PartDraw>
+    <PartImage x="25" y="8" width="22" height="22" tintColor="[CONFIGURATION.theme.0]">
+      <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+    </PartImage>
+{ind(text_part(4, 30, 64, 32, 22, "#FFFFFFFF", "[COMPLICATION.TEXT]"), 4)}
+  </Complication>
+  <Complication type="RANGED_VALUE">
+    <!-- Ring that fills with the value -->
+    <PartDraw x="0" y="0" width="72" height="72">
+      <Arc centerX="36" centerY="36" width="64" height="64" startAngle="0" endAngle="360">
+        <Stroke color="#40FFFFFF" thickness="5" />
+      </Arc>
+      <Arc centerX="36" centerY="36" width="64" height="64" startAngle="0" endAngle="360">
+        <Transform target="endAngle" value="({V} - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]) * 360" />
+        <Stroke color="[CONFIGURATION.theme.0]" thickness="5" cap="ROUND" />
+      </Arc>
+    </PartDraw>
+{ind(text_part(6, 20, 60, 32, 22, "#FFFFFFFF", "[COMPLICATION.TEXT]"), 4)}
+  </Complication>
+</ComplicationSlot>'''
+
+scrim = f'''<!-- Darken the image so text stays readable -->
+<PartDraw x="0" y="0" width="{W}" height="{W}">
+  <Rectangle x="0" y="0" width="{W}" height="{W}">
+    <Fill color="#73000000" />
+  </Rectangle>
+</PartDraw>'''
+
+background = f'''<!--
+  Background. Hidden entirely in always-on mode: AOD stays mostly black pixels,
+  which is what keeps the OLED panel cheap to drive.
+-->
+<Group name="background" x="0" y="0" width="{W}" height="{W}">
+  <Variant mode="AMBIENT" target="alpha" value="0" />
+  <ListConfiguration id="background">
+    <!-- 0: pure black - best for battery -->
+    <ListOption id="0">
+      <PartDraw x="0" y="0" width="{W}" height="{W}">
+        <Rectangle x="0" y="0" width="{W}" height="{W}">
+          <Fill color="#FF000000" />
+        </Rectangle>
+      </PartDraw>
+    </ListOption>
+    <!-- 1: soft radial gradient -->
+    <ListOption id="1">
+      <PartDraw x="0" y="0" width="{W}" height="{W}">
+        <Rectangle x="0" y="0" width="{W}" height="{W}">
+          <Fill color="#FF000000">
+            <RadialGradient centerX="{C}" centerY="140" radius="330" colors="#FF1C2B3A #FF000000" positions="0 1" />
+          </Fill>
+        </Rectangle>
+      </PartDraw>
+    </ListOption>
+    <!-- 2: your own photos, picked in the watch face editor on the phone. Cycles on wrist-raise / tap. -->
+    <ListOption id="2">
+      <PartImage x="0" y="0" width="{W}" height="{W}">
+        <Photos source="[CONFIGURATION.bgPhotos]" defaultImageResource="bg_default" change="TAP ON_VISIBLE" changeAfterEvery="3" />
+      </PartImage>
+{ind(scrim, 6)}
+    </ListOption>
+    <!--
+      3: animated background (GIF bundled in the APK: watchface/src/main/res/drawable/bg_anim.gif).
+      Plays once when the watch wakes or on tap, then holds still - looping animation is the
+      single biggest battery drain a watch face can have.
+    -->
+    <ListOption id="3">
+      <PartAnimatedImage x="0" y="0" width="{W}" height="{W}">
+        <AnimatedImage resource="bg_anim" format="AGIF" />
+        <AnimationController play="TAP ON_VISIBLE" />
+      </PartAnimatedImage>
+{ind(scrim, 6)}
+    </ListOption>
+  </ListConfiguration>
+</Group>'''
+
+date = f'''<!-- Day / month, straight from the system clock (no complication needed) -->
+<PartText x="85" y="52" width="280" height="42">
+  <Variant mode="AMBIENT" target="alpha" value="170" />
+  <Text align="CENTER">
+    <Font family="SYNC_TO_DEVICE" size="30" weight="BOLD" color="#FFE0E0E0">
+      <Template>%s %s %s<Parameter expression="[DAY_OF_WEEK_S]" /><Parameter expression="[DAY]" /><Parameter expression="[MONTH_S]" /></Template>
+    </Font>
+  </Text>
+</PartText>'''
+
+clock_style = f'''<!-- Clock style -->
+<ListConfiguration id="clockStyle">
+  <!-- 0: digital -->
+  <ListOption id="0">
+{ind(digital(200, 108, 84, 372, 232), 4)}
+  </ListOption>
+  <!-- 1: analog -->
+  <ListOption id="1">
+{ind(dial, 4)}
+{ind(hands, 4)}
+  </ListOption>
+  <!-- 2: analog + small digital time -->
+  <ListOption id="2">
+{ind(dial, 4)}
+    <DigitalClock x="0" y="222" width="{W}" height="64">
+      <TimeText x="0" y="0" width="{W}" height="64" format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER">
+        <Font family="SYNC_TO_DEVICE" size="52" weight="BOLD" color="#FFE0E0E0" />
+      </TimeText>
+    </DigitalClock>
+{ind(hands, 4)}
+  </ListOption>
+</ListConfiguration>'''
+
+extras = f'''<!--
+  Extra complications: battery, steps, next calendar event, plus two side slots. Change or hide each one in the
+  editor (tap the slot -> "Empty"). Hidden in always-on via Variant.
+  Slots sit directly in the Scene: WFF does not allow them inside configurations/conditions.
+-->
+{small_slot(1, 100, "WATCH_BATTERY", "RANGED_VALUE")}
+{small_slot(2, 230, "STEP_COUNT", "SHORT_TEXT")}
+{calendar_slot}
+<!-- Side slots at 9 and 3 o'clock: empty by default, pick a source in the editor -->
+{side_slot(4, 20)}
+{side_slot(5, 358)}'''
+
+# Seconds live in their own top-level Condition because configurations cannot be nested.
+seconds = f'''<!--
+  Seconds (off by default: they force a redraw every second). Configurations can't be
+  nested in WFF, so style + toggle are combined in one Condition instead.
+-->
+<Group name="seconds" x="0" y="0" width="{W}" height="{W}">
+  <Variant mode="AMBIENT" target="alpha" value="0" />
+  <Condition>
+    <Expressions>
+      <Expression name="digitalSeconds">[CONFIGURATION.showSeconds] == "TRUE" &amp;&amp; [CONFIGURATION.clockStyle] == "0"</Expression>
+      <Expression name="analogSeconds">[CONFIGURATION.showSeconds] == "TRUE" &amp;&amp; [CONFIGURATION.clockStyle] != "0"</Expression>
+    </Expressions>
+    <Compare expression="digitalSeconds">
+      <DigitalClock x="190" y="292" width="70" height="30">
+        <TimeText x="0" y="0" width="70" height="30" format="ss" align="CENTER">
+          <Font family="SYNC_TO_DEVICE" size="24" weight="NORMAL" color="#FFBDBDBD" />
+        </TimeText>
+      </DigitalClock>
+    </Compare>
+    <Compare expression="analogSeconds">
+{ind(hand("Second", "[SECOND] * 6", 3, C - 195, 195, "#FFFF7043", tail=30), 6)}
+      <PartDraw x="{C-5}" y="{C-5}" width="10" height="10">
+        <Ellipse x="0" y="0" width="10" height="10">
+          <Fill color="#FFFF7043" />
+        </Ellipse>
+      </PartDraw>
+    </Compare>
+  </Condition>
+</Group>'''
+
+colors = [
+    ("0", "color_mint", "#FF4DD0A1 #FF1B4D3C"),
+    ("1", "color_ice", "#FF7FC8FF #FF1D3A52"),
+    ("2", "color_amber", "#FFFFC857 #FF4D3A12"),
+    ("3", "color_rose", "#FFFF7AA2 #FF4D1F2E"),
+    ("4", "color_violet", "#FFB39DFF #FF2E2552"),
+    ("5", "color_white", "#FFFFFFFF #FF3A3A3A"),
+]
+color_opts = "\n".join(f'<ColorOption id="{i}" displayName="{n}" colors="{c}" />' for i, n, c in colors)
+
+xml = f'''<?xml version="1.0" encoding="utf-8"?>
+<!--
+  GlucoFace - Watch Face Format (WFF) v2.
+  The whole face is declarative: the system renders it, no app code runs on the watch
+  to draw it. That is the most battery-efficient kind of watch face on Wear OS, and the
+  only kind Wear OS 6 / Galaxy Watch8 installs.
+
+  Generated by watchface/tools/generate_watchface.py - edit that script and regenerate.
+
+  Slots:  0 glucose (GlucoFace app)   1 battery   2 steps   3 next calendar event
+          4 left side (empty)         5 right side (empty)
+-->
+<WatchFace width="{W}" height="{W}">
+  <Metadata key="CLOCK_TYPE" value="DIGITAL" />
+  <Metadata key="PREVIEW_TIME" value="10:08:32" />
+
+  <UserConfigurations>
+    <ListConfiguration id="clockStyle" displayName="cfg_clock_style" defaultValue="0">
+      <ListOption id="0" displayName="style_digital" />
+      <ListOption id="1" displayName="style_analog" />
+      <ListOption id="2" displayName="style_hybrid" />
+    </ListConfiguration>
+    <ListConfiguration id="background" displayName="cfg_background" defaultValue="0">
+      <ListOption id="0" displayName="bg_black" />
+      <ListOption id="1" displayName="bg_gradient" />
+      <ListOption id="2" displayName="bg_photo" />
+      <ListOption id="3" displayName="bg_animated" />
+    </ListConfiguration>
+    <ListConfiguration id="glucoseStyle" displayName="cfg_glucose_style" defaultValue="0">
+      <ListOption id="0" displayName="glucose_large" />
+      <ListOption id="1" displayName="glucose_bar" />
+      <ListOption id="2" displayName="glucose_compact" />
+    </ListConfiguration>
+    <PhotosConfiguration id="bgPhotos" configType="MULTIPLE" />
+    <ColorConfiguration id="theme" displayName="cfg_theme" defaultValue="0">
+{ind(color_opts, 6)}
+    </ColorConfiguration>
+    <BooleanConfiguration id="showSeconds" displayName="cfg_show_seconds" defaultValue="FALSE" />
+  </UserConfigurations>
+
+  <Scene backgroundColor="#FF000000">
+{ind(background, 4)}
+
+{ind(date, 4)}
+
+{ind(glucose_slot, 4)}
+
+{ind(extras, 4)}
+
+{ind(clock_style, 4)}
+
+{ind(seconds, 4)}
+  </Scene>
+</WatchFace>
+'''
+open(out, "w").write(xml)
