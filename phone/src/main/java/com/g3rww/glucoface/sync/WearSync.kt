@@ -16,17 +16,30 @@ import kotlinx.coroutines.tasks.await
  */
 object WearSync {
 
-    suspend fun sendReading(context: Context, reading: GlucoseReading) {
+    suspend fun sendReading(context: Context, reading: GlucoseReading, force: Boolean = false) {
         val request = PutDataMapRequest.create(DataPaths.READING).apply {
             DataMapCodec.writeReading(reading, dataMap.asWriter())
+            if (force) dataMap.putLong(DataPaths.KEY_SENT_AT, System.currentTimeMillis())
         }.asPutDataRequest().setUrgent() // glucose is time-critical; skip the batching delay
         Wearable.getDataClient(context).putDataItem(request).await()
     }
 
-    suspend fun sendSettings(context: Context, settings: GlucoseSettings) {
+    suspend fun sendSettings(context: Context, settings: GlucoseSettings, force: Boolean = false) {
         val request = PutDataMapRequest.create(DataPaths.SETTINGS).apply {
             DataMapCodec.writeSettings(settings, dataMap.asWriter())
+            if (force) dataMap.putLong(DataPaths.KEY_SENT_AT, System.currentTimeMillis())
         }.asPutDataRequest().setUrgent()
         Wearable.getDataClient(context).putDataItem(request).await()
+    }
+
+    /**
+     * Manual "Sync to watch now": re-sends settings and the latest reading even if unchanged.
+     * Returns the names of the watches currently connected (empty = none reachable right now;
+     * the data is still queued and delivered when one reconnects).
+     */
+    suspend fun syncNow(context: Context, settings: GlucoseSettings, reading: GlucoseReading?): List<String> {
+        sendSettings(context, settings, force = true)
+        reading?.let { sendReading(context, it, force = true) }
+        return Wearable.getNodeClient(context).connectedNodes.await().map { it.displayName }
     }
 }

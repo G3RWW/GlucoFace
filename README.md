@@ -98,12 +98,23 @@ Open **GlucoFace** on the phone:
 
    Android 8+ blocks implicit broadcasts to manifest receivers, so the receiver name is needed.
 
+   Already using **Identify receiver** for AndroidAPS or another app? xDrip+ accepts several
+   package names **separated by a space**, e.g. `info.nightscout.androidaps com.g3rww.glucoface`.
+3. Optional, for the **Sync now** button: in the same xDrip+ screen turn on
+   **xDrip Web Service**. GlucoFace then asks xDrip+ for its latest reading on demand
+   (local only: `http://127.0.0.1:17580`, no password needed from the same phone).
+
 **Nightscout**
 1. Select *Nightscout* and enter your site URL, e.g. `https://my-ns.herokuapp.com`.
 2. Token (optional): a Nightscout *access token* (`name-0123456789abcdef`, role `readable`)
    is sent as `?token=`. Anything else is treated as `API_SECRET` and sent as SHA-1.
 3. Optional: *Watch fetches Nightscout itself…* lets an LTE / Wi-Fi watch keep updating
    when the phone is away.
+
+**Sync now** (button in the phone app): fetches the latest reading from the selected source
+(the xDrip+ web service or Nightscout) and re-sends settings and the reading to the watch, even if
+nothing changed. That is useful after installing or reinstalling the watch app, or if the watch missed an update.
+The message shows whether a new reading came in and which watch received it.
 
 **Units and range:** mmol/L is the default (3.9–10.0). mg/dL is available too. Changing the
 range recolours the face right away.
