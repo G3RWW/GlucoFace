@@ -13,6 +13,7 @@ import org.gradle.api.tasks.TaskAction
 import java.io.File
 import java.lang.reflect.Method
 import java.net.URLClassLoader
+import java.util.zip.ZipFile
 
 /**
  * Validates the watch face APK with Google's Watch Face Push validator, which also issues the
@@ -64,6 +65,7 @@ abstract class WatchFacePushPackageTask : DefaultTask() {
         val apk = apkDirectory.get().asFile.listFiles { f -> f.extension == "apk" }?.singleOrNull()
             ?: throw GradleException("Expected exactly one watch face APK in ${apkDirectory.get().asFile}")
 
+        checkApkContents(apk)
         val token = validate(apk, marketplacePackage.get())
 
         apk.copyTo(File(phoneAssets, "glucoface_watchface.apk"))
@@ -71,6 +73,27 @@ abstract class WatchFacePushPackageTask : DefaultTask() {
         apk.copyTo(File(wearAssets, "default_watchface.apk"))
         writeTokenResource(wearValues, token)
         logger.lifecycle("Watch face validated for Watch Face Push (${apk.length() / 1024} KB).")
+    }
+
+    /**
+     * Watch Face Push accepts only these entries. Checked here first so the error names the
+     * offending files (the validator only says "APK contains files that are not allowed").
+     */
+    private fun checkApkContents(apk: File) {
+        val notAllowed = ZipFile(apk).use { zip ->
+            zip.entries().asSequence().map { it.name }.filterNot { name ->
+                name == "AndroidManifest.xml" || name == "resources.arsc" ||
+                    name.startsWith("res/") || name.startsWith("META-INF/")
+            }.toList()
+        }
+        if (notAllowed.isNotEmpty()) {
+            throw GradleException(
+                "Watch face APK contains files Watch Face Push does not allow:\n" +
+                    notAllowed.joinToString("\n") { "  - $it" } +
+                    "\nOnly AndroidManifest.xml, resources.arsc, res/** and META-INF/** may be packaged " +
+                    "(classes.dex: keep isMinifyEnabled = true for the watchface release build).",
+            )
+        }
     }
 
     private fun writeTokenResource(dir: File, token: String) {
