@@ -71,6 +71,27 @@ What keeps the watch side cheap:
 Best battery settings: **Background = Black**, seconds off, xDrip+ as the source,
 only the complications you actually use.
 
+### Measuring battery use
+`tools/battery-report.ps1` shows what really drains the watch:
+
+```powershell
+# 1. watch connected over Wireless debugging: start a measurement
+powershell -ExecutionPolicy Bypass -File .\tools\battery-report.ps1 -Reset
+# 2. turn Wireless debugging OFF, unplug, wear the watch normally for 3+ hours
+# 3. reconnect and print the report
+powershell -ExecutionPolicy Bypass -File .\tools\battery-report.ps1
+```
+
+The report lists battery use per app, wake locks (apps keeping the watch awake), wake-up alarms
+per app, and screen / always-on display time. GlucoFace and the watch face renderer are
+highlighted in yellow.
+
+Things that commonly drain a Galaxy Watch far more than the face:
+- **Always-on display.** The panel stays lit all the time; expect roughly a third less battery.
+- **Wireless debugging left on.** It keeps Wi-Fi up. Turn it off after installing.
+- **Other apps that wake the watch.** For example a CGM app scanning for a sensor on the
+  watch, or a companion app retrying a server it can't reach.
+
 ## Build and install (Android Studio)
 
 1. **Open** this folder in Android Studio (Narwhal or newer). Let it sync. If it offers to
