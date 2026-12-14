@@ -1,15 +1,61 @@
-# GlucoFace – glucose watch face for Galaxy Watch8 Classic
+# GlucoFace – glucose watch face for Wear OS 6
 
 A battery-friendly Wear OS watch face that shows your CGM glucose from **xDrip+** or
 **Nightscout**, with selectable clock styles, custom backgrounds (photos / animated GIF),
-accent colours and extra complications (battery, steps, next calendar event, day/month).
-It also has a glucose graph, low/high/no-data alerts on the watch, built-in battery tracking,
-settings backup and a **Cosmic fox** look (app theme, face background and colours).
+accent colours and extra complications (battery, steps, next calendar event, weather, heart rate).
+It also has a glucose graph, low/high/no-data alerts with your own vibration patterns, tiles,
+built-in battery tracking and settings backup.
 
-> ⚠️ Not a medical device. Don't make treatment decisions from your watch. Check your
-> CGM app or a meter first.
+> ⚠️ **Not a medical device.** GlucoFace only displays what your CGM app or Nightscout reports,
+> and can be late, wrong or silent (for example when the phone and watch lose their connection).
+> Don't make treatment decisions from your watch: check your CGM app or a meter first, and keep
+> your CGM app's own alarms on.
 
 ![preview](watchface/src/main/res/drawable/preview.png)
+
+## Install
+
+You need:
+- an Android phone (Android 10 or newer) with **xDrip+**, or a **Nightscout** site;
+- a **Wear OS 6** watch (Watch Face Push needs Wear OS 6). Built and tested on the
+  Galaxy Watch8 Classic; other Wear OS 6 watches should work but are untested.
+
+1. **Phone app.** Download `GlucoFace-<version>-phone.apk` from the
+   [latest release](https://github.com/G3RWW/DiabetsWatchface/releases/latest) on your phone and
+   open it. Android asks once to allow installs from your browser.
+2. **Watch app (once).** Wear OS has no way to install an APK from the phone without the Play
+   Store, so the first install goes over the watch's *Wireless debugging*:
+   - On the watch: Settings → About watch → Software → tap *Software version* 5 times
+     (Developer options), then Settings → Developer options → turn on **ADB debugging** and
+     **Wireless debugging**. Phone and watch must be on the same Wi-Fi.
+   - On a PC with [platform-tools](https://developer.android.com/tools/releases/platform-tools):
+     in *Wireless debugging* tap **Pair new device**, then
+     ```
+     adb pair <ip>:<pairing port>      (enter the 6-digit code)
+     adb connect <ip>:<port>           (the port shown on the Wireless debugging screen)
+     adb install GlucoFace-<version>-watch.apk
+     ```
+   - Turn Wireless debugging off again afterwards (it uses battery).
+   After this one install, the phone app updates the watch app and face by itself.
+3. **Watch face.** Open GlucoFace on the phone → **Face** → **Update watch now**. On the watch,
+   long-press the face and pick *GlucoFace*.
+4. **Glucose data.** Phone app → **Data**: choose xDrip+ or Nightscout (see
+   [Data source setup](#data-source-setup-phone-app)), set your range, *Save and send to watch*.
+
+**Updates:** the phone app checks GitHub for a new release twice a day and shows *Install
+update* on Home (or tap Data → About → *Check for updates*). After the phone app updates, it
+sends the new watch app and face to the watch automatically.
+
+**Privacy:** your readings stay on your phone and watch. The apps only talk to xDrip+ (on the
+phone), your own Nightscout site if you set one, and GitHub (update check). No accounts, no
+analytics.
+
+**Licence:** [GPL-3.0](LICENSE). Bundled fonts are under the SIL Open Font License
+(`watchface/fonts/`).
+
+---
+
+The rest of this README is for building and changing GlucoFace.
 
 ## Why it is built this way
 
@@ -41,8 +87,8 @@ WFF can't do network calls, so glucose reaches the face as a **complication**:
 | `:shared`    | Models, mmol/mg conversion, trend arrows, Nightscout client, Data Layer encoding. |
 
 `:phone` and `:wear` share the applicationId `com.g3rww.glucoface`. That is required for
-the Wearable Data Layer: both must have the **same package name and the same signing key**.
-Debug builds from the same computer already meet this.
+the Wearable Data Layer: both must have the **same package name and the same signing key**
+(see [Releases and signing](#releases-and-signing)).
 
 ## Battery design
 
@@ -445,6 +491,38 @@ Every phone or watch app build runs Google's **Watch Face Push validator** on th
 the Watch Face Format schema, the package name and the APK contents. A failure stops the build
 and lists each problem. The standalone WFF validator is also available at
 <https://github.com/google/watchface>.
+
+## Releases and signing
+
+**Versions.** `gradle.properties` holds the one version for all three APKs
+(`glucoface.versionCode`, `glucoface.versionName`). Bump both for every change that ships.
+
+**Keys.** Updates only install over an APK signed with the same key, so all official builds use
+one release keystore with two keys: `glucoface` (phone and watch app, which must share a key)
+and `watchface` (the face; Watch Face Push wants a different key). Create it once on Windows:
+
+```powershell
+.\tools\new-release-key.ps1
+```
+
+It writes `%USERPROFILE%\.android\glucoface-release.jks` and `keystore.properties` (git-ignored),
+so Android Studio and `gradlew` sign with it, debug builds included. Back up the `.jks` and its
+password: lose them and installed apps can't be updated any more. Without a keystore, builds use
+the Android Studio debug key and a personal face key in `~/.android`, which is fine for a fork
+or for trying things out, but those builds can't update official releases (and vice versa).
+
+**Publishing a release.** Add two repository secrets on GitHub (Settings → Secrets and
+variables → Actions): `GLUCOFACE_KEYSTORE_BASE64` (the script puts it on the clipboard) and
+`GLUCOFACE_KEYSTORE_PASSWORD`. Then, after the version bump is merged into `Main`:
+
+```powershell
+git checkout Main; git pull
+git tag v2.4; git push origin v2.4
+```
+
+`.github/workflows/release.yml` checks the tag matches `versionName`, runs the tests, builds and
+signs, and publishes `GlucoFace-<ver>-phone.apk`, `GlucoFace-<ver>-watch.apk` and
+`SHA256SUMS.txt`. Every pull request is also built and tested by `.github/workflows/build.yml`.
 
 ## Troubleshooting
 
