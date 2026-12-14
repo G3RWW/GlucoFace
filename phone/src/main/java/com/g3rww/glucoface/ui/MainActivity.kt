@@ -70,9 +70,18 @@ class MainActivity : AppCompatActivity() {
         binding.graph.setOnClickListener {
             graphHours = when (graphHours) { 3 -> 6; 6 -> 12; 12 -> 24; else -> 3 }
             renderGraph()
+            binding.graph.animateIn(600L)
         }
         binding.exportSettings.setOnClickListener { exportLauncher.launch("glucoface-settings.json") }
         binding.importSettings.setOnClickListener { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) }
+
+        // Motion: stars move with scrolling, sections slide in, the fox floats, buttons give.
+        binding.scroll.setOnScrollChangeListener { _, _, y, _, _ -> binding.starfield.scrollOffset = y.toFloat() }
+        if (savedInstanceState == null) Motion.staggerIn(binding.content)
+        Motion.float(binding.logo)
+        Motion.pressable(binding.save, binding.syncNow, binding.updateFace, binding.exportSettings, binding.importSettings)
+        binding.graph.animateIn()
+        binding.batteryGraph.animateIn()
         lifecycleScope.launch {
             val app = WatchAppSender.bundledVersion(applicationContext)
             val face = WatchFaceSender.bundledVersion(applicationContext)
@@ -221,6 +230,7 @@ class MainActivity : AppCompatActivity() {
      */
     private fun syncNow() {
         binding.syncNow.isEnabled = false
+        Motion.spin(binding.logo)
         lifecycleScope.launch {
             val settings = store.settings()
             val sourcePart = try {
@@ -256,6 +266,7 @@ class MainActivity : AppCompatActivity() {
             }
             Toast.makeText(this@MainActivity, "$sourcePart, $watchPart", Toast.LENGTH_LONG).show()
             renderStatus()
+            binding.graph.animateIn()
             renderAbout()
             binding.syncNow.isEnabled = true
         }
@@ -285,8 +296,9 @@ class MainActivity : AppCompatActivity() {
         binding.graph.setData(history, settings)
         val dayAgo = System.currentTimeMillis() - GlucoseHistory.KEEP_MS
         val tir = GlucoseHistory.timeInRange(history.filter { it.timestamp >= dayAgo }, settings.lowMgdl, settings.highMgdl)
-        binding.graphInfo.text = if (tir == null) getString(R.string.graph_info, graphHours)
+        val info = if (tir == null) getString(R.string.graph_info, graphHours)
         else getString(R.string.graph_info_tir, graphHours, (tir * 100).roundToInt())
+        Motion.setTextFading(binding.graphInfo, info)
     }
 
     /** Battery log shared by the watch app (no extra watch wakeups: it rides along with readings). */
@@ -359,7 +371,7 @@ class MainActivity : AppCompatActivity() {
         renderGraph()
         val settings = store.settings()
         val r = store.latestReading()
-        binding.status.text = if (r == null) {
+        val text = if (r == null) {
             getString(R.string.status_none)
         } else {
             val ago = DateUtils.getRelativeTimeSpanString(r.timestamp, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
@@ -373,5 +385,6 @@ class MainActivity : AppCompatActivity() {
                 r.source,
             )
         }
+        Motion.setTextFading(binding.status, text)
     }
 }

@@ -48,6 +48,7 @@
     <string name="bg_photo">My photos</string>
     <string name="bg_animated">Animated</string>
     <string name="bg_cosmic">Cosmic fox</string>
+    <string name="bg_cosmic_anim">Cosmic fox (animated)</string>
 
     <string name="cfg_theme">Accent colour</string>
     <string name="color_mint">Mint</string>

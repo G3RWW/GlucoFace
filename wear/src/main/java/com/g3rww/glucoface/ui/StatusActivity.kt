@@ -97,6 +97,22 @@ class StatusActivity : Activity() {
         renderUpdate()
         renderAbout()
         askNotificationPermission()
+        animateIn()
+    }
+
+    /**
+     * Short entrance animation each time the app opens: the value pops in and the graphs draw
+     * from left to right. Under a second, and only while you are looking at it.
+     */
+    private fun animateIn() {
+        if (!android.animation.ValueAnimator.areAnimatorsEnabled()) return
+        value.scaleX = 0.8f
+        value.scaleY = 0.8f
+        value.alpha = 0f
+        value.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(380L)
+            .setInterpolator(android.view.animation.OvershootInterpolator(2f)).start()
+        graph.animateIn(700L)
+        batteryGraph.animateIn(900L)
     }
 
     /** Alert notifications need this permission on Wear OS 4+; vibration works without it. */
