@@ -1,11 +1,11 @@
 <resources>
-    <!-- Cosmic fox palette (same values as shared FoxColors) -->
-    <color name="space">#FF0B0A1F</color>
-    <color name="nebula">#FF2A1648</color>
-    <color name="nebula_light">#FF6E5A9E</color>
-    <color name="fox">#FFFF7A2F</color>
-    <color name="fox_dark">#FF7A3412</color>
+    <!-- Logo palette (same values as ui/Pal and shared FoxColors) -->
+    <color name="space">#FF12041C</color>
+    <color name="nebula">#FF2A1238</color>
+    <color name="nebula_light">#FF8E6C9E</color>
+    <color name="fox">#FFE0B0FF</color>
+    <color name="fox_dark">#FF200A30</color>
     <color name="star">#FF5CE1FF</color>
-    <color name="star_text">#FFF4EEFF</color>
-    <color name="muted">#FFA79BC9</color>
+    <color name="star_text">#FFF7EEF8</color>
+    <color name="muted">#FFBB99B5</color>
 </resources>

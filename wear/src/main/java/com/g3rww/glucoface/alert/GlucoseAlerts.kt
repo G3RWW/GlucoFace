@@ -13,16 +13,25 @@ import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.VibratorManager
 import com.g3rww.glucoface.R
+import com.g3rww.glucoface.shared.AlertEntry
+import com.g3rww.glucoface.shared.AlertLog
+import com.g3rww.glucoface.shared.Buzz
+import com.g3rww.glucoface.shared.DataPaths
 import com.g3rww.glucoface.shared.GlucoseFormat
 import com.g3rww.glucoface.shared.GlucoseReading
 import com.g3rww.glucoface.shared.GlucoseSettings
 import com.g3rww.glucoface.shared.PrefsStore
-import com.g3rww.glucoface.ui.StatusActivity
+import com.g3rww.glucoface.shared.VibrationPattern
+import com.g3rww.glucoface.tile.Tiles
+import com.g3rww.glucoface.ui.AlertActivity
+import com.google.android.gms.wearable.PutDataMapRequest
+import com.google.android.gms.wearable.Wearable
 
 /**
- * Low / high / no-data alerts on the watch itself: vibration plus a notification with snooze
- * buttons. Checked when a reading arrives, so it costs no extra wakeups; only the no-data
- * alert needs one alarm, and that alarm is pushed back by every new reading.
+ * Low / high / no-data alerts on the watch itself: the vibration pattern chosen on the phone,
+ * a full-screen alert (snooze with the bezel) and a notification. Checked when a reading
+ * arrives, so it costs no extra wakeups; only the no-data alert needs one alarm, and that
+ * alarm is pushed back by every new reading.
  *
  * Repeats while the value stays out of range: urgent low (below 3.1 mmol/L) every 5 min and
  * even while snoozed, low every 15 min, high every 60 min.
@@ -31,8 +40,9 @@ object GlucoseAlerts {
 
     enum class Kind { URGENT_LOW, LOW, HIGH, NO_DATA }
 
-    private const val CHANNEL = "glucose_alerts"
+    private const val CHANNEL = "glucose_alerts_v2"
     private const val NOTIFICATION_ID = 42
+    private const val HINT_ID = 43
     const val URGENT_LOW_MGDL = 55.0 // 3.1 mmol/L
 
     private const val KEY_SNOOZE_UNTIL = "alertSnoozeUntil"
@@ -54,7 +64,7 @@ object GlucoseAlerts {
         }
         val text = GlucoseFormat.value(reading.mgdl, settings.unit) + GlucoseFormat.arrow(reading.direction) +
             " " + GlucoseFormat.unitLabel(settings.unit)
-        maybeFire(context, kind, text)
+        maybeFire(context, kind, text, reading.mgdl)
     }
 
     /** Called by the no-data alarm. */
@@ -67,19 +77,34 @@ object GlucoseAlerts {
         val age = latest?.ageMillis() ?: Long.MAX_VALUE
         if (age < limit) return
         val minutes = if (latest == null) settings.alertNoDataMin.toLong() else age / 60_000L
-        maybeFire(context, Kind.NO_DATA, context.getString(R.string.alert_no_data_text, minutes))
+        maybeFire(context, Kind.NO_DATA, context.getString(R.string.alert_no_data_text, minutes), 0.0)
         // Remind again in an hour if data is still missing.
         setNoDataAlarm(context, System.currentTimeMillis() + 60 * 60_000L)
     }
 
+    /** Snoozes all alerts but urgent low; 0 ends a snooze. */
     fun snooze(context: Context, minutes: Int) {
         val store = PrefsStore(context)
-        store.putLong(KEY_SNOOZE_UNTIL, System.currentTimeMillis() + minutes * 60_000L)
+        store.putLong(KEY_SNOOZE_UNTIL, if (minutes <= 0) 0L else System.currentTimeMillis() + minutes * 60_000L)
         context.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
+        if (minutes > 0 && store.getString(KEY_LAST_KIND).isNotEmpty()) setOutcome(context, "snoozed:$minutes")
+        else publishLog(context)
+        Tiles.refresh(context)
+    }
+
+    /** "OK" on the alert screen. */
+    fun dismiss(context: Context) {
+        context.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
+        setOutcome(context, "dismissed")
+        Tiles.refresh(context)
     }
 
     fun snoozedUntil(context: Context): Long =
         PrefsStore(context).getLong(KEY_SNOOZE_UNTIL).takeIf { it > System.currentTimeMillis() } ?: 0L
+
+    /** The alert that is going on now (out of range and not yet back), or null. */
+    fun activeKind(context: Context): Kind? =
+        PrefsStore(context).getString(KEY_LAST_KIND).takeIf { it.isNotEmpty() }?.let { runCatching { Kind.valueOf(it) }.getOrNull() }
 
     /** Back in range: forget the last alert so the next excursion alerts right away. */
     private fun clear(context: Context) {
@@ -88,10 +113,14 @@ object GlucoseAlerts {
             store.putString(KEY_LAST_KIND, "")
             store.putLong(KEY_SNOOZE_UNTIL, 0L)
             context.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
+            val log = store.alertLog()
+            if (log.lastOrNull()?.outcome == "") store.saveAlertLog(AlertLog.setLastOutcome(log, "cleared"))
+            publishLog(context)
+            Tiles.refresh(context)
         }
     }
 
-    private fun maybeFire(context: Context, kind: Kind, text: String) {
+    private fun maybeFire(context: Context, kind: Kind, text: String, mgdl: Double) {
         val store = PrefsStore(context)
         val now = System.currentTimeMillis()
         if (kind != Kind.URGENT_LOW && store.getLong(KEY_SNOOZE_UNTIL) > now) return
@@ -105,37 +134,73 @@ object GlucoseAlerts {
         if (sameKind && now - store.getLong(KEY_LAST_AT) < repeatMs) return
         store.putString(KEY_LAST_KIND, kind.name)
         store.putLong(KEY_LAST_AT, now)
-        vibrate(context, kind)
+        store.saveAlertLog(AlertLog.add(store.alertLog(), AlertEntry(now, kind.name, mgdl)))
+        play(context, patternFor(kind, store.settings()))
         notify(context, kind, text)
+        publishLog(context)
+        Tiles.refresh(context)
     }
 
-    private fun vibrate(context: Context, kind: Kind) {
-        // Distinct rhythms you can tell apart without looking: lows long, highs short.
-        val pattern = when (kind) {
-            Kind.URGENT_LOW -> longArrayOf(0, 900, 250, 900, 250, 900, 250, 900)
-            Kind.LOW -> longArrayOf(0, 700, 300, 700, 300, 700)
-            Kind.HIGH -> longArrayOf(0, 250, 200, 250)
-            Kind.NO_DATA -> longArrayOf(0, 120, 150, 120, 150, 120)
+    /** The buzzes this alert plays (urgent low always at full strength). */
+    fun patternFor(kind: Kind, s: GlucoseSettings): List<Buzz> {
+        val v = when (kind) {
+            Kind.URGENT_LOW -> s.vibUrgentLow
+            Kind.LOW -> s.vibLow
+            Kind.HIGH -> s.vibHigh
+            Kind.NO_DATA -> s.vibNoData
         }
-        val vibrator = context.getSystemService(VibratorManager::class.java)?.defaultVibrator ?: return
-        // Alarm usage: still vibrates in "bedtime"/do-not-disturb setups that let alarms through.
-        vibrator.vibrate(
-            VibrationEffect.createWaveform(pattern, -1),
-            VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM),
-        )
+        val strength = if (kind == Kind.URGENT_LOW) 2 else v.strength
+        val buzzes = VibrationPattern.buzzes(v.preset, strength, s.customPattern)
+        return if (kind == Kind.URGENT_LOW) buzzes.map { it.copy(level = 2) } else buzzes
     }
 
-    private fun notify(context: Context, kind: Kind, text: String) {
-        if (context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+    /** Plays a pattern with strengths when the motor supports it, else on/off only. */
+    fun play(context: Context, buzzes: List<Buzz>) {
+        if (buzzes.isEmpty()) return
+        val vibrator = context.getSystemService(VibratorManager::class.java)?.defaultVibrator ?: return
+        val effect = if (vibrator.hasAmplitudeControl()) {
+            val (timings, amps) = VibrationPattern.waveform(buzzes)
+            VibrationEffect.createWaveform(timings, amps, -1)
+        } else {
+            VibrationEffect.createWaveform(VibrationPattern.timingsOnly(buzzes), -1)
+        }
+        // Alarm usage: still vibrates in "bedtime"/do-not-disturb setups that let alarms through.
+        vibrator.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM))
+    }
+
+    private fun setOutcome(context: Context, outcome: String) {
+        val store = PrefsStore(context)
+        store.saveAlertLog(AlertLog.setLastOutcome(store.alertLog(), outcome))
+        publishLog(context)
+    }
+
+    /** Recent alerts + snooze state for the phone's Alerts screen. Rare: only when an alert changes. */
+    fun publishLog(context: Context) {
+        val store = PrefsStore(context)
+        val request = PutDataMapRequest.create(DataPaths.ALERT_LOG).apply {
+            dataMap.putString(DataPaths.KEY_LOG, AlertLog.encode(store.alertLog()))
+            dataMap.putLong(DataPaths.KEY_SNOOZED_UNTIL, snoozedUntil(context))
+        }.asPutDataRequest()
+        runCatching { Wearable.getDataClient(context).putDataItem(request) }
+    }
+
+    private fun channel(context: Context): NotificationManager {
         val nm = context.getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel(CHANNEL) == null) {
+            nm.deleteNotificationChannel("glucose_alerts") // old channel (before full-screen alerts)
             nm.createNotificationChannel(
                 NotificationChannel(CHANNEL, context.getString(R.string.alert_channel), NotificationManager.IMPORTANCE_HIGH).apply {
-                    enableVibration(false) // we vibrate ourselves, with a pattern per alert type
+                    enableVibration(false) // we vibrate ourselves, with the pattern picked on the phone
                     setSound(null, null)
                 }
             )
         }
+        return nm
+    }
+
+    private fun notify(context: Context, kind: Kind, text: String) {
+        if (context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+        val nm = channel(context)
         val title = context.getString(
             when (kind) {
                 Kind.URGENT_LOW -> R.string.alert_urgent_low
@@ -144,9 +209,11 @@ object GlucoseAlerts {
                 Kind.NO_DATA -> R.string.alert_no_data
             }
         )
-        val open = PendingIntent.getActivity(
+        val screen = PendingIntent.getActivity(
             context, 0,
-            Intent(context, StatusActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            Intent(context, AlertActivity::class.java)
+                .putExtra(AlertActivity.EXTRA_KIND, kind.name)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val builder = android.app.Notification.Builder(context, CHANNEL)
@@ -154,7 +221,8 @@ object GlucoseAlerts {
             .setContentTitle(title)
             .setContentText(text)
             .setCategory(android.app.Notification.CATEGORY_ALARM)
-            .setContentIntent(open)
+            .setContentIntent(screen)
+            .setFullScreenIntent(screen, true) // the big alert screen, even with the display off
             .setAutoCancel(true)
         for (minutes in intArrayOf(30, 60)) {
             builder.addAction(
@@ -168,7 +236,24 @@ object GlucoseAlerts {
         nm.notify(NOTIFICATION_ID, builder.build())
     }
 
-    private fun snoozeIntent(context: Context, minutes: Int) = PendingIntent.getBroadcast(
+    /** "Edit complications on watch" on the phone: the watch face editor can only be opened by hand. */
+    fun showCustomiseHint(context: Context) {
+        if (context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+        val nm = channel(context)
+        nm.notify(
+            HINT_ID,
+            android.app.Notification.Builder(context, CHANNEL)
+                .setSmallIcon(R.drawable.ic_glucose)
+                .setContentTitle(context.getString(R.string.customise_title))
+                .setContentText(context.getString(R.string.customise_text))
+                .setStyle(android.app.Notification.BigTextStyle().bigText(context.getString(R.string.customise_text)))
+                .setTimeoutAfter(5 * 60_000L)
+                .setAutoCancel(true)
+                .build(),
+        )
+    }
+
+    fun snoozeIntent(context: Context, minutes: Int): PendingIntent = PendingIntent.getBroadcast(
         context, minutes,
         Intent(context, SnoozeReceiver::class.java).putExtra(SnoozeReceiver.EXTRA_MINUTES, minutes),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,

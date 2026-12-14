@@ -23,4 +23,11 @@ data class GlucoseSettings(
     val alertHighMgdl: Double = 250.0, // 13.9 mmol/L
     /** Alert when no reading has arrived for this many minutes (0 = off). */
     val alertNoDataMin: Int = 20,
+    /** Vibration per alert; urgent low always plays at full strength. */
+    val vibUrgentLow: AlertVibration = AlertVibration(VibrationPattern.Preset.SOS, 2),
+    val vibLow: AlertVibration = AlertVibration(VibrationPattern.Preset.LONG, 1),
+    val vibHigh: AlertVibration = AlertVibration(VibrationPattern.Preset.DOUBLE, 1),
+    val vibNoData: AlertVibration = AlertVibration(VibrationPattern.Preset.FLUTTER, 1),
+    /** "My pattern", recorded on the phone. */
+    val customPattern: List<Buzz> = emptyList(),
 )

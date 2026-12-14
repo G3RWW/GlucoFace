@@ -1,0 +1,235 @@
+package com.g3rww.glucoface.ui
+
+import android.view.Gravity
+import android.view.View
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.lifecycle.lifecycleScope
+import com.g3rww.glucoface.R
+import com.g3rww.glucoface.shared.BatteryLog
+import com.g3rww.glucoface.shared.GlucoseFormat
+import com.g3rww.glucoface.shared.GlucoseGraphView
+import com.g3rww.glucoface.shared.GlucoseHistory
+import com.g3rww.glucoface.shared.GlucoseSettings
+import com.g3rww.glucoface.shared.GlucoseUnit
+import com.g3rww.glucoface.sync.WatchCommands
+import kotlinx.coroutines.launch
+import java.util.Locale
+import kotlin.math.roundToInt
+
+/** Home: the current reading, graph, time in range, the watch, and the two main actions. */
+class HomePage(host: MainActivity) : Page(host) {
+
+    private val source = ui.label("")
+    private val unit = ui.label("")
+    private val value = ui.text("—", 104f, ui.dots, Pal.IN_RANGE).apply { letterSpacing = -0.02f }
+    private val arrow = ui.text("", 44f, ui.sansBold, Pal.IN_RANGE)
+    private val delta = ui.text("", 16f, ui.mono)
+    private val tags = ui.row(8)
+
+    private val graph = GlucoseGraphView(host)
+    private val graphTitle = ui.text("", 16f, ui.sansBold)
+    private val spanChips = mutableListOf<Pair<Int, TextView>>()
+    private var hours = 6
+
+    private val tirValue = ui.label("", bold = true, color = Pal.TEXT)
+    private val tirDots = TirDotsView(host)
+    private val tirLegend = ui.label("", 11f)
+
+    private val battery = ui.text("—", 40f, ui.dots)
+    private val batterySub = ui.text("", 13f, color = Pal.MUTED)
+    private val watchName = ui.text("Watch", 18f, ui.sansBold)
+    private val watchSub = ui.text("", 13f, color = Pal.MUTED)
+    private lateinit var syncButton: TextView
+    private val logo = ImageView(host)
+
+    init {
+        add(ui.row(10).apply {
+            setPadding(0, ui.dp(8), 0, 0)
+            logo.setImageResource(R.mipmap.ic_launcher)
+            logo.contentDescription = "GlucoFace logo"
+            addView(logo, LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)))
+            addView(ui.text("GLUCOFACE", 24f, ui.dots).apply { letterSpacing = 0.06f })
+        })
+
+        add(ui.heroCard().apply {
+            contentDescription = "Current glucose"
+            addView(ui.row().apply { addView(source, ui.weight()); addView(unit) })
+            addView(ui.row(12).apply {
+                gravity = Gravity.BOTTOM
+                addView(value)
+                addView(arrow, ui.wrap().apply { bottomMargin = ui.dp(10) })
+                addView(ui.spacer())
+                addView(delta, ui.wrap().apply { bottomMargin = ui.dp(14) })
+            })
+            addView(tags)
+        })
+
+        add(ui.card().apply {
+            val head = ui.row(4)
+            head.addView(graphTitle, ui.weight())
+            for (h in intArrayOf(3, 6, 12, 24)) {
+                val chip = ui.chip("${h}H") { setHours(h) }
+                spanChips += h to chip
+                head.addView(chip)
+            }
+            addView(head)
+            addView(graph, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ui.dp(150)))
+        })
+
+        add(ui.column(8).apply {
+            addView(ui.row().apply { addView(ui.label("Time in range · 24h"), ui.weight()); addView(tirValue) })
+            addView(tirDots)
+            addView(tirLegend)
+        })
+
+        add(ui.pair(
+            ui.card(padDp = 14, gapDp = 6).apply {
+                addView(ui.label("Watch battery", 11f)); addView(battery); addView(batterySub)
+            },
+            ui.card(padDp = 14, gapDp = 6).apply {
+                addView(ui.label("Watch", 11f)); addView(watchName); addView(watchSub)
+            },
+        ))
+
+        syncButton = ui.outline("Sync now", "sync") { sync() }
+        add(ui.pair(ui.primary("Style watch face", "out") { host.selectTab(MainActivity.TAB_FACE, null) }, syncButton))
+        setHours(hours, animate = false)
+    }
+
+    private fun setHours(h: Int, animate: Boolean = true) {
+        hours = h
+        for ((v, chip) in spanChips) ui.setChip(chip, v == h)
+        graphTitle.text = "Last $h hours"
+        graph.hours = h
+        graph.contentDescription = "Glucose over the last $h hours"
+        if (animate) graph.animateIn(600L)
+    }
+
+    override fun onShow() {
+        val s = store.settings()
+        renderReading(s)
+        graph.setData(store.history(), s)
+        graph.hours = hours
+        graph.animateIn()
+        renderTir(s)
+        renderWatch()
+    }
+
+    private fun renderReading(s: GlucoseSettings) {
+        unit.text = GlucoseFormat.unitLabel(s.unit).uppercase()
+        tags.removeAllViews()
+        val r = store.latestReading()
+        if (r == null) {
+            source.text = "NO READING YET"
+            value.text = "—"
+            value.setTextColor(Pal.LINE)
+            arrow.text = ""
+            delta.text = ""
+            tags.addView(ui.outlineTag("Target ${range(s)}"))
+            return
+        }
+        val now = System.currentTimeMillis()
+        val ageMin = ((now - r.timestamp) / 60_000L).toInt().coerceAtLeast(0)
+        val stale = ageMin >= STALE_MIN
+        source.text = "${r.source} · ${ago(ageMin)}".uppercase()
+        val (color, state) = when {
+            stale -> Pal.LINE to "STALE"
+            r.mgdl < s.lowMgdl -> Pal.LOW to "LOW"
+            r.mgdl > s.highMgdl -> Pal.HIGH to "HIGH"
+            else -> Pal.IN_RANGE to "IN RANGE"
+        }
+        Motion.setTextFading(value, GlucoseFormat.value(r.mgdl, s.unit))
+        value.setTextColor(color)
+        arrow.text = if (stale) "" else GlucoseFormat.arrow(r.direction)
+        arrow.setTextColor(color)
+        delta.text = if (stale) "" else GlucoseFormat.delta(r.deltaMgdl, s.unit)
+        tags.addView(ui.tag(state, color))
+        tags.addView(ui.outlineTag("Target ${range(s)}"))
+        value.contentDescription = "${GlucoseFormat.value(r.mgdl, s.unit)} ${GlucoseFormat.unitLabel(s.unit)}, $state"
+    }
+
+    private fun renderTir(s: GlucoseSettings) {
+        val dayAgo = System.currentTimeMillis() - GlucoseHistory.KEEP_MS
+        val pts = store.history().filter { it.timestamp >= dayAgo }
+        if (pts.isEmpty()) {
+            tirValue.text = "—"
+            tirDots.clear()
+            tirLegend.text = "No readings in the last 24 h"
+            return
+        }
+        val low = pts.count { it.mgdl < s.lowMgdl }.toDouble() / pts.size
+        val high = pts.count { it.mgdl > s.highMgdl }.toDouble() / pts.size
+        val inRange = 1 - low - high
+        fun pct(x: Double) = "${(x * 100).roundToInt()}%"
+        tirValue.text = pct(inRange)
+        tirDots.set(low, high)
+        tirDots.contentDescription = "Low ${pct(low)}, in range ${pct(inRange)}, high ${pct(high)}"
+        tirLegend.text = "● LOW ${pct(low)}   ● IN ${pct(inRange)}   ● HIGH ${pct(high)}"
+    }
+
+    private fun renderWatch() {
+        host.lifecycleScope.launch {
+            val report = runCatching { WatchBattery.read(host) }.getOrNull()
+            val summary = report?.let { BatteryLog.summarize(it.samples) }
+            if (summary == null) {
+                battery.text = "—"
+                batterySub.text = "No report yet"
+            } else {
+                battery.text = "${summary.level}%"
+                batterySub.text = when {
+                    summary.charging -> "Charging"
+                    else -> listOfNotNull(
+                        summary.hoursLeft?.let { "≈ ${hoursText(it)} left" },
+                        (summary.drainLastHour ?: summary.drainSinceCharge)?.let { String.format(Locale.US, "%.1f %%/h", it) },
+                    ).joinToString(" · ").ifEmpty { "Measuring…" }
+                }
+            }
+            val name = runCatching { WatchCommands.connectedWatch(host) }.getOrNull()
+            val face = runCatching { VersionInfo.watches(host) }.getOrDefault(emptyList()).firstOrNull()?.faceVersion
+            watchName.text = name ?: "Watch"
+            watchSub.text = when {
+                name == null -> "Not connected"
+                face != null -> "Connected · face v$face"
+                else -> "Connected"
+            }
+            watchSub.setTextColor(if (name != null) Pal.IN_RANGE else Pal.MUTED)
+        }
+    }
+
+    private fun sync() {
+        syncButton.isEnabled = false
+        Motion.spin(logo)
+        host.lifecycleScope.launch {
+            host.toast(host.syncNow())
+            syncButton.isEnabled = true
+            onShow()
+        }
+    }
+
+    private fun range(s: GlucoseSettings): String {
+        fun f(mgdl: Double) = if (s.unit == GlucoseUnit.MMOL) String.format(Locale.US, "%.1f", mgdl / GlucoseFormat.MGDL_PER_MMOL)
+        else mgdl.roundToInt().toString()
+        return "${f(s.lowMgdl)}–${f(s.highMgdl)}"
+    }
+
+    companion object {
+        const val STALE_MIN = 15
+
+        fun ago(min: Int) = when {
+            min < 1 -> "just now"
+            min < 60 -> "$min min ago"
+            else -> "${min / 60} h ago"
+        }
+
+        fun hoursText(h: Double): String = when {
+            h >= 48 -> String.format(Locale.US, "%.1f days", h / 24)
+            h >= 1 -> "${h.roundToInt()} h"
+            else -> "${(h * 60).roundToInt()} min"
+        }
+    }
+}
+
+@Suppress("unused")
+private fun View.gone() { visibility = View.GONE }

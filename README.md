@@ -195,21 +195,71 @@ Notes:
   repo). **Keep that file**: a face already on the watch can only be updated with the same
   key. On a new PC, copy it over first, or remove the face from the watch before installing.
 
+## The phone app
+
+Four tabs at the bottom (dot-matrix icons, an orbit marks the open tab):
+- **Home**: the current reading, a graph (3 / 6 / 12 / 24 h), time in range for 24 h, the
+  watch's battery and connection, and **Style watch face** / **Sync now**.
+- **Face**: the watch face builder (see below), the 8 complication slots and their limits, a
+  button that shows you the way to the watch's editor, and **Update watch now**.
+- **Alerts**: turn watch alerts on or off, set the low / high / no-data levels (tap a value),
+  pick each alert's vibration, snooze all alerts (30 min / 1 h / 2 h) and see the last alerts
+  with what you did about them (snoozed, dismissed, back in range).
+- **Data**: source (xDrip+ or Nightscout), units, target range, the watch battery over 3 days,
+  export / import of all settings, and versions.
+
+Tabs open with a circle growing from the tab you tapped; with Android's *Remove animations* on,
+screens switch at once. Fonts: Space Grotesk, Space Mono and Doto (SIL Open Font License).
+
+### Alert vibrations
+Tap an alert's pattern (Alerts tab) to open **Vibration**:
+- presets: Long pulses, Heartbeat, Rising, Double tap, SOS pulses, Flutter, each at **soft /
+  normal / strong**;
+- **record your own**: tap the soft, medium or strong zone to add a buzz, hold a zone for a
+  longer one (up to 1 s). A pattern can be at most **4 s**, and a **battery budget** (strong
+  buzzes cost more than soft ones) stops the recording when it is full ("FULL · BATTERY-SAFE");
+- **Feel it on watch** plays it on your wrist right away.
+
+**Urgent low** (below 3.1 mmol/L) always plays at full strength and comes through even when
+alerts are snoozed. Watches without strength control play the same rhythm at one strength.
+
 ## The watch app
 
-Open **GlucoFace** from the watch's app list, or tap the glucose value on the face. It shows
-the current value, delta, age and source, a **3-hour graph** (dots coloured by range, target
-band shaded), **time in range** for the last 24 h, a **Snooze alerts** button when alerts are on,
-a **Refresh** button and the **battery** section (level, drain rate, time left, 24 h chart).
-The layout scales to the screen size and scrolls with touch or the rotating bezel, so the
-button stays reachable on any watch size. With Nightscout as the source, Refresh fetches
-right away. Otherwise it redraws the complication with the latest stored reading.
+Open **GlucoFace** from the watch's app list, a tile, or tap the glucose value on the face.
+Four round screens; turn the bezel or swipe, and each one snaps into place:
+1. **Now**: the reading, trend, delta, source and age, the range as a tag.
+2. **Graph**: the last 3 h (dots coloured by range) and time in range today.
+3. **Watch battery**: level, drain rate, time left, 24 h chart, GlucoFace wakeups.
+4. **Sync & update**: Sync now, Update (when the phone delivered a newer app), Feel vibrations,
+   versions.
+
+With Nightscout as the source, Sync fetches right away. Otherwise it redraws with the latest
+stored reading. The watch app uses white as its accent (lilac is the phone's).
+
+**Alerts** fill the screen (also with the display off): the value in its colour, **Snooze**
+(turn the bezel to pick 15 min / 30 min / 1 h / 2 h, tap to set) and **OK**. A no-data alert
+offers **Retry**. The alert notification keeps its 30 / 60 min snooze buttons.
+
+### Tiles
+Swipe from the watch face to add them (long-press a tile → add):
+- **Glucose**: the reading in dot-matrix digits, delta and reading time, a 2-hour sparkline,
+  time in range as a ring around the edge, and **Sync**. While an alert is going on it turns into
+  the alert, with **30 min** / **1 h** snooze buttons.
+- **GlucoFace actions**: Snooze (or end the snooze), Sync, Vibrate (try the alert patterns),
+  watch Battery.
+
+Tile buttons work in the background, without opening the app. Tiles cost nothing while
+shown: the watch app sends a new tile only when something changes (a reading, settings, an
+alert, a snooze). Tiles can't load fonts, so the digits are images
+(`wear/tools/make_tile_images.py` renders them from the Doto font).
 
 ### Checking versions
 Both apps show what's installed, which helps after an update:
-- **Phone app → About**: phone app version, the watch face version it carries, and what the
+- **Phone app → Data → About**: phone app version, the watch face version it carries, and what the
   watch reports (watch app version + installed watch face version).
-- **Watch app**: its own version and the installed watch face version, under the Refresh button.
+- **Watch app → Sync & update screen**: its own version and the installed watch face version.
+
+The phone app, watch app and watch face always carry the same version number (2.0 = 15).
 
 The watch reports its versions when you open GlucoFace on the watch, press **Sync now**, save
 settings, or install a face.
@@ -272,13 +322,16 @@ value in and draws its graphs when opened. On the watch face, the glucose ring a
 marker glide to each new reading (0.8 s, once per reading), and the animated Cosmic fox background
 plays once per wake. Nothing on the face loops, so the battery cost is negligible.
 
-**Theme:** the phone and watch apps use the *Cosmic fox* look (deep space, fox orange, star
-cyan). The watch face has matching *Cosmic fox* options for background, accent and glucose colours.
+**Theme:** the phone and watch apps use the *Cosmic fox* look (deep space, orbit lilac from the
+logo, star cyan). The watch face has matching *Cosmic fox* options for background, accent and
+glucose colours. Colours have one job each: lilac only marks things you can tap; glucose uses
+red (low), cyan (in range) and yellow (high), which appear nowhere else. Low and high differ in
+lightness as well as hue, so they stay apart with red-green colour blindness.
 
 ## Watch face builder (phone app)
 
 You style the face in the phone app, not in the Samsung / Galaxy Wearable app: **GlucoFace →
-Watch face builder**. You get a live preview (tap it to try low, high and old readings), and
+Face** tab. You get a live preview (tap it to try low, high and old readings), and
 each change is on the watch a moment later.
 
 | Option | Choices |
@@ -289,7 +342,7 @@ each change is on the watch a moment later.
 | Accent colour | Mint · Ice · Amber · Rose · Violet · White · Cosmic fox |
 | Background | Black (best battery) · Gradient · **My photo** (pick any photo on the phone) · **Animated** · **Cosmic fox** (starfield with a fox constellation) · **Cosmic fox (animated)** (the constellation draws itself when the watch wakes, then holds still) |
 | Glucose number | **Large** · **Large + range bar** (red/green/amber bar with a dot showing where you are) · **Compact** (value and delta on one line) |
-| Glucose colours | Classic (red/green/amber) · Colour-blind friendly · Soft · White in range · Night (dimmed) · Cosmic fox (magenta / cyan / orange) |
+| Glucose colours | Classic (red/green/amber) · Colour-blind friendly · Soft · White in range · Night (dimmed) · Cosmic fox (red / cyan / yellow) |
 | Glucose ring | Off · **Top gauge** (arc along the top edge with a marker in the current colour) · **Halo** (thin ring round the edge in the current glucose colour). Hidden in always-on. |
 | Seconds | off / on (off is better for battery) |
 | Night dimming | Off · 22:00–07:00 · 23:00–06:00 · 21:00–06:00 · Always (always-on is dim already) |
@@ -316,10 +369,19 @@ Complication slots:
 
 | Slot | Position | Default | Shows |
 |------|----------|---------|-------|
-| Glucose | top centre (the slot covers the screen so the glucose ring can follow the edge; you tap the number) | Glucose (GlucoFace) | value + trend, delta + age, colour by range, optional ring |
-| Left / right edge | curved along the bezel at 9 and 3 o'clock | empty | curved, readable text (value + label, e.g. "82% Battery"); ranged values also get a progress band along the edge |
-| Bottom left / bottom right | below the time | watch battery / steps | short text or a value with a bar |
-| Bottom | lowest line | next calendar event | long text |
+| G Glucose | covers the whole screen (the face is drawn inside it, see below) | Glucose (GlucoFace) | value + trend, delta + age, colour by range, optional ring |
+| 1 / 2 Bottom left / right | below the time | watch battery / steps | short text or a value with a bar |
+| 3 Bottom | lowest line | next calendar event | long text |
+| 4 / 5 Left / right edge | curved along the lower bezel | empty | curved, readable text (value + label, e.g. "82% Battery"); ranged values also get a progress band along the edge |
+| 6 Top left | beside the glucose number | empty: pick your **weather** app | icon + short value |
+| 7 Top right | beside the glucose number | heart rate | icon + short value |
+
+That is 8 slots, the most a watch face can have. Wear OS has no built-in weather source, so
+slot 6 starts empty: Customise → tap the top-left slot → pick your weather app (Samsung
+Weather, for example). The phone app's Face tab shows the slots on its preview (**Show slots**).
+
+Tapping the face anywhere outside the other slots opens GlucoFace: the glucose slot has to cover
+the whole screen, because Samsung's renderer only draws a slot inside its tap area.
 
 To use an edge slot: Customise → Complications → tap the left or right edge → pick a data
 source. Any complication works there, including Glucose (GlucoFace), e.g. as a
@@ -366,7 +428,9 @@ python3 watchface/tools/generate_watchface.py watchface/src/main/res/raw/watchfa
 ```
 
 Everything style-dependent is drawn **inside** the glucose complication (slot 0, full screen,
-bottom of the Scene), because only there can the face read the style the builder sent. Options
+bottom of the Scene), because only there can the face read the style the builder sent. Its
+`BoundingBox` must be the full screen too: the watch clips a slot's drawing to it (with a box
+around the number alone, only that box showed). Options
 are combined with flat `Condition` expressions on the decoded fields, e.g. "seconds on and
 digital clock". Rules the layout relies on:
 - `ComplicationSlot`s must sit **outside** `Condition`s, at most 8 in total;
