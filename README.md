@@ -23,20 +23,26 @@ You need:
 1. **Phone app.** Download `GlucoFace-<version>-phone.apk` from the
    [latest release](https://github.com/G3RWW/DiabetsWatchface/releases/latest) on your phone and
    open it. Android asks once to allow installs from your browser.
-2. **Watch app (once).** Wear OS has no way to install an APK from the phone without the Play
-   Store, so the first install goes over the watch's *Wireless debugging*:
+2. **Watch app (once).** Wear OS can't install an app from the phone without the Play Store,
+   so the first install goes over the watch's *Wireless debugging*, and the phone app does it:
    - On the watch: Settings → About watch → Software → tap *Software version* 5 times
      (Developer options), then Settings → Developer options → turn on **ADB debugging** and
      **Wireless debugging**. Phone and watch must be on the same Wi-Fi.
-   - On a PC with [platform-tools](https://developer.android.com/tools/releases/platform-tools):
-     in *Wireless debugging* tap **Pair new device**, then
-     ```
-     adb pair <ip>:<pairing port>      (enter the 6-digit code)
-     adb connect <ip>:<port>           (the port shown on the Wireless debugging screen)
-     adb install GlucoFace-<version>-watch.apk
-     ```
+   - Phone app → **Face** → **Install watch app**. On the watch tap *Pair new device*; the phone
+     finds it, you type the 6-digit code, tap **Pair**, then **Install watch app**.
    - Turn Wireless debugging off again afterwards (it uses battery).
+
    After this one install, the phone app updates the watch app and face by itself.
+   <details><summary>Or from a PC with adb</summary>
+
+   With [platform-tools](https://developer.android.com/tools/releases/platform-tools), and
+   *Pair new device* open on the watch:
+   ```
+   adb pair <ip>:<pairing port>      (enter the 6-digit code)
+   adb connect <ip>:<port>           (the port shown on the Wireless debugging screen)
+   adb install GlucoFace-<version>-watch.apk
+   ```
+   </details>
 3. **Watch face.** Open GlucoFace on the phone → **Face** → **Update watch now**. On the watch,
    long-press the face and pick *GlucoFace*.
 4. **Glucose data.** Phone app → **Data**: choose xDrip+ or Nightscout (see

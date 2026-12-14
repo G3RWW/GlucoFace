@@ -1,5 +1,6 @@
-# Builds every pull request and every push to Main: unit tests, then the phone app (which also
-# builds the watch app and the watch face it carries). Debug-signed; for checking, not sharing.
+# Builds every pull request and every push to Main: unit tests, then the phone app, debug and
+# release (it also builds the watch app and the watch face it carries). Signed with a throwaway
+# key: for checking, not for sharing.
 name: Build
 
 on:
@@ -23,7 +24,8 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
       - name: Unit tests, then build the apps
-        run: ./gradlew --stacktrace :shared:testDebugUnitTest :phone:assembleDebug
+        # Release too: R8 shrinking is where missing keep rules show up.
+        run: ./gradlew --stacktrace :shared:testDebugUnitTest :phone:assembleDebug :phone:assembleRelease
       - uses: actions/upload-artifact@v4
         with:
           name: glucoface-debug-apks
