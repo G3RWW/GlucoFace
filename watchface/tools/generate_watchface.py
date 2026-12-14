@@ -492,11 +492,13 @@ main_slot = f'''<!--
     min / max = the look chosen in the phone app's face builder (shared/FaceStyle.kt)
     SMALL_IMAGE = your photo, when "My photo" is the background
   It covers the whole screen and sits at the bottom of the Scene; your other complications
-  draw on top. The tap area (BoundingBox) is only the glucose number.
+  draw on top. Its BoundingBox must be the whole screen too: Samsung's renderer clips a slot's
+  drawing to its BoundingBox, so a box around the glucose number alone left only that box
+  visible (no background, date or clock). Taps outside the other slots therefore open GlucoFace.
 -->
 <ComplicationSlot slotId="0" x="0" y="0" width="{W}" height="{W}" supportedTypes="RANGED_VALUE SHORT_TEXT" isCustomizable="TRUE">
   <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" primaryProvider="{GLUCOSE_PROVIDER}" primaryProviderType="RANGED_VALUE" />
-  <BoundingBox x="{GX}" y="{GY}" width="{GW}" height="{GH}" />
+  <BoundingBox x="0" y="0" width="{W}" height="{W}" />
   <Complication type="RANGED_VALUE">
 {ind(background, 4)}
 {ind(date, 4)}
