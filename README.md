@@ -158,11 +158,11 @@ app's own installer, and Android 12+ lets later updates install silently in the 
 Notes:
 - The watch app must be version **1.4 or newer** (installed once from Android Studio) to receive
   updates this way.
-- Bump `versionCode` in `wear/build.gradle.kts` (watch app) or `watchface/build.gradle.kts`
-  (face) for every change. The phone only sends a higher version than the watch has.
-- The bundled watch app is the minified release build, signed with the same debug key as
-  Android Studio installs, so it can update an app installed from Studio. Build both apps on
-  the same PC.
+- Bump `glucoface.versionCode` (and `versionName`) in `gradle.properties` for every change: all
+  three APKs share it, and the phone only sends a higher version than the watch has.
+- The bundled watch app is the minified release build, signed with the same key as the phone
+  app (see "Release signing"). A watch app signed with another key refuses the update; the
+  watch then says so, and the fix is to uninstall it on the watch once and install again.
 
 ## Updating the watch face (no Play Store)
 
@@ -176,8 +176,8 @@ apps use. It works like this:
 ```
 
 To ship a face change:
-1. Change the face (`watchface.xml` / the generator), then **bump `versionCode`** in
-   `watchface/build.gradle.kts`. The watch only installs a higher version.
+1. Change the face (`watchface.xml` / the generator), then **bump `glucoface.versionCode`** in
+   `gradle.properties`. The watch only installs a higher version.
 2. Install the `phone` app on your phone (Android Studio, or copy the APK over). There's no need
    to connect to the watch.
 3. Press **Install / update watch face on watch**. You'll get "Watch face updated to version N",
@@ -191,9 +191,9 @@ Notes:
   `-Pglucoface.skipWatchFacePush=true` (or put `glucoface.skipWatchFacePush=true` in
   `gradle.properties`). That build carries no face.
 - The face is signed with its **own key**, separate from the apps' key, as Watch Face Push
-  expects. The first build creates it in `~/.android/glucoface-watchface.jks` (outside the
-  repo). **Keep that file**: a face already on the watch can only be updated with the same
-  key. On a new PC, copy it over first, or remove the face from the watch before installing.
+  expects: the `watchface` key in the release keystore. Without a release keystore the first
+  build creates a personal one in `~/.android/glucoface-watchface.jks`. **Keep whichever you
+  use**: a face already on the watch can only be updated with the same key.
 
 ## The phone app
 
@@ -259,7 +259,8 @@ Both apps show what's installed, which helps after an update:
   watch reports (watch app version + installed watch face version).
 - **Watch app → Sync & update screen**: its own version and the installed watch face version.
 
-The phone app, watch app and watch face always carry the same version number (2.3 = 18).
+The phone app, watch app and watch face always carry the same version number, set once in
+`gradle.properties` (`glucoface.versionCode` / `glucoface.versionName`).
 
 The watch reports its versions when you open GlucoFace on the watch, press **Sync now**, save
 settings, or install a face.
@@ -412,7 +413,7 @@ WFF has no picker for animated images, so a GIF has to be bundled into the APK:
    (width × height × 4 bytes × frames). 300×300 × 12 frames ≈ 4 MB. A 450×450 GIF with
    60 frames would be ≈ 49 MB, which makes the face slow to load and can get it killed.
    Aim for ≤ 15 frames and ≤ 64 colours.
-3. Bump `versionCode` in `watchface/build.gradle.kts`, reinstall the phone app, press
+3. Bump `glucoface.versionCode` in `gradle.properties`, reinstall the phone app, press
    **Install / update watch face**, and pick *Background → Animated* in the builder.
 
 ### Changing the layout
