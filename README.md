@@ -264,6 +264,14 @@ the watch app once). Each alert type has its own vibration rhythm: lows long, hi
 JSON file (it contains your Nightscout token, keep it private). *Import settings* loads it and
 sends it to the watch. Watch face customisation is stored on the watch and isn't part of it.
 
+**Animations:** the phone app has a moving starfield behind the settings (parallax when you
+scroll, the odd shooting star), sections slide in, the fox logo floats, graphs draw from left to
+right, and buttons give a little when pressed. It runs only while the app is on screen, at about
+30 fps, and stops entirely if Android's *Remove animations* setting is on. The watch app pops the
+value in and draws its graphs when opened. On the watch face, the glucose ring and range-bar
+marker glide to each new reading (0.8 s, once per reading), and the animated Cosmic fox background
+plays once per wake. Nothing on the face loops, so the battery cost is negligible.
+
 **Theme:** the phone and watch apps use the *Cosmic fox* look (deep space, fox orange, star
 cyan). The watch face has matching *Cosmic fox* options for background, accent and glucose colours.
 
@@ -280,7 +288,7 @@ Long-press the face → **Customise** (or use Galaxy Wearable app → Watch face
 | Glucose ring | Off · **Top gauge** (arc along the top edge: low / in range / high track with a marker and fill in the current colour) · **Halo** (thin ring round the whole edge in the current glucose colour). Hidden in always-on. |
 | Night mode | Off · 22:00–07:00 · 23:00–06:00 · 21:00–06:00 · Always: dims the whole face (not always-on, which is already dim) |
 | Glucose style | **Large** · **Large + range bar** (red/green/amber bar with a dot showing where you are) · **Compact** (value and delta on one line) |
-| Background | Black (best battery) · Gradient · **My photos** · **Animated** · **Cosmic fox** (starfield with a fox constellation) |
+| Background | Black (best battery) · Gradient · **My photos** · **Animated** · **Cosmic fox** (starfield with a fox constellation) · **Cosmic fox (animated)** (the constellation draws itself and stars twinkle when the watch wakes, then it holds still) |
 | Accent colour | Mint · Ice · Amber · Rose · Violet · White · Cosmic fox |
 | Seconds | on / off (off is better for battery) |
 | Complications | Tap any slot to change its data source, or set it to *Empty* to hide it. See the slot map below. |

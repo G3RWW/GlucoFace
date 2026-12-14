@@ -23,6 +23,10 @@ HIGH = "[CONFIGURATION.glucoseColors.2]"
 STALE = "[CONFIGURATION.glucoseColors.3]"
 GLUCOSE_PROVIDER = "com.g3rww.glucoface/com.g3rww.glucoface.complication.GlucoseComplicationService"
 
+# Glide animation for anything that follows the glucose value. WFF animates a Transform only
+# when its value changes, i.e. once per reading (~every 5 min) for under a second.
+GLIDE = '<Animation interpolation="EASE_OUT" duration="0.8" fps="30" />'
+
 def ind(s, n):
     pad = " " * n
     return "\n".join(pad + l if l.strip() else l for l in s.strip("\n").split("\n"))
@@ -59,7 +63,9 @@ range_bar = f'''<PartDraw x="40" y="66" width="180" height="6">
   </RoundRectangle>
 </PartDraw>'''
 range_marker = f'''<PartDraw x="34" y="63" width="12" height="12">
-  <Transform target="x" value="34 + {V} * 60" />
+  <Transform target="x" value="34 + {V} * 60">
+    {GLIDE}
+  </Transform>
   <Ellipse x="0" y="0" width="12" height="12">
     <Fill color="#FFFFFFFF" />
     <Stroke color="#FF000000" thickness="2" />
@@ -383,12 +389,16 @@ def gauge(color, stale):
     if not stale:
         parts.append(f'''<PartDraw x="0" y="0" width="{W}" height="{W}">
   <Arc centerX="{C}" centerY="{C}" width="{2 * RING_R}" height="{2 * RING_R}" startAngle="{G_A0}" endAngle="{G_A0}">
-    <Transform target="endAngle" value="{G_A0} + {V} / 3 * {G_SPAN}" />
+    <Transform target="endAngle" value="{G_A0} + {V} / 3 * {G_SPAN}">
+      {GLIDE}
+    </Transform>
     <Stroke color="{color}" thickness="6" cap="ROUND" />
   </Arc>
 </PartDraw>
 <PartDraw x="0" y="0" width="{W}" height="{W}" pivotX="0.5" pivotY="0.5">
-  <Transform target="angle" value="{G_A0} + {V} / 3 * {G_SPAN}" />
+  <Transform target="angle" value="{G_A0} + {V} / 3 * {G_SPAN}">
+    {GLIDE}
+  </Transform>
   <Ellipse x="{C - 8}" y="{C - RING_R - 8}" width="16" height="16">
     <Fill color="#FFFFFFFF" />
     <Stroke color="{color}" thickness="3" />
@@ -587,6 +597,16 @@ background = f'''<!--
         <Image resource="bg_cosmic" />
       </PartImage>
     </ListOption>
+    <!--
+      5: Cosmic fox, animated: stars twinkle and the fox constellation draws itself when the
+      watch wakes or on tap, then holds still (bg_cosmic_anim.gif, 300x300, 14 frames).
+    -->
+    <ListOption id="5">
+      <PartAnimatedImage x="0" y="0" width="{W}" height="{W}">
+        <AnimatedImage resource="bg_cosmic_anim" format="AGIF" />
+        <AnimationController play="TAP ON_VISIBLE" />
+      </PartAnimatedImage>
+    </ListOption>
   </ListConfiguration>
 </Group>'''
 
@@ -718,6 +738,7 @@ xml = f'''<?xml version="1.0" encoding="utf-8"?>
       <ListOption id="2" displayName="bg_photo" />
       <ListOption id="3" displayName="bg_animated" />
       <ListOption id="4" displayName="bg_cosmic" />
+      <ListOption id="5" displayName="bg_cosmic_anim" />
     </ListConfiguration>
     <ListConfiguration id="glucoseStyle" displayName="cfg_glucose_style" defaultValue="0">
       <ListOption id="0" displayName="glucose_large" />

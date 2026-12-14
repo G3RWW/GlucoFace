@@ -5,8 +5,10 @@ import android.graphics.Canvas
 import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.Path
+import android.animation.ValueAnimator
 import android.util.AttributeSet
 import android.view.View
+import android.view.animation.DecelerateInterpolator
 import java.util.Calendar
 
 /** Cosmic fox palette, shared by the phone and watch apps. */
@@ -31,6 +33,24 @@ object FoxColors {
     }
 }
 
+/** Left-to-right reveal used by both graphs (screen open / new data). */
+internal class Reveal(private val view: View) {
+    var fraction = 1f
+        private set
+    private var animator: ValueAnimator? = null
+
+    fun start(durationMs: Long) {
+        animator?.cancel()
+        if (!ValueAnimator.areAnimatorsEnabled()) { fraction = 1f; view.invalidate(); return }
+        animator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = durationMs
+            interpolator = DecelerateInterpolator(1.4f)
+            addUpdateListener { fraction = it.animatedValue as Float; view.invalidate() }
+            start()
+        }
+    }
+}
+
 /**
  * Glucose graph: dots coloured by range over the last [hours], target band shaded, hour grid.
  * Drawn only when the screen shows it (no background work).
@@ -50,6 +70,10 @@ class GlucoseGraphView @JvmOverloads constructor(
     }
     private val dot = Paint(Paint.ANTI_ALIAS_FLAG)
     private val label = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = FoxColors.MUTED }
+    private val reveal = Reveal(this)
+
+    /** Dots appear from left to right (only while the screen is open, so no battery cost). */
+    fun animateIn(durationMs: Long = 900L) = reveal.start(durationMs)
 
     fun setData(points: List<GlucosePoint>, settings: GlucoseSettings) {
         this.points = points
@@ -92,9 +116,14 @@ class GlucoseGraphView @JvmOverloads constructor(
             cal.add(Calendar.HOUR_OF_DAY, 1)
         }
         val r = (w / (hours * 12f) * 0.42f).coerceIn(2f, h * 0.04f)
+        val edge = reveal.fraction * w
         for (p in shown) {
+            val px = x(p.timestamp)
+            if (px > edge) break
+            // Dots near the reveal edge grow in.
+            val grow = ((edge - px) / (w * 0.06f)).coerceIn(0f, 1f)
             dot.color = FoxColors.forMgdl(p.mgdl, settings)
-            canvas.drawCircle(x(p.timestamp), y(p.mgdl), r, dot)
+            canvas.drawCircle(px, y(p.mgdl), r * grow, dot)
         }
         if (shown.isEmpty()) {
             val text = "—"
@@ -120,6 +149,9 @@ class BatteryGraphView @JvmOverloads constructor(
     private val charge = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x405CE1FF }
     private val grid = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x26FFFFFF; strokeWidth = 1.5f }
     private val label = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = FoxColors.MUTED }
+    private val reveal = Reveal(this)
+
+    fun animateIn(durationMs: Long = 1100L) = reveal.start(durationMs)
 
     fun setData(samples: List<BatterySample>) {
         this.samples = samples
@@ -155,8 +187,11 @@ class BatteryGraphView @JvmOverloads constructor(
         val area = Path(path).apply {
             lineTo(x(shown.last().timestamp), bottom); lineTo(x(shown.first().timestamp), bottom); close()
         }
+        canvas.save()
+        canvas.clipRect(0f, 0f, reveal.fraction * w, h)
         canvas.drawPath(area, fill)
         canvas.drawPath(path, line)
+        canvas.restore()
         val text = "-${hours}h"
         canvas.drawText(text, 4f, h * 0.99f, label)
         canvas.drawText("now", w - label.measureText("now") - 4f, h * 0.99f, label)

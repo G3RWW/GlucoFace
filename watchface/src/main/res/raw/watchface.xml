@@ -26,6 +26,7 @@
       <ListOption id="2" displayName="bg_photo" />
       <ListOption id="3" displayName="bg_animated" />
       <ListOption id="4" displayName="bg_cosmic" />
+      <ListOption id="5" displayName="bg_cosmic_anim" />
     </ListConfiguration>
     <ListConfiguration id="glucoseStyle" displayName="cfg_glucose_style" defaultValue="0">
       <ListOption id="0" displayName="glucose_large" />
@@ -149,6 +150,16 @@
             <Image resource="bg_cosmic" />
           </PartImage>
         </ListOption>
+        <!--
+          5: Cosmic fox, animated: stars twinkle and the fox constellation draws itself when the
+          watch wakes or on tap, then holds still (bg_cosmic_anim.gif, 300x300, 14 frames).
+        -->
+        <ListOption id="5">
+          <PartAnimatedImage x="0" y="0" width="450" height="450">
+            <AnimatedImage resource="bg_cosmic_anim" format="AGIF" />
+            <AnimationController play="TAP ON_VISIBLE" />
+          </PartAnimatedImage>
+        </ListOption>
       </ListConfiguration>
     </Group>
 
@@ -220,12 +231,16 @@
               </Group>
               <PartDraw x="0" y="0" width="450" height="450">
                 <Arc centerX="225" centerY="225" width="442" height="442" startAngle="-50" endAngle="-50">
-                  <Transform target="endAngle" value="-50 + [COMPLICATION.RANGED_VALUE_VALUE] / 3 * 100" />
+                  <Transform target="endAngle" value="-50 + [COMPLICATION.RANGED_VALUE_VALUE] / 3 * 100">
+                    <Animation interpolation="EASE_OUT" duration="0.8" fps="30" />
+                  </Transform>
                   <Stroke color="[CONFIGURATION.glucoseColors.2]" thickness="6" cap="ROUND" />
                 </Arc>
               </PartDraw>
               <PartDraw x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
-                <Transform target="angle" value="-50 + [COMPLICATION.RANGED_VALUE_VALUE] / 3 * 100" />
+                <Transform target="angle" value="-50 + [COMPLICATION.RANGED_VALUE_VALUE] / 3 * 100">
+                  <Animation interpolation="EASE_OUT" duration="0.8" fps="30" />
+                </Transform>
                 <Ellipse x="217" y="-4" width="16" height="16">
                   <Fill color="#FFFFFFFF" />
                   <Stroke color="[CONFIGURATION.glucoseColors.2]" thickness="3" />
@@ -248,12 +263,16 @@
               </Group>
               <PartDraw x="0" y="0" width="450" height="450">
                 <Arc centerX="225" centerY="225" width="442" height="442" startAngle="-50" endAngle="-50">
-                  <Transform target="endAngle" value="-50 + [COMPLICATION.RANGED_VALUE_VALUE] / 3 * 100" />
+                  <Transform target="endAngle" value="-50 + [COMPLICATION.RANGED_VALUE_VALUE] / 3 * 100">
+                    <Animation interpolation="EASE_OUT" duration="0.8" fps="30" />
+                  </Transform>
                   <Stroke color="[CONFIGURATION.glucoseColors.0]" thickness="6" cap="ROUND" />
                 </Arc>
               </PartDraw>
               <PartDraw x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
-                <Transform target="angle" value="-50 + [COMPLICATION.RANGED_VALUE_VALUE] / 3 * 100" />
+                <Transform target="angle" value="-50 + [COMPLICATION.RANGED_VALUE_VALUE] / 3 * 100">
+                  <Animation interpolation="EASE_OUT" duration="0.8" fps="30" />
+                </Transform>
                 <Ellipse x="217" y="-4" width="16" height="16">
                   <Fill color="#FFFFFFFF" />
                   <Stroke color="[CONFIGURATION.glucoseColors.0]" thickness="3" />
@@ -276,12 +295,16 @@
               </Group>
               <PartDraw x="0" y="0" width="450" height="450">
                 <Arc centerX="225" centerY="225" width="442" height="442" startAngle="-50" endAngle="-50">
-                  <Transform target="endAngle" value="-50 + [COMPLICATION.RANGED_VALUE_VALUE] / 3 * 100" />
+                  <Transform target="endAngle" value="-50 + [COMPLICATION.RANGED_VALUE_VALUE] / 3 * 100">
+                    <Animation interpolation="EASE_OUT" duration="0.8" fps="30" />
+                  </Transform>
                   <Stroke color="[CONFIGURATION.glucoseColors.1]" thickness="6" cap="ROUND" />
                 </Arc>
               </PartDraw>
               <PartDraw x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
-                <Transform target="angle" value="-50 + [COMPLICATION.RANGED_VALUE_VALUE] / 3 * 100" />
+                <Transform target="angle" value="-50 + [COMPLICATION.RANGED_VALUE_VALUE] / 3 * 100">
+                  <Animation interpolation="EASE_OUT" duration="0.8" fps="30" />
+                </Transform>
                 <Ellipse x="217" y="-4" width="16" height="16">
                   <Fill color="#FFFFFFFF" />
                   <Stroke color="[CONFIGURATION.glucoseColors.1]" thickness="3" />
@@ -452,7 +475,9 @@
                 </RoundRectangle>
               </PartDraw>
               <PartDraw x="34" y="63" width="12" height="12">
-                <Transform target="x" value="34 + [COMPLICATION.RANGED_VALUE_VALUE] * 60" />
+                <Transform target="x" value="34 + [COMPLICATION.RANGED_VALUE_VALUE] * 60">
+                  <Animation interpolation="EASE_OUT" duration="0.8" fps="30" />
+                </Transform>
                 <Ellipse x="0" y="0" width="12" height="12">
                   <Fill color="#FFFFFFFF" />
                   <Stroke color="#FF000000" thickness="2" />
@@ -486,7 +511,9 @@
                 </RoundRectangle>
               </PartDraw>
               <PartDraw x="34" y="63" width="12" height="12">
-                <Transform target="x" value="34 + [COMPLICATION.RANGED_VALUE_VALUE] * 60" />
+                <Transform target="x" value="34 + [COMPLICATION.RANGED_VALUE_VALUE] * 60">
+                  <Animation interpolation="EASE_OUT" duration="0.8" fps="30" />
+                </Transform>
                 <Ellipse x="0" y="0" width="12" height="12">
                   <Fill color="#FFFFFFFF" />
                   <Stroke color="#FF000000" thickness="2" />
@@ -520,7 +547,9 @@
                 </RoundRectangle>
               </PartDraw>
               <PartDraw x="34" y="63" width="12" height="12">
-                <Transform target="x" value="34 + [COMPLICATION.RANGED_VALUE_VALUE] * 60" />
+                <Transform target="x" value="34 + [COMPLICATION.RANGED_VALUE_VALUE] * 60">
+                  <Animation interpolation="EASE_OUT" duration="0.8" fps="30" />
+                </Transform>
                 <Ellipse x="0" y="0" width="12" height="12">
                   <Fill color="#FFFFFFFF" />
                   <Stroke color="#FF000000" thickness="2" />
