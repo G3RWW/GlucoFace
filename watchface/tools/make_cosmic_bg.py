@@ -11,6 +11,9 @@ into memory (300 x 300 x 4 bytes x 14 frames ≈ 5 MB).
 from PIL import Image, ImageDraw, ImageFilter
 import math, random, os
 
+# The fox sits behind the clock and complications, so it is a faint watermark: brighter lines,
+# glow or nodes made the time unreadable on the watch.
+
 OUT = os.path.join(os.path.dirname(__file__), "..", "src", "main", "res", "drawable")
 FOX = [(0.30, 0.52), (0.36, 0.36), (0.44, 0.50), (0.56, 0.50), (0.64, 0.36), (0.70, 0.52),
        (0.62, 0.70), (0.50, 0.82), (0.38, 0.70)]
@@ -49,20 +52,19 @@ def frame(S, img, stars, progress=1.0, phase=0.0):
         f = min(1.0, drawn - i)
         if f <= 0: break
         end = (a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f)
-        g.line([a, end], fill=(255, 122, 47, 150), width=5 * w)
+        g.line([a, end], fill=(255, 122, 47, 55), width=4 * w)
         shown.append((a, end))
-    glow = glow.filter(ImageFilter.GaussianBlur(5 * w))
+    glow = glow.filter(ImageFilter.GaussianBlur(4 * w))
     img.paste(glow, (0, 0), glow)
     d = ImageDraw.Draw(img, "RGBA")
     for a, end in shown:
-        d.line([a, end], fill=(255, 150, 90, 200), width=3 * w)
+        d.line([a, end], fill=(255, 150, 90, 85), width=max(1, round(1.5 * w)))
     nodes = pts + [P(e) for e in EYES] + [P(NOSE)]
     for i, (x, y) in enumerate(nodes):
         if i < len(pts) and i > drawn: continue
         if i >= len(pts) and progress < 1: continue
-        for r, a in ((18, 40), (10, 90)):
-            r *= w; d.ellipse([x - r, y - r, x + r, y + r], fill=(255, 140, 70, a))
-        r = 5 * w; d.ellipse([x - r, y - r, x + r, y + r], fill=(255, 240, 220, 255))
+        r = 6 * w; d.ellipse([x - r, y - r, x + r, y + r], fill=(255, 140, 70, 35))
+        r = 2.5 * w; d.ellipse([x - r, y - r, x + r, y + r], fill=(255, 230, 210, 150))
     v = Image.new("L", (S, S), 0); vd = ImageDraw.Draw(v)
     vd.ellipse([S * 0.02, S * 0.02, S * 0.98, S * 0.98], fill=255)
     v = v.filter(ImageFilter.GaussianBlur(S * 0.06))
