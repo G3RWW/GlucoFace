@@ -43,7 +43,7 @@ data class FaceStyle(
         val CLOCK_STYLES = listOf("Digital", "Analog", "Analog + digital")
         val HAND_STYLES = listOf("Classic", "Slim", "Outline", "Lollipop", "Dot matrix", "Brutal slab", "Comet", "Orbit")
         val ACCENTS = listOf("Mint", "Ice", "Amber", "Rose", "Violet", "White", "Cosmic fox")
-        val ACCENT_COLORS = listOf(0xFF4DD0A1, 0xFF7FC8FF, 0xFFFFC857, 0xFFFF7AA2, 0xFFB39DFF, 0xFFFFFFFF, 0xFFFF7A2F).map { it.toInt() }
+        val ACCENT_COLORS = listOf(0xFF4DD0A1, 0xFF7FC8FF, 0xFFFFC857, 0xFFFF7AA2, 0xFFB39DFF, 0xFFFFFFFF, 0xFFE0B0FF).map { it.toInt() }
         val GLUCOSE_STYLES = listOf("Large", "Large + bar", "Compact")
         val GLUCOSE_COLORS = listOf("Classic", "Colour-blind", "Soft", "White in range", "Night", "Cosmic fox")
         /** low, in range, high, stale per theme. */
@@ -53,7 +53,7 @@ data class FaceStyle(
             listOf(0xFFFF8FA3, 0xFF8EE6C9, 0xFFFFD38A, 0xFF8C8C8C),
             listOf(0xFFFF6B6B, 0xFFFFFFFF, 0xFFFFD166, 0xFF7A7A7A),
             listOf(0xFFB34747, 0xFF4F9E72, 0xFFB38A3A, 0xFF5A5A5A),
-            listOf(0xFFFF4F8B, 0xFF5CE1FF, 0xFFFF9A3C, 0xFF6E6A8C),
+            listOf(0xFFFF3B5C, 0xFF5CE1FF, 0xFFFFD43B, 0xFF6E6A8C),
         ).map { p -> p.map { it.toInt() } }
         val RINGS = listOf("Off", "Top gauge", "Halo")
         val TIME_FONTS = listOf("System", "Digital", "Tall", "Mono", "Rounded", "Dot matrix", "Pixel", "Brutal", "Neon", "Wide", "Hairline")

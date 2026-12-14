@@ -10,6 +10,7 @@
 
   Slots:  0 glucose + whole look (GlucoFace app, full screen)   1 battery   2 steps
           3 next calendar event   4 left edge arc (empty)   5 right edge arc (empty)
+          6 top left (weather, you pick the app)   7 top right (heart rate)
 -->
 <WatchFace width="450" height="450">
   <Metadata key="CLOCK_TYPE" value="DIGITAL" />
@@ -490,7 +491,7 @@
             <Compare expression="dial6">
               <PartDraw x="0" y="0" width="450" height="450" angle="0" pivotX="0.5" pivotY="0.5">
                 <RoundRectangle x="221" y="8" width="8" height="26" cornerRadiusX="4" cornerRadiusY="4">
-                  <Fill color="#FFFF7A2F" />
+                  <Fill color="#FFE0B0FF" />
                 </RoundRectangle>
               </PartDraw>
               <PartDraw x="0" y="0" width="450" height="450" angle="30" pivotX="0.5" pivotY="0.5">
@@ -505,7 +506,7 @@
               </PartDraw>
               <PartDraw x="0" y="0" width="450" height="450" angle="90" pivotX="0.5" pivotY="0.5">
                 <RoundRectangle x="221" y="8" width="8" height="26" cornerRadiusX="4" cornerRadiusY="4">
-                  <Fill color="#FFFF7A2F" />
+                  <Fill color="#FFE0B0FF" />
                 </RoundRectangle>
               </PartDraw>
               <PartDraw x="0" y="0" width="450" height="450" angle="120" pivotX="0.5" pivotY="0.5">
@@ -520,7 +521,7 @@
               </PartDraw>
               <PartDraw x="0" y="0" width="450" height="450" angle="180" pivotX="0.5" pivotY="0.5">
                 <RoundRectangle x="221" y="8" width="8" height="26" cornerRadiusX="4" cornerRadiusY="4">
-                  <Fill color="#FFFF7A2F" />
+                  <Fill color="#FFE0B0FF" />
                 </RoundRectangle>
               </PartDraw>
               <PartDraw x="0" y="0" width="450" height="450" angle="210" pivotX="0.5" pivotY="0.5">
@@ -535,7 +536,7 @@
               </PartDraw>
               <PartDraw x="0" y="0" width="450" height="450" angle="270" pivotX="0.5" pivotY="0.5">
                 <RoundRectangle x="221" y="8" width="8" height="26" cornerRadiusX="4" cornerRadiusY="4">
-                  <Fill color="#FFFF7A2F" />
+                  <Fill color="#FFE0B0FF" />
                 </RoundRectangle>
               </PartDraw>
               <PartDraw x="0" y="0" width="450" height="450" angle="300" pivotX="0.5" pivotY="0.5">
@@ -1171,13 +1172,13 @@
               <Group name="gaugeTrack" x="0" y="0" width="450" height="450" alpha="70">
                 <PartDraw x="0" y="0" width="450" height="450">
                   <Arc centerX="225" centerY="225" width="442" height="442" startAngle="-50" endAngle="-19">
-                    <Stroke color="#FFFF4F8B" thickness="6" cap="ROUND" />
+                    <Stroke color="#FFFF3B5C" thickness="6" cap="ROUND" />
                   </Arc>
                   <Arc centerX="225" centerY="225" width="442" height="442" startAngle="-15" endAngle="15">
                     <Stroke color="#FF5CE1FF" thickness="6" cap="ROUND" />
                   </Arc>
                   <Arc centerX="225" centerY="225" width="442" height="442" startAngle="19" endAngle="50">
-                    <Stroke color="#FFFF9A3C" thickness="6" cap="ROUND" />
+                    <Stroke color="#FFFFD43B" thickness="6" cap="ROUND" />
                   </Arc>
                 </PartDraw>
               </Group>
@@ -1186,13 +1187,13 @@
               <Group name="gaugeTrack" x="0" y="0" width="450" height="450" alpha="70">
                 <PartDraw x="0" y="0" width="450" height="450">
                   <Arc centerX="225" centerY="225" width="442" height="442" startAngle="-50" endAngle="-19">
-                    <Stroke color="#FFFF4F8B" thickness="6" cap="ROUND" />
+                    <Stroke color="#FFFF3B5C" thickness="6" cap="ROUND" />
                   </Arc>
                   <Arc centerX="225" centerY="225" width="442" height="442" startAngle="-15" endAngle="15">
                     <Stroke color="#FF5CE1FF" thickness="6" cap="ROUND" />
                   </Arc>
                   <Arc centerX="225" centerY="225" width="442" height="442" startAngle="19" endAngle="50">
-                    <Stroke color="#FFFF9A3C" thickness="6" cap="ROUND" />
+                    <Stroke color="#FFFFD43B" thickness="6" cap="ROUND" />
                   </Arc>
                 </PartDraw>
               </Group>
@@ -1201,7 +1202,7 @@
                   <Transform target="endAngle" value="-50 + [COMPLICATION.RANGED_VALUE_VALUE] / 3 * 100">
                     <Animation interpolation="EASE_OUT" duration="0.8" fps="30" />
                   </Transform>
-                  <Stroke color="#FFFF9A3C" thickness="6" cap="ROUND" />
+                  <Stroke color="#FFFFD43B" thickness="6" cap="ROUND" />
                 </Arc>
               </PartDraw>
               <PartDraw x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
@@ -1210,7 +1211,7 @@
                 </Transform>
                 <Ellipse x="217" y="-4" width="16" height="16">
                   <Fill color="#FFFFFFFF" />
-                  <Stroke color="#FFFF9A3C" thickness="3" />
+                  <Stroke color="#FFFFD43B" thickness="3" />
                 </Ellipse>
               </PartDraw>
             </Compare>
@@ -1218,13 +1219,13 @@
               <Group name="gaugeTrack" x="0" y="0" width="450" height="450" alpha="70">
                 <PartDraw x="0" y="0" width="450" height="450">
                   <Arc centerX="225" centerY="225" width="442" height="442" startAngle="-50" endAngle="-19">
-                    <Stroke color="#FFFF4F8B" thickness="6" cap="ROUND" />
+                    <Stroke color="#FFFF3B5C" thickness="6" cap="ROUND" />
                   </Arc>
                   <Arc centerX="225" centerY="225" width="442" height="442" startAngle="-15" endAngle="15">
                     <Stroke color="#FF5CE1FF" thickness="6" cap="ROUND" />
                   </Arc>
                   <Arc centerX="225" centerY="225" width="442" height="442" startAngle="19" endAngle="50">
-                    <Stroke color="#FFFF9A3C" thickness="6" cap="ROUND" />
+                    <Stroke color="#FFFFD43B" thickness="6" cap="ROUND" />
                   </Arc>
                 </PartDraw>
               </Group>
@@ -1233,7 +1234,7 @@
                   <Transform target="endAngle" value="-50 + [COMPLICATION.RANGED_VALUE_VALUE] / 3 * 100">
                     <Animation interpolation="EASE_OUT" duration="0.8" fps="30" />
                   </Transform>
-                  <Stroke color="#FFFF4F8B" thickness="6" cap="ROUND" />
+                  <Stroke color="#FFFF3B5C" thickness="6" cap="ROUND" />
                 </Arc>
               </PartDraw>
               <PartDraw x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
@@ -1242,7 +1243,7 @@
                 </Transform>
                 <Ellipse x="217" y="-4" width="16" height="16">
                   <Fill color="#FFFFFFFF" />
-                  <Stroke color="#FFFF4F8B" thickness="3" />
+                  <Stroke color="#FFFF3B5C" thickness="3" />
                 </Ellipse>
               </PartDraw>
             </Compare>
@@ -1250,13 +1251,13 @@
               <Group name="gaugeTrack" x="0" y="0" width="450" height="450" alpha="70">
                 <PartDraw x="0" y="0" width="450" height="450">
                   <Arc centerX="225" centerY="225" width="442" height="442" startAngle="-50" endAngle="-19">
-                    <Stroke color="#FFFF4F8B" thickness="6" cap="ROUND" />
+                    <Stroke color="#FFFF3B5C" thickness="6" cap="ROUND" />
                   </Arc>
                   <Arc centerX="225" centerY="225" width="442" height="442" startAngle="-15" endAngle="15">
                     <Stroke color="#FF5CE1FF" thickness="6" cap="ROUND" />
                   </Arc>
                   <Arc centerX="225" centerY="225" width="442" height="442" startAngle="19" endAngle="50">
-                    <Stroke color="#FFFF9A3C" thickness="6" cap="ROUND" />
+                    <Stroke color="#FFFFD43B" thickness="6" cap="ROUND" />
                   </Arc>
                 </PartDraw>
               </Group>
@@ -1428,14 +1429,14 @@
             <Compare expression="halo5_high">
               <PartDraw x="0" y="0" width="450" height="450">
                 <Ellipse x="4" y="4" width="442" height="442">
-                  <Stroke color="#FFFF9A3C" thickness="5" />
+                  <Stroke color="#FFFFD43B" thickness="5" />
                 </Ellipse>
               </PartDraw>
             </Compare>
             <Compare expression="halo5_low">
               <PartDraw x="0" y="0" width="450" height="450">
                 <Ellipse x="4" y="4" width="442" height="442">
-                  <Stroke color="#FFFF4F8B" thickness="5" />
+                  <Stroke color="#FFFF3B5C" thickness="5" />
                 </Ellipse>
               </PartDraw>
             </Compare>
@@ -1872,7 +1873,7 @@
               <Compare expression="g0_5_high">
                 <PartText x="0" y="0" width="260" height="74">
                   <Text align="CENTER" ellipsis="TRUE">
-                    <Font family="SYNC_TO_DEVICE" size="66" weight="BOLD" color="#FFFF9A3C">
+                    <Font family="SYNC_TO_DEVICE" size="66" weight="BOLD" color="#FFFFD43B">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
                     </Font>
                   </Text>
@@ -1888,7 +1889,7 @@
               <Compare expression="g0_5_low">
                 <PartText x="0" y="0" width="260" height="74">
                   <Text align="CENTER" ellipsis="TRUE">
-                    <Font family="SYNC_TO_DEVICE" size="66" weight="BOLD" color="#FFFF4F8B">
+                    <Font family="SYNC_TO_DEVICE" size="66" weight="BOLD" color="#FFFF3B5C">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
                     </Font>
                   </Text>
@@ -2602,13 +2603,13 @@
                 </PartText>
                 <PartDraw x="40" y="66" width="180" height="6">
                   <RoundRectangle x="0" y="0" width="58" height="6" cornerRadiusX="3" cornerRadiusY="3">
-                    <Fill color="#FFFF4F8B" />
+                    <Fill color="#FFFF3B5C" />
                   </RoundRectangle>
                   <RoundRectangle x="61" y="0" width="58" height="6" cornerRadiusX="3" cornerRadiusY="3">
                     <Fill color="#FF5CE1FF" />
                   </RoundRectangle>
                   <RoundRectangle x="122" y="0" width="58" height="6" cornerRadiusX="3" cornerRadiusY="3">
-                    <Fill color="#FFFF9A3C" />
+                    <Fill color="#FFFFD43B" />
                   </RoundRectangle>
                 </PartDraw>
                 <PartText x="0" y="76" width="260" height="30">
@@ -2622,20 +2623,20 @@
               <Compare expression="g1_5_high">
                 <PartText x="0" y="0" width="260" height="64">
                   <Text align="CENTER" ellipsis="TRUE">
-                    <Font family="SYNC_TO_DEVICE" size="56" weight="BOLD" color="#FFFF9A3C">
+                    <Font family="SYNC_TO_DEVICE" size="56" weight="BOLD" color="#FFFFD43B">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
                     </Font>
                   </Text>
                 </PartText>
                 <PartDraw x="40" y="66" width="180" height="6">
                   <RoundRectangle x="0" y="0" width="58" height="6" cornerRadiusX="3" cornerRadiusY="3">
-                    <Fill color="#FFFF4F8B" />
+                    <Fill color="#FFFF3B5C" />
                   </RoundRectangle>
                   <RoundRectangle x="61" y="0" width="58" height="6" cornerRadiusX="3" cornerRadiusY="3">
                     <Fill color="#FF5CE1FF" />
                   </RoundRectangle>
                   <RoundRectangle x="122" y="0" width="58" height="6" cornerRadiusX="3" cornerRadiusY="3">
-                    <Fill color="#FFFF9A3C" />
+                    <Fill color="#FFFFD43B" />
                   </RoundRectangle>
                 </PartDraw>
                 <PartDraw x="34" y="63" width="12" height="12">
@@ -2658,20 +2659,20 @@
               <Compare expression="g1_5_low">
                 <PartText x="0" y="0" width="260" height="64">
                   <Text align="CENTER" ellipsis="TRUE">
-                    <Font family="SYNC_TO_DEVICE" size="56" weight="BOLD" color="#FFFF4F8B">
+                    <Font family="SYNC_TO_DEVICE" size="56" weight="BOLD" color="#FFFF3B5C">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
                     </Font>
                   </Text>
                 </PartText>
                 <PartDraw x="40" y="66" width="180" height="6">
                   <RoundRectangle x="0" y="0" width="58" height="6" cornerRadiusX="3" cornerRadiusY="3">
-                    <Fill color="#FFFF4F8B" />
+                    <Fill color="#FFFF3B5C" />
                   </RoundRectangle>
                   <RoundRectangle x="61" y="0" width="58" height="6" cornerRadiusX="3" cornerRadiusY="3">
                     <Fill color="#FF5CE1FF" />
                   </RoundRectangle>
                   <RoundRectangle x="122" y="0" width="58" height="6" cornerRadiusX="3" cornerRadiusY="3">
-                    <Fill color="#FFFF9A3C" />
+                    <Fill color="#FFFFD43B" />
                   </RoundRectangle>
                 </PartDraw>
                 <PartDraw x="34" y="63" width="12" height="12">
@@ -2701,13 +2702,13 @@
                 </PartText>
                 <PartDraw x="40" y="66" width="180" height="6">
                   <RoundRectangle x="0" y="0" width="58" height="6" cornerRadiusX="3" cornerRadiusY="3">
-                    <Fill color="#FFFF4F8B" />
+                    <Fill color="#FFFF3B5C" />
                   </RoundRectangle>
                   <RoundRectangle x="61" y="0" width="58" height="6" cornerRadiusX="3" cornerRadiusY="3">
                     <Fill color="#FF5CE1FF" />
                   </RoundRectangle>
                   <RoundRectangle x="122" y="0" width="58" height="6" cornerRadiusX="3" cornerRadiusY="3">
-                    <Fill color="#FFFF9A3C" />
+                    <Fill color="#FFFFD43B" />
                   </RoundRectangle>
                 </PartDraw>
                 <PartDraw x="34" y="63" width="12" height="12">
@@ -3066,7 +3067,7 @@
               <Compare expression="g2_5_high">
                 <PartText x="0" y="16" width="150" height="62">
                   <Text align="END" ellipsis="TRUE">
-                    <Font family="SYNC_TO_DEVICE" size="50" weight="BOLD" color="#FFFF9A3C">
+                    <Font family="SYNC_TO_DEVICE" size="50" weight="BOLD" color="#FFFFD43B">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
                     </Font>
                   </Text>
@@ -3082,7 +3083,7 @@
               <Compare expression="g2_5_low">
                 <PartText x="0" y="16" width="150" height="62">
                   <Text align="END" ellipsis="TRUE">
-                    <Font family="SYNC_TO_DEVICE" size="50" weight="BOLD" color="#FFFF4F8B">
+                    <Font family="SYNC_TO_DEVICE" size="50" weight="BOLD" color="#FFFF3B5C">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
                     </Font>
                   </Text>
@@ -3269,7 +3270,7 @@
             <Compare expression="digital0_6">
               <DigitalClock x="0" y="200" width="450" height="108">
                 <TimeText x="0" y="0" width="450" height="108" format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER">
-                  <Font family="SYNC_TO_DEVICE" size="84" weight="BOLD" color="#FFFF7A2F" />
+                  <Font family="SYNC_TO_DEVICE" size="84" weight="BOLD" color="#FFE0B0FF" />
                 </TimeText>
               </DigitalClock>
             </Compare>
@@ -3318,7 +3319,7 @@
             <Compare expression="digital1_6">
               <DigitalClock x="0" y="200" width="450" height="108">
                 <TimeText x="0" y="0" width="450" height="108" format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER">
-                  <Font family="time_digital" size="70" color="#FFFF7A2F" />
+                  <Font family="time_digital" size="70" color="#FFE0B0FF" />
                 </TimeText>
               </DigitalClock>
             </Compare>
@@ -3367,7 +3368,7 @@
             <Compare expression="digital2_6">
               <DigitalClock x="0" y="200" width="450" height="108">
                 <TimeText x="0" y="0" width="450" height="108" format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER">
-                  <Font family="time_tall" size="104" color="#FFFF7A2F" />
+                  <Font family="time_tall" size="104" color="#FFE0B0FF" />
                 </TimeText>
               </DigitalClock>
             </Compare>
@@ -3416,7 +3417,7 @@
             <Compare expression="digital3_6">
               <DigitalClock x="0" y="200" width="450" height="108">
                 <TimeText x="0" y="0" width="450" height="108" format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER">
-                  <Font family="time_mono" size="76" color="#FFFF7A2F" />
+                  <Font family="time_mono" size="76" color="#FFE0B0FF" />
                 </TimeText>
               </DigitalClock>
             </Compare>
@@ -3465,7 +3466,7 @@
             <Compare expression="digital4_6">
               <DigitalClock x="0" y="200" width="450" height="108">
                 <TimeText x="0" y="0" width="450" height="108" format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER">
-                  <Font family="time_rounded" size="82" color="#FFFF7A2F" />
+                  <Font family="time_rounded" size="82" color="#FFE0B0FF" />
                 </TimeText>
               </DigitalClock>
             </Compare>
@@ -3514,7 +3515,7 @@
             <Compare expression="digital5_6">
               <DigitalClock x="0" y="200" width="450" height="108">
                 <TimeText x="0" y="0" width="450" height="108" format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER">
-                  <Font family="time_dots" size="82" color="#FFFF7A2F" />
+                  <Font family="time_dots" size="82" color="#FFE0B0FF" />
                 </TimeText>
               </DigitalClock>
             </Compare>
@@ -3563,7 +3564,7 @@
             <Compare expression="digital6_6">
               <DigitalClock x="0" y="200" width="450" height="108">
                 <TimeText x="0" y="0" width="450" height="108" format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER">
-                  <Font family="time_pixel" size="74" color="#FFFF7A2F" />
+                  <Font family="time_pixel" size="74" color="#FFE0B0FF" />
                 </TimeText>
               </DigitalClock>
             </Compare>
@@ -3612,7 +3613,7 @@
             <Compare expression="digital7_6">
               <DigitalClock x="0" y="200" width="450" height="108">
                 <TimeText x="0" y="0" width="450" height="108" format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER">
-                  <Font family="time_brutal" size="58" color="#FFFF7A2F" />
+                  <Font family="time_brutal" size="58" color="#FFE0B0FF" />
                 </TimeText>
               </DigitalClock>
             </Compare>
@@ -3661,7 +3662,7 @@
             <Compare expression="digital8_6">
               <DigitalClock x="0" y="200" width="450" height="108">
                 <TimeText x="0" y="0" width="450" height="108" format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER">
-                  <Font family="time_neon" size="68" color="#FFFF7A2F" />
+                  <Font family="time_neon" size="68" color="#FFE0B0FF" />
                 </TimeText>
               </DigitalClock>
             </Compare>
@@ -3710,7 +3711,7 @@
             <Compare expression="digital9_6">
               <DigitalClock x="0" y="200" width="450" height="108">
                 <TimeText x="0" y="0" width="450" height="108" format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER">
-                  <Font family="time_wide" size="62" color="#FFFF7A2F" />
+                  <Font family="time_wide" size="62" color="#FFE0B0FF" />
                 </TimeText>
               </DigitalClock>
             </Compare>
@@ -3759,7 +3760,7 @@
             <Compare expression="digital10_6">
               <DigitalClock x="0" y="200" width="450" height="108">
                 <TimeText x="0" y="0" width="450" height="108" format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER">
-                  <Font family="time_hairline" size="76" color="#FFFF7A2F" />
+                  <Font family="time_hairline" size="76" color="#FFE0B0FF" />
                 </TimeText>
               </DigitalClock>
             </Compare>
@@ -4085,7 +4086,7 @@
               <PartDraw x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
                 <Transform target="angle" value="[MINUTE] * 6" />
                 <RoundRectangle x="221" y="45" width="8" height="198" cornerRadiusX="4" cornerRadiusY="4">
-                  <Fill color="#FFFF7A2F" />
+                  <Fill color="#FFE0B0FF" />
                 </RoundRectangle>
               </PartDraw>
               <PartDraw x="216" y="216" width="18" height="18">
@@ -4267,7 +4268,7 @@
               <PartDraw x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
                 <Transform target="angle" value="[MINUTE] * 6" />
                 <RoundRectangle x="223" y="37" width="4" height="212" cornerRadiusX="2" cornerRadiusY="2">
-                  <Fill color="#FFFF7A2F" />
+                  <Fill color="#FFE0B0FF" />
                 </RoundRectangle>
               </PartDraw>
               <PartDraw x="216" y="216" width="18" height="18">
@@ -4449,7 +4450,7 @@
               <PartDraw x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
                 <Transform target="angle" value="[MINUTE] * 6" />
                 <RoundRectangle x="219" y="45" width="12" height="198" cornerRadiusX="6" cornerRadiusY="6">
-                  <Stroke color="#FFFF7A2F" thickness="3" />
+                  <Stroke color="#FFE0B0FF" thickness="3" />
                 </RoundRectangle>
               </PartDraw>
               <PartDraw x="216" y="216" width="18" height="18">
@@ -4670,10 +4671,10 @@
               <PartDraw x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
                 <Transform target="angle" value="[MINUTE] * 6" />
                 <RoundRectangle x="223" y="61" width="4" height="180" cornerRadiusX="2" cornerRadiusY="2">
-                  <Fill color="#FFFF7A2F" />
+                  <Fill color="#FFE0B0FF" />
                 </RoundRectangle>
                 <Ellipse x="216" y="43" width="18" height="18">
-                  <Fill color="#FFFF7A2F" />
+                  <Fill color="#FFE0B0FF" />
                 </Ellipse>
               </PartDraw>
               <PartDraw x="216" y="216" width="18" height="18">
@@ -5098,40 +5099,40 @@
               <PartDraw x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
                 <Transform target="angle" value="[MINUTE] * 6" />
                 <Ellipse x="221" y="197" width="9" height="9">
-                  <Fill color="#FFFF7A2F" />
+                  <Fill color="#FFE0B0FF" />
                 </Ellipse>
                 <Ellipse x="221" y="182" width="9" height="9">
-                  <Fill color="#FFFF7A2F" />
+                  <Fill color="#FFE0B0FF" />
                 </Ellipse>
                 <Ellipse x="221" y="167" width="9" height="9">
-                  <Fill color="#FFFF7A2F" />
+                  <Fill color="#FFE0B0FF" />
                 </Ellipse>
                 <Ellipse x="221" y="152" width="9" height="9">
-                  <Fill color="#FFFF7A2F" />
+                  <Fill color="#FFE0B0FF" />
                 </Ellipse>
                 <Ellipse x="221" y="137" width="9" height="9">
-                  <Fill color="#FFFF7A2F" />
+                  <Fill color="#FFE0B0FF" />
                 </Ellipse>
                 <Ellipse x="221" y="122" width="9" height="9">
-                  <Fill color="#FFFF7A2F" />
+                  <Fill color="#FFE0B0FF" />
                 </Ellipse>
                 <Ellipse x="221" y="107" width="9" height="9">
-                  <Fill color="#FFFF7A2F" />
+                  <Fill color="#FFE0B0FF" />
                 </Ellipse>
                 <Ellipse x="221" y="92" width="9" height="9">
-                  <Fill color="#FFFF7A2F" />
+                  <Fill color="#FFE0B0FF" />
                 </Ellipse>
                 <Ellipse x="221" y="77" width="9" height="9">
-                  <Fill color="#FFFF7A2F" />
+                  <Fill color="#FFE0B0FF" />
                 </Ellipse>
                 <Ellipse x="221" y="62" width="9" height="9">
-                  <Fill color="#FFFF7A2F" />
+                  <Fill color="#FFE0B0FF" />
                 </Ellipse>
                 <Ellipse x="221" y="47" width="9" height="9">
-                  <Fill color="#FFFF7A2F" />
+                  <Fill color="#FFE0B0FF" />
                 </Ellipse>
                 <Ellipse x="221" y="32" width="9" height="9">
-                  <Fill color="#FFFF7A2F" />
+                  <Fill color="#FFE0B0FF" />
                 </Ellipse>
               </PartDraw>
             </Compare>
@@ -5318,7 +5319,7 @@
               <PartDraw x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
                 <Transform target="angle" value="[MINUTE] * 6" />
                 <Rectangle x="218" y="39" width="14" height="226">
-                  <Fill color="#FFFF7A2F" />
+                  <Fill color="#FFE0B0FF" />
                 </Rectangle>
                 <Rectangle x="223" y="47" width="4" height="8">
                   <Fill color="#FF000000" />
@@ -5551,7 +5552,7 @@
                   <Fill color="#33FFFFFF" />
                 </Ellipse>
                 <Ellipse x="217" y="43" width="16" height="16">
-                  <Fill color="#FFFF7A2F" />
+                  <Fill color="#FFE0B0FF" />
                 </Ellipse>
               </PartDraw>
             </Compare>
@@ -5751,7 +5752,7 @@
                   <Stroke color="#40FFFFFF" thickness="2" />
                 </Ellipse>
                 <Ellipse x="218" y="218" width="14" height="14">
-                  <Fill color="#FFFF7A2F" />
+                  <Fill color="#FFE0B0FF" />
                 </Ellipse>
               </PartDraw>
               <!-- Hour planet -->
@@ -5765,10 +5766,10 @@
               <PartDraw x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
                 <Transform target="angle" value="[MINUTE] * 6" />
                 <Ellipse x="217" y="39" width="16" height="16">
-                  <Fill color="#FFFF7A2F" />
+                  <Fill color="#FFE0B0FF" />
                 </Ellipse>
                 <Ellipse x="209" y="31" width="32" height="32">
-                  <Stroke color="#FFFF7A2F" thickness="2" />
+                  <Stroke color="#FFE0B0FF" thickness="2" />
                 </Ellipse>
               </PartDraw>
             </Compare>
@@ -5903,8 +5904,10 @@
     </ComplicationSlot>
 
     <!--
-      Your complications: battery, steps, next calendar event, plus two curved edge slots. Change or
-      hide each one in Customise on the watch (tap the slot -> "Empty"). Hidden in always-on.
+      Your complications: battery, steps, next calendar event, weather (top left, pick your weather
+      app in Customise: Wear OS has no built-in weather default), heart rate (top right), plus two
+      curved edge slots. Change or hide each one in Customise on the watch (tap the slot -> "Empty").
+      Hidden in always-on.
     -->
     <ComplicationSlot slotId="1" x="100" y="304" width="120" height="64" supportedTypes="SHORT_TEXT RANGED_VALUE" isCustomizable="TRUE">
       <Variant mode="AMBIENT" target="alpha" value="0" />
@@ -6007,20 +6010,20 @@
         </PartText>
       </Complication>
     </ComplicationSlot>
-    <!-- Edge arcs at 9 and 3 o'clock: empty by default -->
+    <!-- Edge arcs on the lower left and right: empty by default -->
     <ComplicationSlot slotId="4" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT RANGED_VALUE" isCustomizable="TRUE">
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
-      <BoundingBox x="1" y="96" width="87" height="258" />
+      <BoundingBox x="1" y="209" width="98" height="163" />
       <Complication type="SHORT_TEXT">
         <!-- Dark band behind the text so it stays readable over photos / hour markers -->
         <PartDraw x="0" y="0" width="450" height="450">
-          <Arc centerX="225" centerY="225" width="392" height="392" startAngle="232" endAngle="308">
+          <Arc centerX="225" centerY="225" width="392" height="392" startAngle="226" endAngle="278">
             <Stroke color="#8C000000" thickness="50" cap="ROUND" />
           </Arc>
         </PartDraw>
         <PartText x="0" y="0" width="450" height="450">
-          <TextCircular centerX="225" centerY="225" width="372" height="372" startAngle="235" endAngle="305" align="CENTER" direction="CLOCKWISE" ellipsis="TRUE">
+          <TextCircular centerX="225" centerY="225" width="372" height="372" startAngle="229" endAngle="275" align="CENTER" direction="CLOCKWISE" ellipsis="TRUE">
             <Font family="SYNC_TO_DEVICE" size="26" weight="BOLD" color="#FFFFFFFF">
               <Template>%s %s<Parameter expression="[COMPLICATION.TEXT]" /><Parameter expression="[COMPLICATION.TITLE]" /></Template>
             </Font>
@@ -6030,22 +6033,22 @@
       <Complication type="RANGED_VALUE">
         <!-- Dark band behind the text so it stays readable over photos / hour markers -->
         <PartDraw x="0" y="0" width="450" height="450">
-          <Arc centerX="225" centerY="225" width="392" height="392" startAngle="232" endAngle="308">
+          <Arc centerX="225" centerY="225" width="392" height="392" startAngle="226" endAngle="278">
             <Stroke color="#8C000000" thickness="50" cap="ROUND" />
           </Arc>
         </PartDraw>
         <!-- Progress band along the bezel -->
         <PartDraw x="0" y="0" width="450" height="450">
-          <Arc centerX="225" centerY="225" width="428" height="428" startAngle="235" endAngle="305">
+          <Arc centerX="225" centerY="225" width="428" height="428" startAngle="229" endAngle="275">
             <Stroke color="#40FFFFFF" thickness="7" cap="ROUND" />
           </Arc>
-          <Arc centerX="225" centerY="225" width="428" height="428" startAngle="235" endAngle="305">
-            <Transform target="endAngle" value="235 + ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]) * 70" />
+          <Arc centerX="225" centerY="225" width="428" height="428" startAngle="229" endAngle="275">
+            <Transform target="endAngle" value="229 + ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]) * 46" />
             <Stroke color="#FFE0E0E0" thickness="7" cap="ROUND" />
           </Arc>
         </PartDraw>
         <PartText x="0" y="0" width="450" height="450">
-          <TextCircular centerX="225" centerY="225" width="372" height="372" startAngle="235" endAngle="305" align="CENTER" direction="CLOCKWISE" ellipsis="TRUE">
+          <TextCircular centerX="225" centerY="225" width="372" height="372" startAngle="229" endAngle="275" align="CENTER" direction="CLOCKWISE" ellipsis="TRUE">
             <Font family="SYNC_TO_DEVICE" size="26" weight="BOLD" color="#FFFFFFFF">
               <Template>%s %s<Parameter expression="[COMPLICATION.TEXT]" /><Parameter expression="[COMPLICATION.TITLE]" /></Template>
             </Font>
@@ -6056,16 +6059,16 @@
     <ComplicationSlot slotId="5" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT RANGED_VALUE" isCustomizable="TRUE">
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
-      <BoundingBox x="362" y="96" width="88" height="258" />
+      <BoundingBox x="353" y="205" width="97" height="164" />
       <Complication type="SHORT_TEXT">
         <!-- Dark band behind the text so it stays readable over photos / hour markers -->
         <PartDraw x="0" y="0" width="450" height="450">
-          <Arc centerX="225" centerY="225" width="392" height="392" startAngle="52" endAngle="128">
+          <Arc centerX="225" centerY="225" width="392" height="392" startAngle="82" endAngle="134">
             <Stroke color="#8C000000" thickness="50" cap="ROUND" />
           </Arc>
         </PartDraw>
         <PartText x="0" y="0" width="450" height="450">
-          <TextCircular centerX="225" centerY="225" width="372" height="372" startAngle="55" endAngle="125" align="CENTER" direction="CLOCKWISE" ellipsis="TRUE">
+          <TextCircular centerX="225" centerY="225" width="372" height="372" startAngle="85" endAngle="131" align="CENTER" direction="CLOCKWISE" ellipsis="TRUE">
             <Font family="SYNC_TO_DEVICE" size="26" weight="BOLD" color="#FFFFFFFF">
               <Template>%s %s<Parameter expression="[COMPLICATION.TEXT]" /><Parameter expression="[COMPLICATION.TITLE]" /></Template>
             </Font>
@@ -6075,26 +6078,85 @@
       <Complication type="RANGED_VALUE">
         <!-- Dark band behind the text so it stays readable over photos / hour markers -->
         <PartDraw x="0" y="0" width="450" height="450">
-          <Arc centerX="225" centerY="225" width="392" height="392" startAngle="52" endAngle="128">
+          <Arc centerX="225" centerY="225" width="392" height="392" startAngle="82" endAngle="134">
             <Stroke color="#8C000000" thickness="50" cap="ROUND" />
           </Arc>
         </PartDraw>
         <!-- Progress band along the bezel -->
         <PartDraw x="0" y="0" width="450" height="450">
-          <Arc centerX="225" centerY="225" width="428" height="428" startAngle="55" endAngle="125">
+          <Arc centerX="225" centerY="225" width="428" height="428" startAngle="85" endAngle="131">
             <Stroke color="#40FFFFFF" thickness="7" cap="ROUND" />
           </Arc>
-          <Arc centerX="225" centerY="225" width="428" height="428" startAngle="55" endAngle="125">
-            <Transform target="endAngle" value="55 + ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]) * 70" />
+          <Arc centerX="225" centerY="225" width="428" height="428" startAngle="85" endAngle="131">
+            <Transform target="endAngle" value="85 + ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]) * 46" />
             <Stroke color="#FFE0E0E0" thickness="7" cap="ROUND" />
           </Arc>
         </PartDraw>
         <PartText x="0" y="0" width="450" height="450">
-          <TextCircular centerX="225" centerY="225" width="372" height="372" startAngle="55" endAngle="125" align="CENTER" direction="CLOCKWISE" ellipsis="TRUE">
+          <TextCircular centerX="225" centerY="225" width="372" height="372" startAngle="85" endAngle="131" align="CENTER" direction="CLOCKWISE" ellipsis="TRUE">
             <Font family="SYNC_TO_DEVICE" size="26" weight="BOLD" color="#FFFFFFFF">
               <Template>%s %s<Parameter expression="[COMPLICATION.TEXT]" /><Parameter expression="[COMPLICATION.TITLE]" /></Template>
             </Font>
           </TextCircular>
+        </PartText>
+      </Complication>
+    </ComplicationSlot>
+    <!-- Upper sides: weather and heart rate -->
+    <ComplicationSlot slotId="6" x="24" y="136" width="70" height="58" supportedTypes="SHORT_TEXT RANGED_VALUE" isCustomizable="TRUE">
+      <Variant mode="AMBIENT" target="alpha" value="0" />
+      <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
+      <BoundingBox x="0" y="0" width="70" height="58" />
+      <Complication type="SHORT_TEXT">
+        <PartImage x="24" y="0" width="22" height="22" tintColor="#FFE0E0E0">
+          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+        </PartImage>
+        <PartText x="0" y="22" width="70" height="34">
+          <Text align="CENTER" ellipsis="TRUE">
+            <Font family="SYNC_TO_DEVICE" size="24" weight="BOLD" color="#FFFFFFFF">
+              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+            </Font>
+          </Text>
+        </PartText>
+      </Complication>
+      <Complication type="RANGED_VALUE">
+        <PartImage x="24" y="0" width="22" height="22" tintColor="#FFE0E0E0">
+          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+        </PartImage>
+        <PartText x="0" y="22" width="70" height="34">
+          <Text align="CENTER" ellipsis="TRUE">
+            <Font family="SYNC_TO_DEVICE" size="24" weight="BOLD" color="#FFFFFFFF">
+              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+            </Font>
+          </Text>
+        </PartText>
+      </Complication>
+    </ComplicationSlot>
+    <ComplicationSlot slotId="7" x="356" y="136" width="70" height="58" supportedTypes="SHORT_TEXT RANGED_VALUE" isCustomizable="TRUE">
+      <Variant mode="AMBIENT" target="alpha" value="0" />
+      <DefaultProviderPolicy defaultSystemProvider="HEART_RATE" defaultSystemProviderType="SHORT_TEXT" />
+      <BoundingBox x="0" y="0" width="70" height="58" />
+      <Complication type="SHORT_TEXT">
+        <PartImage x="24" y="0" width="22" height="22" tintColor="#FFE0E0E0">
+          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+        </PartImage>
+        <PartText x="0" y="22" width="70" height="34">
+          <Text align="CENTER" ellipsis="TRUE">
+            <Font family="SYNC_TO_DEVICE" size="24" weight="BOLD" color="#FFFFFFFF">
+              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+            </Font>
+          </Text>
+        </PartText>
+      </Complication>
+      <Complication type="RANGED_VALUE">
+        <PartImage x="24" y="0" width="22" height="22" tintColor="#FFE0E0E0">
+          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+        </PartImage>
+        <PartText x="0" y="22" width="70" height="34">
+          <Text align="CENTER" ellipsis="TRUE">
+            <Font family="SYNC_TO_DEVICE" size="24" weight="BOLD" color="#FFFFFFFF">
+              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+            </Font>
+          </Text>
         </PartText>
       </Complication>
     </ComplicationSlot>

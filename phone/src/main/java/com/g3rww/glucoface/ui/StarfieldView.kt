@@ -120,7 +120,7 @@ class StarfieldView @JvmOverloads constructor(
         val alpha = (sin(p * PI).toFloat() * 255).toInt()
         streak.shader = LinearGradient(
             headX, headY, tailX, tailY,
-            (alpha shl 24) or (FoxColors.TEXT and 0xFFFFFF), 0x00FF7A2F, Shader.TileMode.CLAMP,
+            (alpha shl 24) or (FoxColors.TEXT and 0xFFFFFF), 0x00E0B0FF, Shader.TileMode.CLAMP,
         )
         streak.strokeWidth = 2.2f * d
         canvas.drawLine(headX, headY, tailX, tailY, streak)
