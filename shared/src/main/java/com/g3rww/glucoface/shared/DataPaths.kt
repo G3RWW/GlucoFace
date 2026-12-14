@@ -50,6 +50,25 @@ object DataPaths {
     const val KEY_ALERT_LOW = "alertLow"
     const val KEY_ALERT_HIGH = "alertHigh"
     const val KEY_ALERT_NO_DATA = "alertNoData"
+    const val KEY_VIB_URGENT_LOW = "vibUrgentLow"
+    const val KEY_VIB_LOW = "vibLow"
+    const val KEY_VIB_HIGH = "vibHigh"
+    const val KEY_VIB_NO_DATA = "vibNoData"
+    const val KEY_CUSTOM_PATTERN = "customPattern"
+
+    /**
+     * Commands from the phone to the watch app (message, UTF-8 payload):
+     * "snooze:<minutes>", "vibrate:<pattern>" (VibrationPattern.encode), "sync".
+     */
+    const val COMMAND = "$PREFIX/command"
+    const val CMD_SNOOZE = "snooze:"
+    const val CMD_VIBRATE = "vibrate:"
+    const val CMD_SYNC = "sync"
+
+    /** Recent alerts (AlertLog string) and snooze state, watch -> phone. */
+    const val ALERT_LOG = "$PREFIX/alert-log"
+    const val KEY_LOG = "log"
+    const val KEY_SNOOZED_UNTIL = "snoozedUntil"
 
     /** Recent readings for the graph (GlucoseHistory string), phone -> watch on "Sync now". */
     const val HISTORY = "$PREFIX/history"

@@ -53,6 +53,11 @@ object DataMapCodec {
         w.putDouble(DataPaths.KEY_ALERT_LOW, s.alertLowMgdl)
         w.putDouble(DataPaths.KEY_ALERT_HIGH, s.alertHighMgdl)
         w.putLong(DataPaths.KEY_ALERT_NO_DATA, s.alertNoDataMin.toLong())
+        w.putString(DataPaths.KEY_VIB_URGENT_LOW, s.vibUrgentLow.encode())
+        w.putString(DataPaths.KEY_VIB_LOW, s.vibLow.encode())
+        w.putString(DataPaths.KEY_VIB_HIGH, s.vibHigh.encode())
+        w.putString(DataPaths.KEY_VIB_NO_DATA, s.vibNoData.encode())
+        w.putString(DataPaths.KEY_CUSTOM_PATTERN, VibrationPattern.encode(s.customPattern))
     }
 
     fun readSettings(r: KeyValueReader): GlucoseSettings {
@@ -69,6 +74,11 @@ object DataMapCodec {
             alertLowMgdl = r.getDouble(DataPaths.KEY_ALERT_LOW, d.alertLowMgdl),
             alertHighMgdl = r.getDouble(DataPaths.KEY_ALERT_HIGH, d.alertHighMgdl),
             alertNoDataMin = r.getLong(DataPaths.KEY_ALERT_NO_DATA, d.alertNoDataMin.toLong()).toInt(),
+            vibUrgentLow = AlertVibration.decode(r.getString(DataPaths.KEY_VIB_URGENT_LOW, ""), d.vibUrgentLow),
+            vibLow = AlertVibration.decode(r.getString(DataPaths.KEY_VIB_LOW, ""), d.vibLow),
+            vibHigh = AlertVibration.decode(r.getString(DataPaths.KEY_VIB_HIGH, ""), d.vibHigh),
+            vibNoData = AlertVibration.decode(r.getString(DataPaths.KEY_VIB_NO_DATA, ""), d.vibNoData),
+            customPattern = VibrationPattern.decode(r.getString(DataPaths.KEY_CUSTOM_PATTERN, "")),
         )
     }
 }

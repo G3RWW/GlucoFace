@@ -50,6 +50,12 @@ class PrefsStore(context: Context) {
         prefs.edit().putString("battery", BatteryLog.encode(samples)).apply()
     }
 
+    fun alertLog(): List<AlertEntry> = AlertLog.decode(prefs.getString("alertLog", "") ?: "")
+
+    fun saveAlertLog(entries: List<AlertEntry>) {
+        prefs.edit().putString("alertLog", AlertLog.encode(entries)).apply()
+    }
+
     /** Free-form small values (alert state, counters). */
     fun getLong(key: String, default: Long = 0L): Long = prefs.getLong("x_$key", default)
     fun putLong(key: String, value: Long) { prefs.edit().putLong("x_$key", value).apply() }
