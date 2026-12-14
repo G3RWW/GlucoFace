@@ -20,6 +20,12 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".ui.FaceBuilderActivity"
+            android:exported="false"
+            android:label="@string/builder_title"
+            android:parentActivityName=".ui.MainActivity" />
+
         <!--
             xDrip+ "Broadcast locally". Set xDrip+ > Settings > Inter-app settings >
             Identify receiver = com.g3rww.glucoface so the broadcast is explicit and reaches

@@ -37,6 +37,13 @@ class PrefsStore(context: Context) {
         saveHistory(GlucoseHistory.merge(history(), added.toList()))
     }
 
+    fun faceStyle(): FaceStyle =
+        FaceStyle.fromCodes(prefs.getInt("style1", 0), prefs.getInt("style2", 0))
+
+    fun saveFaceStyle(style: FaceStyle) {
+        prefs.edit().putInt("style1", style.code1()).putInt("style2", style.code2()).apply()
+    }
+
     fun batterySamples(): List<BatterySample> = BatteryLog.decode(prefs.getString("battery", "") ?: "")
 
     fun saveBatterySamples(samples: List<BatterySample>) {

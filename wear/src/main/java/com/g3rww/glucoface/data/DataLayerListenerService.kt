@@ -3,7 +3,9 @@ package com.g3rww.glucoface.data
 import com.g3rww.glucoface.facepush.WatchFaceInstaller
 import com.g3rww.glucoface.shared.DataMapCodec
 import com.g3rww.glucoface.shared.DataPaths
+import com.g3rww.glucoface.shared.FaceStyle
 import com.g3rww.glucoface.shared.GlucoseHistory
+import com.g3rww.glucoface.shared.PrefsStore
 import com.g3rww.glucoface.shared.asReader
 import com.g3rww.glucoface.update.AppUpdater
 import com.google.android.gms.wearable.ChannelClient
@@ -27,6 +29,19 @@ class DataLayerListenerService : WearableListenerService() {
                     DataMapCodec.readReading(map)?.let { GlucoseUpdates.onNewReading(this, it) }
                 }
                 DataPaths.HISTORY -> GlucoseUpdates.onHistory(this, GlucoseHistory.decode(map.getString(DataPaths.KEY_POINTS, "")))
+                DataPaths.FACE_STYLE -> {
+                    val style = FaceStyle.fromCodes(
+                        map.getLong(DataPaths.KEY_CODE1, 0).toInt(),
+                        map.getLong(DataPaths.KEY_CODE2, 0).toInt(),
+                    )
+                    PrefsStore(this).saveFaceStyle(style)
+                    GlucoseUpdates.refreshComplications(this)
+                }
+                DataPaths.FACE_PHOTO -> {
+                    val asset = DataMapItem.fromDataItem(item).dataMap.getAsset(DataPaths.KEY_PHOTO)
+                    runCatching { FacePhoto.receive(this, asset) }
+                    GlucoseUpdates.refreshComplications(this)
+                }
                 DataPaths.SETTINGS -> {
                     GlucoseUpdates.onSettings(this, DataMapCodec.readSettings(map))
                     WatchInfo.publish(this)
