@@ -294,6 +294,14 @@
             android:layout_height="wrap_content"
             android:textAppearance="?attr/textAppearanceBodyMedium" />
 
+        <!-- Watch face builder: style the face from the phone (ui/FaceBuilderActivity) -->
+        <Button
+            android:id="@+id/faceBuilder"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/open_builder" />
+
         <Button
             android:id="@+id/updateFace"
             style="?attr/materialButtonOutlinedStyle"

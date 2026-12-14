@@ -55,6 +55,13 @@ object DataPaths {
     const val HISTORY = "$PREFIX/history"
     const val KEY_POINTS = "points"
 
+    /** Watch face look from the phone's face builder (FaceStyle codes) and its photo (JPEG asset). */
+    const val FACE_STYLE = "$PREFIX/face-style"
+    const val KEY_CODE1 = "code1"
+    const val KEY_CODE2 = "code2"
+    const val FACE_PHOTO = "$PREFIX/face-photo"
+    const val KEY_PHOTO = "photo"
+
     /** Watch battery log (BatteryLog string) + GlucoFace wakeups, watch -> phone. */
     const val BATTERY = "$PREFIX/battery"
     const val KEY_SAMPLES = "samples"

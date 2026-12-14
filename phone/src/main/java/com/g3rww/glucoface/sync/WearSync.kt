@@ -3,11 +3,13 @@ package com.g3rww.glucoface.sync
 import android.content.Context
 import com.g3rww.glucoface.shared.DataMapCodec
 import com.g3rww.glucoface.shared.DataPaths
+import com.g3rww.glucoface.shared.FaceStyle
 import com.g3rww.glucoface.shared.GlucoseHistory
 import com.g3rww.glucoface.shared.GlucosePoint
 import com.g3rww.glucoface.shared.GlucoseReading
 import com.g3rww.glucoface.shared.GlucoseSettings
 import com.g3rww.glucoface.shared.asWriter
+import com.google.android.gms.wearable.Asset
 import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
 import kotlinx.coroutines.tasks.await
@@ -41,6 +43,24 @@ object WearSync {
             dataMap.putString(DataPaths.KEY_POINTS, GlucoseHistory.encode(points))
             dataMap.putLong(DataPaths.KEY_SENT_AT, System.currentTimeMillis())
         }.asPutDataRequest()
+        Wearable.getDataClient(context).putDataItem(request).await()
+    }
+
+    /** Face look from the builder. Urgent so the watch face changes while you watch it. */
+    suspend fun sendFaceStyle(context: Context, style: FaceStyle) {
+        val request = PutDataMapRequest.create(DataPaths.FACE_STYLE).apply {
+            dataMap.putLong(DataPaths.KEY_CODE1, style.code1().toLong())
+            dataMap.putLong(DataPaths.KEY_CODE2, style.code2().toLong())
+        }.asPutDataRequest().setUrgent()
+        Wearable.getDataClient(context).putDataItem(request).await()
+    }
+
+    /** Background photo (small JPEG) from the builder; null removes it. */
+    suspend fun sendFacePhoto(context: Context, jpeg: ByteArray?) {
+        val request = PutDataMapRequest.create(DataPaths.FACE_PHOTO).apply {
+            jpeg?.let { dataMap.putAsset(DataPaths.KEY_PHOTO, Asset.createFromBytes(it)) }
+            dataMap.putLong(DataPaths.KEY_SENT_AT, System.currentTimeMillis())
+        }.asPutDataRequest().setUrgent()
         Wearable.getDataClient(context).putDataItem(request).await()
     }
 

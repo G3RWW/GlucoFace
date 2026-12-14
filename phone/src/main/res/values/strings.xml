@@ -68,4 +68,25 @@
     <string name="about_face_not_on_watch">Watch face on watch: not installed</string>
     <string name="about_watch_unknown">Watch app: not reported yet. Open GlucoFace on the watch or press Sync now.</string>
     <string name="face_help">First time: press “Update watch now”, then on the watch long-press the face → + → GlucoFace. To customise: long-press → Customise. The glucose slot uses “Glucose (GlucoFace)” by default; if it looks empty, tap it and choose that data source.</string>
+
+    <!-- Watch face builder -->
+    <string name="open_builder">Watch face builder</string>
+    <string name="builder_title">Watch face builder</string>
+    <string name="builder_hint">Pick a look and it appears on your watch a moment later. No Samsung app needed.</string>
+    <string name="builder_tap_preview">Tap the preview to try low, high and old readings</string>
+    <string name="builder_clock">Clock</string>
+    <string name="builder_font">Time font</string>
+    <string name="builder_hands">Hands</string>
+    <string name="builder_accent">Accent colour</string>
+    <string name="builder_background">Background</string>
+    <string name="builder_pick_photo">Choose photo…</string>
+    <string name="builder_glucose">Glucose number</string>
+    <string name="builder_colours">Glucose colours</string>
+    <string name="builder_ring">Glucose ring</string>
+    <string name="builder_seconds">Seconds (uses more battery)</string>
+    <string name="builder_night">Night dimming</string>
+    <string name="builder_sending">Sending to watch…</string>
+    <string name="builder_sent">On your watch ✓</string>
+    <string name="builder_failed">Couldn\'t reach the watch. It will update when it reconnects.</string>
+    <string name="builder_photo_failed">Couldn\'t read that photo</string>
 </resources>

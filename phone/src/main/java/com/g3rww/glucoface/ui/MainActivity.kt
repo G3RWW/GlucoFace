@@ -66,6 +66,7 @@ class MainActivity : AppCompatActivity() {
         binding.save.setOnClickListener { save() }
         binding.syncNow.setOnClickListener { syncNow() }
         binding.updateFace.setOnClickListener { updateWatchFace() }
+        binding.faceBuilder.setOnClickListener { startActivity(android.content.Intent(this, FaceBuilderActivity::class.java)) }
         binding.alertsEnabled.setOnCheckedChangeListener { _, _ -> updateVisibility() }
         binding.graph.setOnClickListener {
             graphHours = when (graphHours) { 3 -> 6; 6 -> 12; 12 -> 24; else -> 3 }
@@ -79,7 +80,7 @@ class MainActivity : AppCompatActivity() {
         binding.scroll.setOnScrollChangeListener { _, _, y, _, _ -> binding.starfield.scrollOffset = y.toFloat() }
         if (savedInstanceState == null) Motion.staggerIn(binding.content)
         Motion.float(binding.logo)
-        Motion.pressable(binding.save, binding.syncNow, binding.updateFace, binding.exportSettings, binding.importSettings)
+        Motion.pressable(binding.save, binding.syncNow, binding.faceBuilder, binding.updateFace, binding.exportSettings, binding.importSettings)
         binding.graph.animateIn()
         binding.batteryGraph.animateIn()
         lifecycleScope.launch {
@@ -336,7 +337,7 @@ class MainActivity : AppCompatActivity() {
     private fun exportTo(uri: Uri) {
         lifecycleScope.launch {
             val message = try {
-                val json = SettingsBackup.toJson(store.settings())
+                val json = SettingsBackup.toJson(store.settings(), store.faceStyle())
                 withContext(Dispatchers.IO) {
                     contentResolver.openOutputStream(uri, "wt")!!.use { it.write(json.toByteArray()) }
                 }
@@ -355,6 +356,10 @@ class MainActivity : AppCompatActivity() {
                     contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() }
                 }
                 val settings = SettingsBackup.fromJson(text)
+                SettingsBackup.faceStyleFrom(text)?.let {
+                    store.saveFaceStyle(it)
+                    runCatching { WearSync.sendFaceStyle(this@MainActivity, it) }
+                }
                 load(settings)
                 applySettings(settings, R.string.imported)
             } catch (e: Exception) {
