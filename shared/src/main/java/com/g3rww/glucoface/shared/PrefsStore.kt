@@ -14,8 +14,10 @@ class PrefsStore(context: Context) {
 
     fun latestReading(): GlucoseReading? = DataMapCodec.readReading(reader("r_"))
 
+    /** Saves the latest reading and adds it to the graph history. */
     fun saveReading(reading: GlucoseReading) {
         prefs.edit().also { DataMapCodec.writeReading(reading, writer(it, "r_")) }.apply()
+        addToHistory(GlucosePoint(reading.timestamp, reading.mgdl))
     }
 
     fun settings(): GlucoseSettings = DataMapCodec.readSettings(reader("s_"))
@@ -23,6 +25,29 @@ class PrefsStore(context: Context) {
     fun saveSettings(settings: GlucoseSettings) {
         prefs.edit().also { DataMapCodec.writeSettings(settings, writer(it, "s_")) }.apply()
     }
+
+    fun history(): List<GlucosePoint> = GlucoseHistory.decode(prefs.getString("history", "") ?: "")
+
+    fun saveHistory(points: List<GlucosePoint>) {
+        prefs.edit().putString("history", GlucoseHistory.encode(points)).apply()
+    }
+
+    /** Adds readings to the graph history (keeps 24 h). */
+    fun addToHistory(vararg added: GlucosePoint) {
+        saveHistory(GlucoseHistory.merge(history(), added.toList()))
+    }
+
+    fun batterySamples(): List<BatterySample> = BatteryLog.decode(prefs.getString("battery", "") ?: "")
+
+    fun saveBatterySamples(samples: List<BatterySample>) {
+        prefs.edit().putString("battery", BatteryLog.encode(samples)).apply()
+    }
+
+    /** Free-form small values (alert state, counters). */
+    fun getLong(key: String, default: Long = 0L): Long = prefs.getLong("x_$key", default)
+    fun putLong(key: String, value: Long) { prefs.edit().putLong("x_$key", value).apply() }
+    fun getString(key: String): String = prefs.getString("x_$key", "") ?: ""
+    fun putString(key: String, value: String) { prefs.edit().putString("x_$key", value).apply() }
 
     private fun reader(prefix: String) = object : KeyValueReader {
         // Doubles are stored as raw long bits; SharedPreferences has no double type.

@@ -3,6 +3,7 @@ package com.g3rww.glucoface.data
 import com.g3rww.glucoface.facepush.WatchFaceInstaller
 import com.g3rww.glucoface.shared.DataMapCodec
 import com.g3rww.glucoface.shared.DataPaths
+import com.g3rww.glucoface.shared.GlucoseHistory
 import com.g3rww.glucoface.shared.asReader
 import com.g3rww.glucoface.update.AppUpdater
 import com.google.android.gms.wearable.ChannelClient
@@ -21,7 +22,11 @@ class DataLayerListenerService : WearableListenerService() {
             val item = event.dataItem
             val map = DataMapItem.fromDataItem(item).dataMap.asReader()
             when (item.uri.path) {
-                DataPaths.READING -> DataMapCodec.readReading(map)?.let { GlucoseUpdates.onNewReading(this, it) }
+                DataPaths.READING -> {
+                    BatteryTracker.countWake(this)
+                    DataMapCodec.readReading(map)?.let { GlucoseUpdates.onNewReading(this, it) }
+                }
+                DataPaths.HISTORY -> GlucoseUpdates.onHistory(this, GlucoseHistory.decode(map.getString(DataPaths.KEY_POINTS, "")))
                 DataPaths.SETTINGS -> {
                     GlucoseUpdates.onSettings(this, DataMapCodec.readSettings(map))
                     WatchInfo.publish(this)
