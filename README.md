@@ -272,8 +272,11 @@ value in and draws its graphs when opened. On the watch face, the glucose ring a
 marker glide to each new reading (0.8 s, once per reading), and the animated Cosmic fox background
 plays once per wake. Nothing on the face loops, so the battery cost is negligible.
 
-**Theme:** the phone and watch apps use the *Cosmic fox* look (deep space, fox orange, star
-cyan). The watch face has matching *Cosmic fox* options for background, accent and glucose colours.
+**Theme:** the phone and watch apps use the *Cosmic fox* look (deep space, orbit lilac from the
+logo, star cyan). The watch face has matching *Cosmic fox* options for background, accent and
+glucose colours. Colours have one job each: lilac only marks things you can tap; glucose uses
+red (low), cyan (in range) and yellow (high), which appear nowhere else. Low and high differ in
+lightness as well as hue, so they stay apart with red-green colour blindness.
 
 ## Watch face builder (phone app)
 
@@ -289,7 +292,7 @@ each change is on the watch a moment later.
 | Accent colour | Mint · Ice · Amber · Rose · Violet · White · Cosmic fox |
 | Background | Black (best battery) · Gradient · **My photo** (pick any photo on the phone) · **Animated** · **Cosmic fox** (starfield with a fox constellation) · **Cosmic fox (animated)** (the constellation draws itself when the watch wakes, then holds still) |
 | Glucose number | **Large** · **Large + range bar** (red/green/amber bar with a dot showing where you are) · **Compact** (value and delta on one line) |
-| Glucose colours | Classic (red/green/amber) · Colour-blind friendly · Soft · White in range · Night (dimmed) · Cosmic fox (magenta / cyan / orange) |
+| Glucose colours | Classic (red/green/amber) · Colour-blind friendly · Soft · White in range · Night (dimmed) · Cosmic fox (red / cyan / yellow) |
 | Glucose ring | Off · **Top gauge** (arc along the top edge with a marker in the current colour) · **Halo** (thin ring round the edge in the current glucose colour). Hidden in always-on. |
 | Seconds | off / on (off is better for battery) |
 | Night dimming | Off · 22:00–07:00 · 23:00–06:00 · 21:00–06:00 · Always (always-on is dim already) |

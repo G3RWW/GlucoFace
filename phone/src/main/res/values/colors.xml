@@ -3,8 +3,8 @@
     <color name="space">#FF0B0A1F</color>
     <color name="nebula">#FF2A1648</color>
     <color name="nebula_light">#FF6E5A9E</color>
-    <color name="fox">#FFFF7A2F</color>
-    <color name="fox_dark">#FF7A3412</color>
+    <color name="fox">#FFE0B0FF</color>
+    <color name="fox_dark">#FF5A2E7A</color>
     <color name="star">#FF5CE1FF</color>
     <color name="star_text">#FFF4EEFF</color>
     <color name="muted">#FFA79BC9</color>

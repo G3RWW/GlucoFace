@@ -91,7 +91,7 @@
             android:layout_height="wrap_content"
             android:gravity="center"
             android:text="@string/battery_title"
-            android:textColor="#FFFF7A2F"
+            android:textColor="#FFE0B0FF"
             android:textStyle="bold" />
 
         <TextView
