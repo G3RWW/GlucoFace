@@ -25,11 +25,13 @@
         min / max = the look chosen in the phone app's face builder (shared/FaceStyle.kt)
         SMALL_IMAGE = your photo, when "My photo" is the background
       It covers the whole screen and sits at the bottom of the Scene; your other complications
-      draw on top. The tap area (BoundingBox) is only the glucose number.
+      draw on top. Its BoundingBox must be the whole screen too: Samsung's renderer clips a slot's
+      drawing to its BoundingBox, so a box around the glucose number alone left only that box
+      visible (no background, date or clock). Taps outside the other slots therefore open GlucoFace.
     -->
     <ComplicationSlot slotId="0" x="0" y="0" width="450" height="450" supportedTypes="RANGED_VALUE SHORT_TEXT" isCustomizable="TRUE">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" primaryProvider="com.g3rww.glucoface/com.g3rww.glucoface.complication.GlucoseComplicationService" primaryProviderType="RANGED_VALUE" />
-      <BoundingBox x="95" y="96" width="260" height="106" />
+      <BoundingBox x="0" y="0" width="450" height="450" />
       <Complication type="RANGED_VALUE">
         <!-- Background (hidden in always-on: AOD stays black) -->
         <Group name="background" x="0" y="0" width="450" height="450">
