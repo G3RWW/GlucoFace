@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Cosmic fox window background: violet nebula glow at the top fading to deep space -->
+<!-- Window background: purple glow at the top fading to the app background -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <gradient
         android:centerX="0.3"
         android:centerY="0.0"
         android:gradientRadius="120%p"
-        android:startColor="#FF2A1648"
-        android:endColor="#FF0B0A1F"
+        android:startColor="#FF3B0A46"
+        android:endColor="#FF12041C"
         android:type="radial" />
 </shape>

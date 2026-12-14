@@ -1,0 +1,242 @@
+package com.g3rww.glucoface.ui
+
+import android.text.format.DateUtils
+import android.view.Gravity
+import android.view.View
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
+import androidx.lifecycle.lifecycleScope
+import com.g3rww.glucoface.shared.AlertEntry
+import com.g3rww.glucoface.shared.AlertVibration
+import com.g3rww.glucoface.shared.GlucoseFormat
+import com.g3rww.glucoface.shared.GlucoseSettings
+import com.g3rww.glucoface.shared.GlucoseUnit
+import com.g3rww.glucoface.shared.VibrationPattern
+import com.g3rww.glucoface.sync.WatchCommands
+import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlin.math.roundToInt
+
+/**
+ * Alerts tab: which alerts the watch raises and how each one vibrates, snooze all, and the
+ * last alerts the watch reported (with what you did about them).
+ */
+class AlertsPage(host: MainActivity) : Page(host) {
+
+    enum class Kind(val title: String, val color: Int) {
+        URGENT_LOW("Urgent low", Pal.LOW),
+        LOW("Low", Pal.LOW),
+        HIGH("High", Pal.HIGH),
+        NO_DATA("No data", Pal.LINE),
+    }
+
+    private val rowsBox = ui.card(padDp = 0, gapDp = 0)
+    private val enabledSwitch = ui.switchRow("Watch alerts", "Vibrate on the watch when glucose leaves your range", true) { on ->
+        host.applySettings(store.settings().copy(alertsEnabled = on), quiet = true)
+        render()
+    }
+    private val snoozeChips = mutableListOf<Pair<Int, TextView>>()
+    private val snoozeState = ui.text("", 13f, color = Pal.MUTED)
+    private val logBox = ui.column(0)
+
+    init {
+        add(header("Alerts"))
+        add(ui.column(12).apply {
+            addView(enabledSwitch)
+            addView(rowsBox)
+        })
+        add(ui.column(10).apply {
+            addView(ui.h2("Snooze all alerts"))
+            addView(ui.row(8).apply {
+                for ((min, label) in listOf(30 to "30 min", 60 to "1 h", 120 to "2 h")) {
+                    val chip = ui.chip(label) { snooze(min) }
+                    snoozeChips += min to chip
+                    addView(chip, ui.weight())
+                }
+            })
+            addView(snoozeState)
+            addView(ui.text("Urgent low always comes through, even when snoozed.", 13f, color = Pal.MUTED))
+        })
+        add(ui.column(10).apply {
+            addView(ui.h2("Recent alerts"))
+            addView(logBox)
+        })
+    }
+
+    override fun onShow() {
+        render()
+        renderLog()
+    }
+
+    private fun render() {
+        val s = store.settings()
+        (enabledSwitch.getChildAt(1) as androidx.appcompat.widget.SwitchCompat).apply {
+            if (isChecked != s.alertsEnabled) isChecked = s.alertsEnabled
+        }
+        rowsBox.removeAllViews()
+        rowsBox.alpha = if (s.alertsEnabled) 1f else 0.45f
+        Kind.entries.forEachIndexed { i, kind ->
+            if (i > 0) rowsBox.addView(ui.dottedRule())
+            rowsBox.addView(alertRow(kind, s))
+        }
+    }
+
+    private fun alertRow(kind: Kind, s: GlucoseSettings): View = ui.row(12).apply {
+        setPadding(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(12))
+        minimumHeight = ui.dp(64)
+        addView(View(host).apply { setBackgroundColor(kind.color) }, LinearLayout.LayoutParams(ui.dp(4), ui.dp(36)))
+        val texts = ui.column(4)
+        texts.addView(ui.row(8).apply {
+            addView(ui.text(kind.title, 16f, ui.sansBold))
+            if (kind == Kind.URGENT_LOW) addView(ui.label("always on", 10f, Pal.LOW))
+        })
+        val vib = vibrationOf(s, kind)
+        val strength = if (vib.preset == VibrationPattern.Preset.CUSTOM) "" else " · ${STRENGTHS[if (kind == Kind.URGENT_LOW) 2 else vib.strength]}"
+        texts.addView(ui.text("≋ ${vib.preset.label}$strength ›", 13f, ui.sans, Pal.ACCENT))
+        texts.isClickable = true
+        texts.setOnClickListener { host.openOverlay(VibrationPage(host, kind)) }
+        texts.contentDescription = "${kind.title} vibration: ${vib.preset.label}. Change"
+        addView(texts, ui.weight())
+        val value = ui.text(threshold(kind, s), 18f, ui.monoBold).apply {
+            gravity = Gravity.END
+            if (kind != Kind.URGENT_LOW) {
+                background = ui.box(Pal.LINE, 0, 1.5f)
+                setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8))
+                isClickable = true
+                contentDescription = "${kind.title} threshold ${text}. Change"
+                setOnClickListener { editThreshold(kind) }
+            }
+        }
+        addView(value)
+    }
+
+    private fun threshold(kind: Kind, s: GlucoseSettings): String = when (kind) {
+        Kind.URGENT_LOW -> "< ${fmt(URGENT_LOW_MGDL, s.unit)}"
+        Kind.LOW -> "< ${fmt(s.alertLowMgdl, s.unit)}"
+        Kind.HIGH -> "> ${fmt(s.alertHighMgdl, s.unit)}"
+        Kind.NO_DATA -> if (s.alertNoDataMin <= 0) "OFF" else "${s.alertNoDataMin} MIN"
+    }
+
+    private fun editThreshold(kind: Kind) {
+        val s = store.settings()
+        val start = when (kind) {
+            Kind.LOW -> fmt(s.alertLowMgdl, s.unit)
+            Kind.HIGH -> fmt(s.alertHighMgdl, s.unit)
+            else -> s.alertNoDataMin.toString()
+        }
+        val input = ui.input(start, number = true)
+        val unitText = if (kind == Kind.NO_DATA) "minutes, 0 = off" else GlucoseFormat.unitLabel(s.unit)
+        val box = ui.column(8).apply {
+            setPadding(ui.dp(24), ui.dp(8), ui.dp(24), 0)
+            addView(input)
+            addView(ui.label(unitText, 11f))
+        }
+        AlertDialog.Builder(host)
+            .setTitle("${kind.title} alert")
+            .setView(box)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Save") { _, _ ->
+                val v = input.text.toString().replace(',', '.').toDoubleOrNull() ?: return@setPositiveButton
+                val next = when (kind) {
+                    Kind.LOW -> s.copy(alertLowMgdl = GlucoseFormat.fromUnit(v, s.unit))
+                    Kind.HIGH -> s.copy(alertHighMgdl = GlucoseFormat.fromUnit(v, s.unit))
+                    else -> s.copy(alertNoDataMin = v.roundToInt().coerceIn(0, 240))
+                }
+                if (next.alertLowMgdl < 40 || next.alertHighMgdl > 400 || next.alertLowMgdl >= next.alertHighMgdl) {
+                    host.toast("Check the alert levels: low must be below high (2.2–22.2 mmol/L).")
+                    return@setPositiveButton
+                }
+                host.applySettings(next)
+                render()
+            }
+            .show()
+    }
+
+    private fun snooze(minutes: Int) {
+        host.lifecycleScope.launch {
+            val n = runCatching { WatchCommands.snooze(host, minutes) }.getOrDefault(0)
+            if (n == 0) {
+                host.toast("Watch not reachable, so alerts are not snoozed")
+                return@launch
+            }
+            snoozeChips.forEach { (m, chip) -> ui.setChip(chip, m == minutes) }
+            snoozeState.text = "Snoozed until ${clock(System.currentTimeMillis() + minutes * 60_000L)}"
+        }
+    }
+
+    private fun renderLog() {
+        host.lifecycleScope.launch {
+            val state = runCatching { WatchCommands.alertState(host) }.getOrNull()
+            val now = System.currentTimeMillis()
+            val until = state?.snoozedUntil ?: 0L
+            snoozeChips.forEach { (_, chip) -> ui.setChip(chip, false) }
+            snoozeState.text = if (until > now) "Snoozed until ${clock(until)}" else "Not snoozed"
+            logBox.removeAllViews()
+            val entries = state?.log.orEmpty().takeLast(5).reversed()
+            if (entries.isEmpty()) {
+                logBox.addView(ui.text("No alerts yet.", 14f, color = Pal.MUTED))
+                return@launch
+            }
+            val unit = store.settings().unit
+            entries.forEachIndexed { i, e ->
+                if (i > 0) logBox.addView(ui.dottedRule())
+                logBox.addView(logRow(e, unit))
+            }
+        }
+    }
+
+    private fun logRow(e: AlertEntry, unit: GlucoseUnit): View = ui.row(12).apply {
+        setPadding(0, ui.dp(10), 0, ui.dp(10))
+        val kind = Kind.entries.firstOrNull { it.name == e.kind } ?: Kind.NO_DATA
+        addView(View(host).apply {
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(kind.color)
+            }
+        }, LinearLayout.LayoutParams(ui.dp(10), ui.dp(10)))
+        addView(ui.column(2).apply {
+            val value = if (e.mgdl > 0) "  ${GlucoseFormat.value(e.mgdl, unit)}" else "  —"
+            addView(ui.text(kind.title + value, 15f, ui.sansBold))
+            addView(ui.text(outcome(e.outcome), 13f, color = Pal.MUTED))
+        }, ui.weight())
+        addView(ui.label(
+            DateUtils.getRelativeTimeSpanString(e.timestamp, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString(),
+            11f,
+        ))
+    }
+
+    private fun outcome(o: String) = when {
+        o.startsWith("snoozed:") -> "Snoozed ${o.removePrefix("snoozed:")} min"
+        o == "dismissed" -> "Dismissed"
+        o == "cleared" -> "Back in range"
+        else -> "No action"
+    }
+
+    companion object {
+        const val URGENT_LOW_MGDL = 55.0
+        val STRENGTHS = listOf("soft", "normal", "strong")
+
+        fun vibrationOf(s: GlucoseSettings, kind: Kind): AlertVibration = when (kind) {
+            Kind.URGENT_LOW -> s.vibUrgentLow
+            Kind.LOW -> s.vibLow
+            Kind.HIGH -> s.vibHigh
+            Kind.NO_DATA -> s.vibNoData
+        }
+
+        fun withVibration(s: GlucoseSettings, kind: Kind, v: AlertVibration): GlucoseSettings = when (kind) {
+            Kind.URGENT_LOW -> s.copy(vibUrgentLow = v)
+            Kind.LOW -> s.copy(vibLow = v)
+            Kind.HIGH -> s.copy(vibHigh = v)
+            Kind.NO_DATA -> s.copy(vibNoData = v)
+        }
+
+        fun fmt(mgdl: Double, unit: GlucoseUnit) =
+            if (unit == GlucoseUnit.MMOL) String.format(Locale.US, "%.1f", mgdl / GlucoseFormat.MGDL_PER_MMOL)
+            else mgdl.roundToInt().toString()
+
+        private fun clock(t: Long) = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(t))
+    }
+}

@@ -14,8 +14,8 @@ android {
         applicationId = "com.g3rww.glucoface"
         minSdk = 29
         targetSdk = 35
-        versionCode = 8
-        versionName = "1.7"
+        versionCode = 15
+        versionName = "2.0"
     }
 
     buildTypes {
@@ -29,9 +29,6 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-    buildFeatures {
-        viewBinding = true
     }
 
     // Validated watch face + token from :watchface:packageWatchFacePush ("Update watch face").

@@ -47,6 +47,13 @@ class FacePreviewView @JvmOverloads constructor(
             invalidate()
         }
 
+    /** Outlines and numbers the 8 complication slots (same places as the generator). */
+    var showSlots = false
+        set(value) {
+            field = value
+            invalidate()
+        }
+
     /** 0 low, 1 in range, 2 high, 3 stale. */
     private var state = 1
     private val samples = listOf("3.6↘" to 0.5f, "7.4→" to 1.5f, "13.1↗" to 2.5f, "6.8" to 3.5f)
@@ -118,7 +125,9 @@ class FacePreviewView @JvmOverloads constructor(
         drawTime(canvas, st, accent, now)
         if (analog) drawHands(canvas, st.handStyle, accent, now)
         if (st.seconds == 1) drawSeconds(canvas, analog, now)
+        drawComplications(canvas)
         if (nightVeil(st.nightMode, now.hour)) canvas.drawColor(0xA6000000.toInt())
+        if (showSlots) drawSlots(canvas)
         canvas.restore()
         // Keep the clock current while the preview is on screen (no-op once it's gone).
         postInvalidateDelayed(if (st.seconds == 1) 1_000L else 20_000L)
@@ -393,6 +402,67 @@ class FacePreviewView @JvmOverloads constructor(
         }
     }
 
+    /** Sample values in the other slots, so the preview shows the whole face. */
+    private fun drawComplications(canvas: Canvas) {
+        text.typeface = Typeface.DEFAULT_BOLD
+        text.textAlign = Paint.Align.CENTER
+        text.color = Color.WHITE
+        text.textSize = 28f
+        canvas.drawText("62%", 160f, 356f, text)
+        canvas.drawText("4 812", 290f, 356f, text)
+        paint.style = Paint.Style.FILL
+        paint.color = 0x55FFFFFF
+        canvas.drawRoundRect(120f, 360f, 200f, 366f, 3f, 3f, paint)
+        paint.color = Color.WHITE
+        canvas.drawRoundRect(120f, 360f, 170f, 366f, 3f, 3f, paint)
+        text.typeface = Typeface.DEFAULT
+        text.textSize = 24f
+        text.color = NEUTRAL
+        canvas.drawText("14:00 Team call", C, 400f, text)
+        text.typeface = Typeface.DEFAULT_BOLD
+        canvas.drawText("☁", 59f, 156f, text)
+        canvas.drawText("♥", 391f, 156f, text)
+        text.color = Color.WHITE
+        canvas.drawText("4°", 59f, 186f, text)
+        canvas.drawText("68", 391f, 186f, text)
+    }
+
+    private fun drawSlots(canvas: Canvas) {
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = 3f
+        paint.color = SLOT
+        paint.pathEffect = android.graphics.DashPathEffect(floatArrayOf(10f, 7f), 0f)
+        val boxes = listOf(
+            "G" to RectF(95f, 96f, 355f, 202f),
+            "1" to RectF(100f, 304f, 220f, 368f),
+            "2" to RectF(230f, 304f, 350f, 368f),
+            "3" to RectF(90f, 370f, 360f, 414f),
+            "6" to RectF(24f, 136f, 94f, 194f),
+            "7" to RectF(356f, 136f, 426f, 194f),
+        )
+        for ((_, r) in boxes) canvas.drawRect(r, paint)
+        // Edge arcs: centred at 252 (left) and 108 (right) degrees from 12 o'clock, 46 degrees wide.
+        val arc = RectF(C - 200f, C - 200f, C + 200f, C + 200f)
+        for (centre in intArrayOf(252, 108)) canvas.drawArc(arc, centre - 23f - 90f, 46f, false, paint)
+        paint.pathEffect = null
+        paint.style = Paint.Style.FILL
+        text.typeface = Typeface.DEFAULT_BOLD
+        text.textSize = 22f
+        text.textAlign = Paint.Align.CENTER
+        fun badge(label: String, x: Float, y: Float) {
+            paint.color = SLOT
+            canvas.drawCircle(x, y, 15f, paint)
+            text.color = Color.BLACK
+            canvas.drawText(label, x, y + 8f, text)
+        }
+        for ((label, r) in boxes) badge(label, r.left + 4f, r.top + 4f)
+        for ((label, centre) in listOf("4" to 252.0, "5" to 108.0)) {
+            val a = Math.toRadians(centre)
+            badge(label, C + 200f * sin(a).toFloat(), C - 200f * cos(a).toFloat())
+        }
+        paint.style = Paint.Style.FILL
+    }
+
     private fun nightVeil(mode: Int, hour: Int): Boolean = when (mode) {
         1 -> hour >= 22 || hour < 7
         2 -> hour >= 23 || hour < 6
@@ -406,6 +476,7 @@ class FacePreviewView @JvmOverloads constructor(
         private const val C = 225f
         private const val NEUTRAL = 0xFFE0E0E0.toInt()
         private const val SECONDS = 0xFFFF7043.toInt()
+        private const val SLOT = 0xFFE0B0FF.toInt()
 
         /** Same order as FaceStyle.TIME_FONTS; 0 = system font. */
         private val TIME_FONT_RES = intArrayOf(

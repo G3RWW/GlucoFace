@@ -1,96 +1,302 @@
 package com.g3rww.glucoface.ui
 
-import android.net.Uri
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.os.Bundle
+import android.view.Gravity
 import android.view.View
-import androidx.activity.result.contract.ActivityResultContracts
-import android.text.format.DateUtils
+import android.view.ViewAnimationUtils
+import android.view.ViewGroup
+import android.view.animation.DecelerateInterpolator
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import com.g3rww.glucoface.R
-import com.g3rww.glucoface.databinding.ActivityMainBinding
 import com.g3rww.glucoface.shared.DataPaths
 import com.g3rww.glucoface.shared.DataSource
-import com.g3rww.glucoface.shared.BatteryLog
-import com.g3rww.glucoface.shared.GlucoseFormat
 import com.g3rww.glucoface.shared.GlucoseHistory
 import com.g3rww.glucoface.shared.GlucoseSettings
-import com.g3rww.glucoface.shared.GlucoseUnit
 import com.g3rww.glucoface.shared.NightscoutClient
 import com.g3rww.glucoface.shared.PrefsStore
 import com.g3rww.glucoface.source.NightscoutPoller
 import com.g3rww.glucoface.source.ReadingPipeline
 import com.g3rww.glucoface.source.XDripWebService
-import com.g3rww.glucoface.sync.AutoUpdater
-import com.g3rww.glucoface.sync.WatchAppSender
-import com.g3rww.glucoface.sync.WatchFaceSender
 import com.g3rww.glucoface.sync.WearSync
 import com.google.android.gms.wearable.MessageClient
 import com.google.android.gms.wearable.Wearable
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.io.IOException
-import java.util.Locale
-import kotlin.math.roundToInt
+import kotlin.math.hypot
 
+/**
+ * The phone app: four tabs (Home, Face, Alerts, Data) under a dotted nav bar, plus the Vibration
+ * screen pushed from Alerts. Tabs open with a circle reveal from the tapped tab and their cards
+ * come in one after another; the pushed screen slides in from the right and back slides it out.
+ * With Android's "Remove animations" on, everything switches at once.
+ */
 class MainActivity : AppCompatActivity() {
 
-    private lateinit var binding: ActivityMainBinding
-    private lateinit var store: PrefsStore
+    lateinit var ui: Ui
+    lateinit var store: PrefsStore
 
-    /** Unit the threshold fields are currently shown in, so a unit switch converts them. */
-    private var shownUnit = GlucoseUnit.MMOL
+    private lateinit var pagesFrame: FrameLayout
+    private lateinit var overlayFrame: FrameLayout
+    private lateinit var nav: LinearLayout
+    private val tabViews = mutableListOf<TabView>()
+    private val pages = arrayOfNulls<Page>(4)
+    private var current = -1
+    private var overlay: Page? = null
+    private var insetTop = 0
+    private var insetBottom = 0
 
-    /** Graph span, cycled by tapping the graph. */
-    private var graphHours = 3
-
-    private val exportLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        uri?.let { exportTo(it) }
-    }
-    private val importLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        uri?.let { importFrom(it) }
+    private val back = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = closeOverlay()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding = ActivityMainBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        ui = Ui(this)
         store = PrefsStore(this)
 
-        load(store.settings())
-
-        binding.sourceGroup.setOnCheckedChangeListener { _, _ -> updateVisibility() }
-        binding.unitGroup.setOnCheckedChangeListener { _, _ -> convertThresholds() }
-        binding.save.setOnClickListener { save() }
-        binding.syncNow.setOnClickListener { syncNow() }
-        binding.updateFace.setOnClickListener { updateWatchFace() }
-        binding.faceBuilder.setOnClickListener { startActivity(android.content.Intent(this, FaceBuilderActivity::class.java)) }
-        binding.alertsEnabled.setOnCheckedChangeListener { _, _ -> updateVisibility() }
-        binding.graph.setOnClickListener {
-            graphHours = when (graphHours) { 3 -> 6; 6 -> 12; 12 -> 24; else -> 3 }
-            renderGraph()
-            binding.graph.animateIn(600L)
+        val root = FrameLayout(this).apply { setBackgroundColor(Pal.BG) }
+        root.addView(StarfieldView(this), FrameLayout.LayoutParams(MATCH, MATCH))
+        pagesFrame = FrameLayout(this)
+        root.addView(pagesFrame, FrameLayout.LayoutParams(MATCH, MATCH))
+        // Pushed screens cover the pages but not the nav bar.
+        overlayFrame = FrameLayout(this).apply {
+            visibility = View.GONE
+            setBackgroundColor(Pal.BG)
+            addView(StarfieldView(this@MainActivity), FrameLayout.LayoutParams(MATCH, MATCH))
         }
-        binding.exportSettings.setOnClickListener { exportLauncher.launch("glucoface-settings.json") }
-        binding.importSettings.setOnClickListener { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) }
+        root.addView(overlayFrame, FrameLayout.LayoutParams(MATCH, MATCH))
+        nav = buildNav()
+        root.addView(nav, FrameLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
+        setContentView(root)
 
-        // Motion: stars move with scrolling, sections slide in, the fox floats, buttons give.
-        binding.scroll.setOnScrollChangeListener { _, _, y, _, _ -> binding.starfield.scrollOffset = y.toFloat() }
-        if (savedInstanceState == null) Motion.staggerIn(binding.content)
-        Motion.float(binding.logo)
-        Motion.pressable(binding.save, binding.syncNow, binding.faceBuilder, binding.updateFace, binding.exportSettings, binding.importSettings)
-        binding.graph.animateIn()
-        binding.batteryGraph.animateIn()
+        ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            insetTop = bars.top
+            insetBottom = bars.bottom
+            nav.setPadding(0, 0, 0, insetBottom)
+            pages.forEach { it?.applyInsets(insetTop, navHeight()) }
+            overlay?.applyInsets(insetTop, navHeight())
+            insets
+        }
+        onBackPressedDispatcher.addCallback(this, back)
+        // Build every tab now: pages register file pickers, which Android allows only in onCreate.
+        for (i in pages.indices) page(i)
+
+        val start = savedInstanceState?.getInt(STATE_TAB) ?: intent.getIntExtra(EXTRA_TAB, TAB_HOME)
+        selectTab(start, null)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(STATE_TAB, current)
+    }
+
+    private fun navHeight() = ui.dp(80) + insetBottom
+
+    private fun page(index: Int): Page = pages[index] ?: when (index) {
+        TAB_HOME -> HomePage(this)
+        TAB_FACE -> FacePage(this)
+        TAB_ALERTS -> AlertsPage(this)
+        else -> DataPage(this)
+    }.also {
+        pages[index] = it
+        it.applyInsets(insetTop, navHeight())
+        it.root.visibility = View.GONE
+        pagesFrame.addView(it.root, FrameLayout.LayoutParams(MATCH, MATCH))
+    }
+
+    // ---- tabs ----
+
+    /** [from] is the tapped tab (reveal centre); null switches without the reveal. */
+    fun selectTab(index: Int, from: View?) {
+        if (index == current) {
+            pages[index]?.scrollToTop()
+            return
+        }
+        val old = if (current >= 0) pages[current] else null
+        val next = page(index)
+        current = index
+        tabViews.forEachIndexed { i, t -> t.setSelected(i == index, animate = from != null) }
+
+        next.root.visibility = View.VISIBLE
+        next.root.bringToFront()
+        next.onShow()
+        old?.onHide()
+
+        val animate = from != null && ValueAnimator.areAnimatorsEnabled() && next.root.isAttachedToWindow &&
+            pagesFrame.width > 0
+        if (!animate) {
+            old?.root?.visibility = View.GONE
+            return
+        }
+        val loc = IntArray(2).also { from.getLocationInWindow(it) }
+        val frameLoc = IntArray(2).also { pagesFrame.getLocationInWindow(it) }
+        val cx = loc[0] - frameLoc[0] + from.width / 2
+        val cy = loc[1] - frameLoc[1] + from.height / 2
+        val radius = hypot(pagesFrame.width.toDouble(), pagesFrame.height.toDouble()).toFloat()
+        ViewAnimationUtils.createCircularReveal(next.root, cx, cy, 0f, radius).apply {
+            duration = 350L
+            interpolator = DecelerateInterpolator(1.4f)
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    if (current == index) old?.root?.visibility = View.GONE
+                }
+            })
+        }.start()
+        Motion.staggerIn(next.content, stepMs = 60L)
+    }
+
+    private fun buildNav(): LinearLayout {
+        val bar = object : LinearLayout(this) {
+            private val dot = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = Pal.TEXT }
+            override fun dispatchDraw(canvas: android.graphics.Canvas) {
+                super.dispatchDraw(canvas)
+                var x = ui.dpf(2f)
+                while (x < width) { canvas.drawCircle(x, ui.dpf(1f), ui.dpf(1f), dot); x += ui.dpf(5f) }
+            }
+        }
+        bar.orientation = LinearLayout.HORIZONTAL
+        bar.setBackgroundColor(0xEB12041C.toInt())
+        bar.isClickable = true // don't let taps fall through to the page
+        listOf("home" to "HOME", "face" to "FACE", "alerts" to "ALERTS", "data" to "DATA").forEachIndexed { i, (icon, label) ->
+            val tab = TabView(icon, label)
+            tab.setOnClickListener { closeOverlay(); selectTab(i, tab) }
+            tabViews += tab
+            bar.addView(tab, LinearLayout.LayoutParams(0, ui.dp(80), 1f))
+        }
+        return bar
+    }
+
+    private inner class TabView(icon: String, label: String) : LinearLayout(this@MainActivity) {
+        private val iconDrawable = DotIcon(icon, Pal.MUTED, ui.dp(22))
+        private val text: TextView = ui.label(label, 11f, Pal.MUTED)
+        private val orbit = OrbitView(context)
+
+        init {
+            orientation = VERTICAL
+            gravity = Gravity.CENTER
+            isClickable = true
+            isFocusable = true
+            contentDescription = label.lowercase().replaceFirstChar { it.uppercase() }
+            addView(View(context).apply { background = iconDrawable }, LayoutParams(ui.dp(22), ui.dp(22)))
+            addView(text, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { topMargin = ui.dp(4) })
+            addView(orbit, LayoutParams(ui.dp(26), ui.dp(8)).apply { topMargin = ui.dp(4) })
+            Motion.pressable(this)
+        }
+
+        fun setSelected(on: Boolean, animate: Boolean) {
+            isSelected = on
+            val c = if (on) Pal.ACCENT else Pal.MUTED
+            iconDrawable.color = c
+            text.setTextColor(c)
+            orbit.visibility = if (on) View.VISIBLE else View.INVISIBLE
+            if (on && animate) orbit.play()
+        }
+    }
+
+    // ---- pushed screen ----
+
+    fun openOverlay(page: Page) {
+        overlay?.let { overlayFrame.removeView(it.root) }
+        overlayFrame.animate().cancel()
+        overlay = page
+        page.applyInsets(insetTop, navHeight())
+        overlayFrame.addView(page.root, FrameLayout.LayoutParams(MATCH, MATCH))
+        overlayFrame.visibility = View.VISIBLE
+        back.isEnabled = true
+        page.onShow()
+        if (ValueAnimator.areAnimatorsEnabled()) {
+            overlayFrame.translationX = resources.displayMetrics.widthPixels.toFloat()
+            overlayFrame.animate().translationX(0f).setDuration(300L).setInterpolator(DecelerateInterpolator(1.4f)).start()
+            Motion.staggerIn(page.content, stepMs = 60L)
+        }
+    }
+
+    fun closeOverlay() {
+        val page = overlay ?: return
+        overlay = null
+        back.isEnabled = false
+        page.onHide()
+        val done = {
+            overlayFrame.removeView(page.root)
+            overlayFrame.visibility = View.GONE
+            overlayFrame.translationX = 0f
+            if (current >= 0) pages[current]?.onShow()
+        }
+        if (ValueAnimator.areAnimatorsEnabled()) {
+            overlayFrame.animate().translationX(overlayFrame.width.toFloat()).setDuration(300L)
+                .setInterpolator(DecelerateInterpolator()).withEndAction(done).start()
+        } else done()
+    }
+
+    // ---- shared actions ----
+
+    fun toast(text: CharSequence) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
+
+    /** Stores settings, restarts polling if needed and sends them to the watch. */
+    fun applySettings(settings: GlucoseSettings, quiet: Boolean = false) {
+        store.saveSettings(settings)
         lifecycleScope.launch {
-            val app = WatchAppSender.bundledVersion(applicationContext)
-            val face = WatchFaceSender.bundledVersion(applicationContext)
-            binding.faceStatus.text =
-                if (app != null || face != null) getString(R.string.face_bundled, app ?: 0, face ?: 0)
-                else getString(R.string.face_none)
-            binding.updateFace.isEnabled = app != null || face != null
+            if (settings.source == DataSource.NIGHTSCOUT) NightscoutPoller.pollNow(applicationContext)
+            else NightscoutPoller.cancel(applicationContext)
+            val sent = runCatching { WearSync.sendSettings(applicationContext, settings) }.isSuccess
+            if (!quiet || !sent) {
+                Toast.makeText(
+                    this@MainActivity, if (sent) R.string.saved else R.string.saved_watch_offline, Toast.LENGTH_SHORT,
+                ).show()
+            }
         }
+    }
+
+    /**
+     * Pulls the latest reading from the selected source right now, then pushes settings, the
+     * graph history and the latest reading to the watch (even if unchanged).
+     */
+    suspend fun syncNow(): String {
+        val settings = store.settings()
+        val sourcePart = try {
+            val fresh = when (settings.source) {
+                DataSource.XDRIP -> XDripWebService.fetchLatest()?.let { ReadingPipeline.publish(applicationContext, it) } ?: false
+                DataSource.NIGHTSCOUT -> NightscoutPoller.pollNow(applicationContext)
+            }
+            getString(if (fresh) R.string.sync_new_reading else R.string.sync_no_new_reading)
+        } catch (e: IOException) {
+            if (settings.source == DataSource.XDRIP) getString(R.string.sync_xdrip_unreachable)
+            else getString(R.string.sync_source_failed, e.message ?: e.javaClass.simpleName)
+        } catch (e: Exception) {
+            getString(R.string.sync_source_failed, e.message ?: e.javaClass.simpleName)
+        }
+        runCatching {
+            val recent = when (settings.source) {
+                DataSource.XDRIP -> XDripWebService.fetchRecent()
+                DataSource.NIGHTSCOUT ->
+                    if (settings.nightscoutUrl.isBlank()) emptyList()
+                    else NightscoutClient.fetchRecent(settings.nightscoutUrl, settings.nightscoutToken)
+            }
+            store.saveHistory(GlucoseHistory.merge(store.history(), recent))
+        }
+        val watchPart = try {
+            runCatching { WearSync.sendHistory(applicationContext, store.history()) }
+            val watches = WearSync.syncNow(applicationContext, settings, store.latestReading())
+            if (watches.isEmpty()) getString(R.string.sync_no_watch) else getString(R.string.sync_sent, watches.joinToString())
+        } catch (e: Exception) {
+            getString(R.string.sync_watch_failed, e.message ?: e.javaClass.simpleName)
+        }
+        return "$sourcePart, $watchPart"
     }
 
     /** The watch reports the outcome of a watch face install/update. */
@@ -98,18 +304,16 @@ class MainActivity : AppCompatActivity() {
         if (event.path == DataPaths.FACE_RESULT) {
             val text = event.data.decodeToString()
             runOnUiThread {
-                Toast.makeText(this, text, Toast.LENGTH_LONG).show()
-                renderAbout()
+                toast(text)
+                if (current >= 0) pages[current]?.onShow()
             }
         }
     }
 
     override fun onResume() {
         super.onResume()
-        renderStatus()
-        renderAbout()
-        renderBattery()
         Wearable.getMessageClient(this).addListener(faceResultListener)
+        (overlay ?: pages.getOrNull(current))?.onShow()
     }
 
     override fun onPause() {
@@ -117,279 +321,71 @@ class MainActivity : AppCompatActivity() {
         super.onPause()
     }
 
-    /** Sends whatever is older on the watch (watch app first, then the face). */
-    private fun updateWatchFace() {
-        binding.updateFace.isEnabled = false
-        lifecycleScope.launch {
-            val message = try {
-                AutoUpdater.check(applicationContext, manual = true).joinToString("\n")
-            } catch (e: Exception) {
-                getString(R.string.face_send_failed, e.message ?: e.javaClass.simpleName)
-            }
-            Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
-            binding.updateFace.isEnabled = true
-            renderAbout()
+    companion object {
+        const val TAB_HOME = 0
+        const val TAB_FACE = 1
+        const val TAB_ALERTS = 2
+        const val TAB_DATA = 3
+        const val EXTRA_TAB = "tab"
+        private const val STATE_TAB = "tab"
+        private const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
+    }
+}
+
+/**
+ * One screen: a scrolling column of cards. [content] holds the cards (they animate in one after
+ * another); [onShow] refreshes data each time the screen appears.
+ */
+abstract class Page(val host: MainActivity) {
+    protected val ui get() = host.ui
+    protected val store get() = host.store
+
+    val content: LinearLayout = LinearLayout(host).apply {
+        orientation = LinearLayout.VERTICAL
+        showDividers = LinearLayout.SHOW_DIVIDER_MIDDLE
+        dividerDrawable = object : android.graphics.drawable.ColorDrawable(0) {
+            override fun getIntrinsicHeight() = host.ui.dp(16)
         }
     }
+    private val scroll = ScrollView(host).apply {
+        isFillViewport = true
+        isVerticalScrollBarEnabled = false
+        clipToPadding = false
+        addView(content, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+    }
+    open val root: View get() = scroll
 
-    private fun load(s: GlucoseSettings) {
-        binding.sourceGroup.check(if (s.source == DataSource.XDRIP) R.id.sourceXdrip else R.id.sourceNightscout)
-        shownUnit = s.unit
-        binding.unitGroup.check(if (s.unit == GlucoseUnit.MMOL) R.id.unitMmol else R.id.unitMgdl)
-        binding.low.setText(formatThreshold(s.lowMgdl, s.unit))
-        binding.high.setText(formatThreshold(s.highMgdl, s.unit))
-        binding.nsUrl.setText(s.nightscoutUrl)
-        binding.nsToken.setText(s.nightscoutToken)
-        binding.watchFallback.isChecked = s.watchStandaloneFallback
-        binding.alertsEnabled.isChecked = s.alertsEnabled
-        binding.alertLow.setText(formatThreshold(s.alertLowMgdl, s.unit))
-        binding.alertHigh.setText(formatThreshold(s.alertHighMgdl, s.unit))
-        binding.alertNoData.setText(s.alertNoDataMin.toString())
-        updateVisibility()
+    fun applyInsets(top: Int, bottom: Int) {
+        content.setPadding(ui.dp(20), top + ui.dp(20), ui.dp(20), bottom + ui.dp(24))
     }
 
-    private fun selectedUnit() =
-        if (binding.unitGroup.checkedRadioButtonId == R.id.unitMgdl) GlucoseUnit.MGDL else GlucoseUnit.MMOL
+    fun scrollToTop() = scroll.smoothScrollTo(0, 0)
 
-    private fun selectedSource() =
-        if (binding.sourceGroup.checkedRadioButtonId == R.id.sourceNightscout) DataSource.NIGHTSCOUT else DataSource.XDRIP
-
-    private fun updateVisibility() {
-        val ns = selectedSource() == DataSource.NIGHTSCOUT
-        binding.nightscoutSection.visibility = if (ns) android.view.View.VISIBLE else android.view.View.GONE
-        binding.xdripHelp.visibility = if (ns) android.view.View.GONE else android.view.View.VISIBLE
-        binding.alertSection.visibility = if (binding.alertsEnabled.isChecked) View.VISIBLE else View.GONE
+    /** Adds a card (full width). */
+    protected fun add(view: View): View {
+        content.addView(view, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        return view
     }
 
-    private fun convertThresholds() {
-        val newUnit = selectedUnit()
-        if (newUnit == shownUnit) return
-        fun convert(text: String) = text.replace(',', '.').toDoubleOrNull()
-            ?.let { formatThreshold(GlucoseFormat.fromUnit(it, shownUnit), newUnit) } ?: text
-        binding.low.setText(convert(binding.low.text.toString()))
-        binding.high.setText(convert(binding.high.text.toString()))
-        binding.alertLow.setText(convert(binding.alertLow.text.toString()))
-        binding.alertHigh.setText(convert(binding.alertHigh.text.toString()))
-        shownUnit = newUnit
-    }
-
-    private fun formatThreshold(mgdl: Double, unit: GlucoseUnit) =
-        if (unit == GlucoseUnit.MMOL) String.format(Locale.US, "%.1f", mgdl / GlucoseFormat.MGDL_PER_MMOL)
-        else String.format(Locale.US, "%.0f", mgdl)
-
-    private fun save() {
-        val unit = selectedUnit()
-        val low = binding.low.text.toString().replace(',', '.').toDoubleOrNull()?.let { GlucoseFormat.fromUnit(it, unit) }
-        val high = binding.high.text.toString().replace(',', '.').toDoubleOrNull()?.let { GlucoseFormat.fromUnit(it, unit) }
-        if (low == null || high == null || low < 40 || high > 400 || low >= high) {
-            Toast.makeText(this, R.string.invalid_thresholds, Toast.LENGTH_LONG).show()
-            return
+    /** Page header: dot-matrix title, optional back arrow and sub line. */
+    protected fun header(title: String, sub: String? = null, onBack: (() -> Unit)? = null): View {
+        val row = ui.row(12)
+        if (onBack != null) {
+            row.addView(View(host).apply {
+                background = DotIcon("back", Pal.ACCENT, ui.dp(24))
+                contentDescription = "Back"
+                isClickable = true
+                setOnClickListener { onBack() }
+            }, LinearLayout.LayoutParams(ui.dp(28), ui.dp(28)))
         }
-        val alertLow = binding.alertLow.text.toString().replace(',', '.').toDoubleOrNull()?.let { GlucoseFormat.fromUnit(it, unit) }
-        val alertHigh = binding.alertHigh.text.toString().replace(',', '.').toDoubleOrNull()?.let { GlucoseFormat.fromUnit(it, unit) }
-        val alertNoData = binding.alertNoData.text.toString().trim().toIntOrNull()?.coerceIn(0, 240) ?: 0
-        if (alertLow == null || alertHigh == null || alertLow < 40 || alertHigh > 400 || alertLow >= alertHigh) {
-            Toast.makeText(this, R.string.invalid_alerts, Toast.LENGTH_LONG).show()
-            return
-        }
-        val settings = GlucoseSettings(
-            source = selectedSource(),
-            unit = unit,
-            lowMgdl = low,
-            highMgdl = high,
-            nightscoutUrl = binding.nsUrl.text.toString().trim(),
-            nightscoutToken = binding.nsToken.text.toString().trim(),
-            watchStandaloneFallback = binding.watchFallback.isChecked,
-            alertsEnabled = binding.alertsEnabled.isChecked,
-            alertLowMgdl = alertLow,
-            alertHighMgdl = alertHigh,
-            alertNoDataMin = alertNoData,
-        )
-        applySettings(settings, R.string.saved)
+        val texts = ui.column(4)
+        texts.addView(ui.title(title))
+        if (sub != null) texts.addView(ui.label(sub))
+        row.addView(texts)
+        row.setPadding(0, ui.dp(8), 0, 0)
+        return row
     }
 
-    /** Stores settings, restarts polling if needed and sends them to the watch. */
-    private fun applySettings(settings: GlucoseSettings, savedMessage: Int) {
-        store.saveSettings(settings)
-
-        lifecycleScope.launch {
-            if (settings.source == DataSource.NIGHTSCOUT) NightscoutPoller.pollNow(applicationContext)
-            else NightscoutPoller.cancel(applicationContext)
-            val sent = runCatching { WearSync.sendSettings(applicationContext, settings) }.isSuccess
-            Toast.makeText(
-                this@MainActivity,
-                if (sent) savedMessage else R.string.saved_watch_offline,
-                Toast.LENGTH_SHORT,
-            ).show()
-            renderStatus()
-        }
-    }
-
-    /**
-     * Pulls the latest reading from the selected source right now, then pushes settings and
-     * the latest reading to the watch (even if unchanged, e.g. after reinstalling the watch app).
-     */
-    private fun syncNow() {
-        binding.syncNow.isEnabled = false
-        Motion.spin(binding.logo)
-        lifecycleScope.launch {
-            val settings = store.settings()
-            val sourcePart = try {
-                val fresh = when (settings.source) {
-                    DataSource.XDRIP -> XDripWebService.fetchLatest()
-                        ?.let { ReadingPipeline.publish(applicationContext, it) } ?: false
-                    DataSource.NIGHTSCOUT -> NightscoutPoller.pollNow(applicationContext)
-                }
-                getString(if (fresh) R.string.sync_new_reading else R.string.sync_no_new_reading)
-            } catch (e: IOException) {
-                if (settings.source == DataSource.XDRIP) getString(R.string.sync_xdrip_unreachable)
-                else getString(R.string.sync_source_failed, e.message ?: e.javaClass.simpleName)
-            } catch (e: Exception) {
-                getString(R.string.sync_source_failed, e.message ?: e.javaClass.simpleName)
-            }
-            // Fill the graph (last 24 h) from the source; best effort.
-            runCatching {
-                val recent = when (settings.source) {
-                    DataSource.XDRIP -> XDripWebService.fetchRecent()
-                    DataSource.NIGHTSCOUT ->
-                        if (settings.nightscoutUrl.isBlank()) emptyList()
-                        else NightscoutClient.fetchRecent(settings.nightscoutUrl, settings.nightscoutToken)
-                }
-                store.saveHistory(GlucoseHistory.merge(store.history(), recent))
-            }
-            val watchPart = try {
-                runCatching { WearSync.sendHistory(applicationContext, store.history()) }
-                val watches = WearSync.syncNow(applicationContext, settings, store.latestReading())
-                if (watches.isEmpty()) getString(R.string.sync_no_watch)
-                else getString(R.string.sync_sent, watches.joinToString())
-            } catch (e: Exception) {
-                getString(R.string.sync_watch_failed, e.message ?: e.javaClass.simpleName)
-            }
-            Toast.makeText(this@MainActivity, "$sourcePart, $watchPart", Toast.LENGTH_LONG).show()
-            renderStatus()
-            binding.graph.animateIn()
-            renderAbout()
-            binding.syncNow.isEnabled = true
-        }
-    }
-
-    /** Phone app, bundled face, and what each watch reports (app + installed face). */
-    private fun renderAbout() {
-        lifecycleScope.launch {
-            val (phoneName, phoneCode) = VersionInfo.phoneVersion(applicationContext)
-            val lines = mutableListOf(getString(R.string.about_phone, phoneName, phoneCode))
-            WatchFaceSender.bundledVersion(applicationContext)?.let { lines += getString(R.string.about_face_bundled, it) }
-            val watches = runCatching { VersionInfo.watches(applicationContext) }.getOrDefault(emptyList())
-            if (watches.isEmpty()) lines += getString(R.string.about_watch_unknown)
-            for (w in watches) {
-                lines += getString(R.string.about_watch, w.appVersionName, w.appVersionCode)
-                lines += w.faceVersion?.let { getString(R.string.about_face_on_watch, it) }
-                    ?: getString(R.string.about_face_not_on_watch)
-            }
-            binding.about.text = lines.joinToString("\n")
-        }
-    }
-
-    private fun renderGraph() {
-        val settings = store.settings()
-        val history = store.history()
-        binding.graph.hours = graphHours
-        binding.graph.setData(history, settings)
-        val dayAgo = System.currentTimeMillis() - GlucoseHistory.KEEP_MS
-        val tir = GlucoseHistory.timeInRange(history.filter { it.timestamp >= dayAgo }, settings.lowMgdl, settings.highMgdl)
-        val info = if (tir == null) getString(R.string.graph_info, graphHours)
-        else getString(R.string.graph_info_tir, graphHours, (tir * 100).roundToInt())
-        Motion.setTextFading(binding.graphInfo, info)
-    }
-
-    /** Battery log shared by the watch app (no extra watch wakeups: it rides along with readings). */
-    private fun renderBattery() {
-        lifecycleScope.launch {
-            val report = runCatching { WatchBattery.read(applicationContext) }.getOrNull()
-            val summary = report?.let { BatteryLog.summarize(it.samples) }
-            binding.batteryGraph.setData(report?.samples ?: emptyList())
-            if (report == null || summary == null) {
-                binding.watchBattery.text = getString(R.string.battery_none)
-                return@launch
-            }
-            val lines = mutableListOf(
-                if (summary.charging) getString(R.string.battery_charging, summary.level)
-                else getString(R.string.battery_level, summary.level)
-            )
-            val sinceCharge = summary.hoursSinceCharge
-            val rate = summary.drainSinceCharge
-            if (sinceCharge != null && rate != null) {
-                lines += getString(R.string.battery_since_charge, formatHours(sinceCharge), rate)
-            }
-            summary.drainLastHour?.let { lines += getString(R.string.battery_last_hour, it) }
-            summary.hoursLeft?.let { lines += getString(R.string.battery_left, formatHours(it)) }
-            lines += getString(R.string.battery_wakes, report.wakes24h)
-            binding.watchBattery.text = lines.joinToString("\n")
-        }
-    }
-
-    private fun formatHours(h: Double): String = when {
-        h >= 48 -> String.format(Locale.US, "%.1f days", h / 24)
-        h >= 1 -> "${h.roundToInt()} h"
-        else -> "${(h * 60).roundToInt()} min"
-    }
-
-    private fun exportTo(uri: Uri) {
-        lifecycleScope.launch {
-            val message = try {
-                val json = SettingsBackup.toJson(store.settings(), store.faceStyle())
-                withContext(Dispatchers.IO) {
-                    contentResolver.openOutputStream(uri, "wt")!!.use { it.write(json.toByteArray()) }
-                }
-                getString(R.string.exported)
-            } catch (e: Exception) {
-                getString(R.string.backup_failed, e.message ?: e.javaClass.simpleName)
-            }
-            Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
-        }
-    }
-
-    private fun importFrom(uri: Uri) {
-        lifecycleScope.launch {
-            try {
-                val text = withContext(Dispatchers.IO) {
-                    contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() }
-                }
-                val settings = SettingsBackup.fromJson(text)
-                SettingsBackup.faceStyleFrom(text)?.let {
-                    store.saveFaceStyle(it)
-                    runCatching { WearSync.sendFaceStyle(this@MainActivity, it) }
-                }
-                load(settings)
-                applySettings(settings, R.string.imported)
-            } catch (e: Exception) {
-                Toast.makeText(
-                    this@MainActivity,
-                    getString(R.string.backup_failed, e.message ?: e.javaClass.simpleName),
-                    Toast.LENGTH_LONG,
-                ).show()
-            }
-        }
-    }
-
-    private fun renderStatus() {
-        renderGraph()
-        val settings = store.settings()
-        val r = store.latestReading()
-        val text = if (r == null) {
-            getString(R.string.status_none)
-        } else {
-            val ago = DateUtils.getRelativeTimeSpanString(r.timestamp, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
-            getString(
-                R.string.status_line,
-                GlucoseFormat.value(r.mgdl, settings.unit),
-                GlucoseFormat.unitLabel(settings.unit),
-                GlucoseFormat.arrow(r.direction),
-                GlucoseFormat.delta(r.deltaMgdl, settings.unit),
-                ago,
-                r.source,
-            )
-        }
-        Motion.setTextFading(binding.status, text)
-    }
+    open fun onShow() {}
+    open fun onHide() {}
 }

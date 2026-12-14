@@ -1,18 +1,19 @@
 package com.g3rww.glucoface.ui
 
 import android.Manifest
+import android.animation.ValueAnimator
 import android.app.Activity
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.text.format.DateFormat
-import android.text.format.DateUtils
-import android.util.TypedValue
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.OvershootInterpolator
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import com.g3rww.glucoface.R
 import com.g3rww.glucoface.alert.GlucoseAlerts
 import com.g3rww.glucoface.data.BatteryTracker
 import com.g3rww.glucoface.data.GlucoseUpdates
@@ -20,97 +21,253 @@ import com.g3rww.glucoface.data.WatchInfo
 import com.g3rww.glucoface.shared.BatteryGraphView
 import com.g3rww.glucoface.shared.BatteryLog
 import com.g3rww.glucoface.shared.DataSource
-import com.g3rww.glucoface.shared.FoxColors
 import com.g3rww.glucoface.shared.GlucoseFormat
 import com.g3rww.glucoface.shared.GlucoseGraphView
 import com.g3rww.glucoface.shared.GlucoseHistory
+import com.g3rww.glucoface.shared.GlucoseSettings
 import com.g3rww.glucoface.shared.GlucoseZone
 import com.g3rww.glucoface.shared.NightscoutClient
 import com.g3rww.glucoface.shared.PrefsStore
+import com.g3rww.glucoface.tile.Tiles
 import com.g3rww.glucoface.update.AppUpdater
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import kotlin.math.max
+import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
- * Status screen, opened from the app list or by tapping the glucose complication:
- * current value, 3-hour graph, time in range, alert snooze, battery tracking, versions.
+ * The watch app: four round screens you scroll through with the bezel or a swipe, each snapping
+ * into place: Now (the reading), Graph (3 h + time in range), Watch battery, and Sync & update.
+ * Opened from the app list, a tile, or by tapping the glucose on the face.
  */
 class StatusActivity : Activity() {
 
     private val scope = MainScope()
+    private lateinit var ui: WatchUi
     private lateinit var store: PrefsStore
     private lateinit var scroll: ScrollView
+
+    // Now
+    private lateinit var source: TextView
     private lateinit var value: TextView
-    private lateinit var detail: TextView
-    private lateinit var snooze: TextView
+    private lateinit var delta: TextView
+    private lateinit var state: TextView
+    private lateinit var snoozed: TextView
+    // Graph
     private lateinit var graph: GlucoseGraphView
     private lateinit var tir: TextView
-    private lateinit var refresh: TextView
-    private lateinit var about: TextView
-    private lateinit var installUpdate: TextView
-    private lateinit var batteryTitle: TextView
+    // Battery
     private lateinit var battery: TextView
+    private lateinit var batteryRate: TextView
     private lateinit var batteryGraph: BatteryGraphView
+    private lateinit var wakes: TextView
+    // Actions
+    private lateinit var actionsSource: TextView
+    private lateinit var syncButton: TextView
+    private lateinit var updateButton: TextView
+    private lateinit var about: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_status)
+        ui = WatchUi(this)
         store = PrefsStore(this)
-        scroll = findViewById(R.id.scroll)
-        value = findViewById(R.id.value)
-        detail = findViewById(R.id.detail)
-        snooze = findViewById(R.id.snooze)
-        graph = findViewById(R.id.graph)
-        tir = findViewById(R.id.tir)
-        refresh = findViewById(R.id.refresh)
-        about = findViewById(R.id.about)
-        installUpdate = findViewById(R.id.installUpdate)
-        batteryTitle = findViewById(R.id.batteryTitle)
-        battery = findViewById(R.id.battery)
-        batteryGraph = findViewById(R.id.batteryGraph)
-        installUpdate.setOnClickListener {
-            installUpdate.isEnabled = false
-            // In the foreground, so Android can show its "allow" / "install" prompts.
-            runCatching { AppUpdater.install(this) }
+        val pages = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        for (page in listOf(nowScreen(), graphScreen(), batteryScreen(), actionsScreen())) {
+            pages.addView(page, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ui.size))
         }
-        refresh.setOnClickListener { refresh() }
-        value.setOnClickListener { refresh() }
-        snooze.setOnClickListener {
-            GlucoseAlerts.snooze(this, 30)
-            renderSnooze()
+        scroll = SnapScrollView(this, ui.size).apply {
+            isVerticalScrollBarEnabled = false
+            isFocusable = true
+            isFocusableInTouchMode = true
+            setBackgroundColor(W.BG)
+            addView(pages)
         }
-        fitToScreen()
+        setContentView(scroll)
     }
 
     override fun onResume() {
         super.onResume()
-        // Focus lets the rotating bezel scroll the screen.
-        scroll.requestFocus()
-        // Opening the app is a good moment for a battery sample too (no extra wakeup).
-        runCatching { BatteryTracker.sample(this) }
+        scroll.requestFocus() // the rotating bezel scrolls the focused view
+        runCatching { BatteryTracker.sample(this) } // opening the app is a free moment for a sample
         render()
-        renderSnooze()
-        renderBattery()
-        renderUpdate()
-        renderAbout()
         askNotificationPermission()
         animateIn()
     }
 
-    /**
-     * Short entrance animation each time the app opens: the value pops in and the graphs draw
-     * from left to right. Under a second, and only while you are looking at it.
-     */
+    override fun onDestroy() {
+        scope.cancel()
+        super.onDestroy()
+    }
+
+    // ---- screens ----
+
+    private fun nowScreen(): View = ui.screen().apply {
+        source = ui.text("", 15, color = W.MUTED)
+        value = ui.text("—", 128, ui.dots)
+        delta = ui.text("", 17)
+        state = ui.label("", 13, W.BG).apply { setPadding(ui.px(10), ui.px(3), ui.px(10), ui.px(3)) }
+        snoozed = ui.text("", 13, color = W.MUTED)
+        addView(source)
+        addView(value)
+        addView(delta)
+        addView(ui.gap(10))
+        addView(state, ui.wrap())
+        addView(ui.gap(8))
+        addView(snoozed)
+        value.setOnClickListener { refresh() }
+    }
+
+    private fun graphScreen(): View = ui.screen().apply {
+        addView(ui.label("Last 3 h"))
+        graph = GlucoseGraphView(this@StatusActivity).apply { hours = 3 }
+        addView(graph, LinearLayout.LayoutParams(ui.px(330), ui.px(170)))
+        addView(ui.gap(8))
+        tir = ui.text("", 15)
+        addView(tir)
+    }
+
+    private fun batteryScreen(): View = ui.screen().apply {
+        addView(ui.label("Watch battery"))
+        battery = ui.text("—", 96, ui.dots)
+        batteryRate = ui.text("", 16)
+        batteryGraph = BatteryGraphView(this@StatusActivity).apply { hours = 24 }
+        wakes = ui.text("", 13, color = W.MUTED)
+        addView(battery)
+        addView(batteryRate)
+        addView(ui.gap(6))
+        addView(batteryGraph, LinearLayout.LayoutParams(ui.px(300), ui.px(70)))
+        addView(ui.gap(6))
+        addView(wakes)
+    }
+
+    private fun actionsScreen(): View = ui.screen().apply {
+        actionsSource = ui.text("", 13, color = W.MUTED)
+        syncButton = ui.button("Sync now", filled = true) { refresh() }
+        updateButton = ui.button("Update", filled = false) {
+            updateButton.isEnabled = false
+            // In the foreground, so Android can show its "allow" / "install" prompts.
+            runCatching { AppUpdater.install(this@StatusActivity) }
+        }
+        val feel = ui.button("Feel vibrations", filled = false) {
+            startActivity(Intent(this@StatusActivity, FeelActivity::class.java))
+        }
+        about = ui.text("", 13, color = W.MUTED)
+        addView(actionsSource)
+        addView(ui.gap(10))
+        addView(syncButton, ui.wrap())
+        addView(ui.gap(8))
+        addView(updateButton, ui.wrap())
+        addView(feel, ui.wrap())
+        addView(ui.gap(6))
+        addView(about)
+    }
+
+    // ---- data ----
+
+    private fun render() {
+        val s = store.settings()
+        renderNow(s)
+        val history = store.history()
+        graph.setData(history, s)
+        val dayAgo = System.currentTimeMillis() - GlucoseHistory.KEEP_MS
+        val inRange = GlucoseHistory.timeInRange(history.filter { it.timestamp >= dayAgo }, s.lowMgdl, s.highMgdl)
+        tir.text = inRange?.let { "${(it * 100).roundToInt()}% IN RANGE TODAY" } ?: "NO READINGS TODAY"
+        renderBattery()
+        renderActions()
+    }
+
+    private fun renderNow(s: GlucoseSettings) {
+        val r = store.latestReading()
+        if (r == null) {
+            source.text = "NO READING YET"
+            value.text = "---"
+            value.setTextColor(W.LINE)
+            delta.text = "Set up xDrip+ or Nightscout\nin GlucoFace on your phone"
+            state.visibility = View.GONE
+            snoozed.text = ""
+            return
+        }
+        val ageMin = (r.ageMillis() / 60_000L).toInt()
+        source.text = "${r.source} · ${if (ageMin < 1) "just now" else "$ageMin min ago"}"
+        val zone = GlucoseZone.of(r, s)
+        val (color, label) = when {
+            zone > 3f -> W.LINE to "STALE"
+            zone > 2f -> W.HIGH to "HIGH"
+            zone < 1f -> W.LOW to "LOW"
+            else -> W.IN_RANGE to "IN RANGE"
+        }
+        value.text = GlucoseFormat.value(r.mgdl, s.unit) + if (zone > 3f) "" else GlucoseFormat.arrow(r.direction)
+        value.setTextColor(color)
+        value.contentDescription = "${GlucoseFormat.value(r.mgdl, s.unit)} ${GlucoseFormat.unitLabel(s.unit)}, $label"
+        delta.text = "${GlucoseFormat.delta(r.deltaMgdl, s.unit)} ${GlucoseFormat.unitLabel(s.unit)}"
+        state.visibility = View.VISIBLE
+        state.text = label
+        state.setBackgroundColor(color)
+        val until = GlucoseAlerts.snoozedUntil(this)
+        snoozed.text = if (s.alertsEnabled && until > 0) "Alerts snoozed until ${DateFormat.getTimeFormat(this).format(until)}" else ""
+    }
+
+    private fun renderBattery() {
+        val samples = store.batterySamples()
+        batteryGraph.setData(samples)
+        val s = BatteryLog.summarize(samples)
+        if (s == null) {
+            battery.text = "—"
+            batteryRate.text = "Measuring…"
+        } else {
+            battery.text = "${s.level}%"
+            batteryRate.text = if (s.charging) "Charging" else listOfNotNull(
+                (s.drainLastHour ?: s.drainSinceCharge)?.let { String.format(Locale.US, "%.1f %%/h", it) },
+                s.hoursLeft?.let { "~${hours(it)} left" },
+            ).joinToString(" · ")
+        }
+        wakes.text = "${BatteryTracker.wakesLast24h(this)} wakeups in 24 h"
+    }
+
+    private fun renderActions() {
+        val s = store.settings()
+        val r = store.latestReading()
+        val via = if (s.source == DataSource.NIGHTSCOUT) "Nightscout" else "xDrip+ via phone"
+        actionsSource.text = via + (r?.let { " · ${(it.ageMillis() / 60_000L)} min ago" } ?: "")
+        val pending = AppUpdater.pendingVersion(this)
+        updateButton.visibility = if (pending != null) View.VISIBLE else View.GONE
+        updateButton.isEnabled = true
+        if (pending != null) updateButton.text = "UPDATE TO v$pending"
+        val info = WatchInfo.read(this)
+        about.text = "GlucoFace ${info.appVersionName} · face ${info.faceVersion ?: "—"}"
+        runCatching { WatchInfo.publish(this) }
+    }
+
+    private fun hours(h: Double) = if (h >= 48) "${(h / 24).roundToInt()} d" else if (h >= 1) "${h.roundToInt()} h" else "${(h * 60).roundToInt()} min"
+
+    /** Manual refresh: re-renders, and fetches Nightscout directly if that is configured. */
+    private fun refresh() {
+        val s = store.settings()
+        if (s.source != DataSource.NIGHTSCOUT || s.nightscoutUrl.isBlank()) {
+            GlucoseUpdates.refreshComplications(this)
+            Tiles.refresh(this)
+            render()
+            return
+        }
+        syncButton.isEnabled = false
+        scope.launch {
+            runCatching { NightscoutClient.fetchLatest(s.nightscoutUrl, s.nightscoutToken) }
+                .getOrNull()
+                ?.let { GlucoseUpdates.onNewReading(this@StatusActivity, it.copy(source = "Nightscout (watch)")) }
+            Tiles.refresh(this@StatusActivity)
+            render()
+            syncButton.isEnabled = true
+        }
+    }
+
+    /** The value pops in and the graphs draw from left to right; only while you look at it. */
     private fun animateIn() {
-        if (!android.animation.ValueAnimator.areAnimatorsEnabled()) return
+        if (!ValueAnimator.areAnimatorsEnabled()) return
         value.scaleX = 0.8f
         value.scaleY = 0.8f
         value.alpha = 0f
-        value.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(380L)
-            .setInterpolator(android.view.animation.OvershootInterpolator(2f)).start()
+        value.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(380L).setInterpolator(OvershootInterpolator(2f)).start()
         graph.animateIn(700L)
         batteryGraph.animateIn(900L)
     }
@@ -123,157 +280,30 @@ class StatusActivity : Activity() {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         }
     }
+}
 
-    private fun renderUpdate() {
-        val pending = AppUpdater.pendingVersion(this)
-        installUpdate.visibility = if (pending != null) View.VISIBLE else View.GONE
-        installUpdate.isEnabled = true
-        if (pending != null) installUpdate.text = getString(R.string.install_update, pending)
+/** Vertical scroll that settles on whole screens (after a swipe or a bezel turn). */
+class SnapScrollView(context: android.content.Context, private val page: Int) : ScrollView(context) {
+    private val settle = Runnable { snap() }
+
+    override fun onScrollChanged(l: Int, t: Int, oldl: Int, oldt: Int) {
+        super.onScrollChanged(l, t, oldl, oldt)
+        removeCallbacks(settle)
+        postDelayed(settle, 160L)
     }
 
-    private fun renderAbout() {
-        val info = WatchInfo.read(this)
-        about.text = getString(
-            R.string.about_line,
-            info.appVersionName,
-            info.appVersionCode,
-            info.faceVersion?.let { getString(R.string.about_face_version, it) } ?: getString(R.string.about_face_none),
-        )
-        runCatching { WatchInfo.publish(this) }
+    override fun onTouchEvent(ev: MotionEvent): Boolean {
+        val r = super.onTouchEvent(ev)
+        if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) {
+            removeCallbacks(settle)
+            postDelayed(settle, 220L)
+        }
+        return r
     }
 
-    private fun renderSnooze() {
-        val settings = store.settings()
-        if (!settings.alertsEnabled) {
-            snooze.visibility = View.GONE
-            return
-        }
-        snooze.visibility = View.VISIBLE
-        val until = GlucoseAlerts.snoozedUntil(this)
-        snooze.text = if (until > 0) {
-            getString(R.string.alert_snoozed, DateFormat.getTimeFormat(this).format(until))
-        } else {
-            getString(R.string.snooze_now)
-        }
-    }
-
-    private fun renderBattery() {
-        val samples = store.batterySamples()
-        val s = BatteryLog.summarize(samples)
-        batteryGraph.setData(samples)
-        if (s == null) {
-            battery.text = getString(R.string.battery_none)
-            return
-        }
-        val lines = mutableListOf(
-            if (s.charging) getString(R.string.battery_charging, s.level) else getString(R.string.battery_level, s.level)
-        )
-        if (s.drainLastHour != null || s.drainSinceCharge != null) {
-            lines += getString(R.string.battery_rate, s.drainLastHour ?: 0.0, s.drainSinceCharge ?: 0.0)
-        }
-        s.hoursLeft?.let { lines += getString(R.string.battery_left, formatHours(it)) }
-        lines += getString(R.string.battery_wakes, BatteryTracker.wakesLast24h(this))
-        battery.text = lines.joinToString("\n")
-    }
-
-    private fun formatHours(h: Double): String =
-        if (h >= 48) "${(h / 24).roundToInt()} d" else if (h >= 1) "${h.roundToInt()} h" else "${(h * 60).roundToInt()} min"
-
-    override fun onDestroy() {
-        scope.cancel()
-        super.onDestroy()
-    }
-
-    /**
-     * Scales everything from the real display size instead of fixed dp, so text and the
-     * buttons stay inside the round screen on any watch (Galaxy Watch8 Classic: 438 px).
-     */
-    private fun fitToScreen() {
-        val metrics = resources.displayMetrics
-        val size = minOf(metrics.widthPixels, metrics.heightPixels).toFloat()
-        // On a round screen the largest centred square has side d/√2: ~14.6% inset per edge.
-        val inset = if (resources.configuration.isScreenRound) (size * 0.146f).toInt() else (size * 0.06f).toInt()
-        findViewById<LinearLayout>(R.id.content).setPadding(inset, inset, inset, inset)
-
-        value.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * 0.19f)
-        detail.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * 0.062f)
-        tir.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * 0.055f)
-        refresh.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * 0.07f)
-        about.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * 0.05f)
-        batteryTitle.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * 0.065f)
-        battery.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * 0.055f)
-        snooze.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * 0.055f)
-        installUpdate.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * 0.06f)
-
-        // Touch targets: at least 48 dp tall (Wear guideline), roughly half the screen wide.
-        val minTouch = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 48f, metrics).toInt()
-        val hPad = (size * 0.09f).toInt()
-        val gap = (size * 0.04f).toInt()
-        for (button in listOf(refresh, installUpdate, snooze)) {
-            button.minHeight = max(minTouch, (size * 0.15f).toInt())
-            button.setPadding(hPad, 0, hPad, 0)
-            (button.layoutParams as ViewGroup.MarginLayoutParams).topMargin = gap
-        }
-        refresh.minWidth = (size * 0.5f).toInt()
-        graph.layoutParams.height = (size * 0.34f).toInt()
-        (graph.layoutParams as ViewGroup.MarginLayoutParams).topMargin = gap
-        batteryGraph.layoutParams.height = (size * 0.26f).toInt()
-        (batteryTitle.layoutParams as ViewGroup.MarginLayoutParams).topMargin = gap * 2
-        (about.layoutParams as ViewGroup.MarginLayoutParams).topMargin = gap
-    }
-
-    private fun render() {
-        val settings = store.settings()
-        val history = store.history()
-        graph.setData(history, settings)
-        val dayAgo = System.currentTimeMillis() - GlucoseHistory.KEEP_MS
-        val inRange = GlucoseHistory.timeInRange(history.filter { it.timestamp >= dayAgo }, settings.lowMgdl, settings.highMgdl)
-        tir.text = inRange?.let { getString(R.string.tir_line, (it * 100).roundToInt()) } ?: ""
-
-        val reading = store.latestReading()
-        if (reading == null) {
-            value.text = "---"
-            value.setTextColor(FoxColors.TEXT)
-            detail.text = getString(R.string.status_no_data)
-            return
-        }
-        value.text = GlucoseFormat.value(reading.mgdl, settings.unit) + GlucoseFormat.arrow(reading.direction)
-        value.setTextColor(zoneColor(GlucoseZone.of(reading, settings)))
-        val ago = DateUtils.getRelativeTimeSpanString(reading.timestamp, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
-        detail.text = getString(
-            R.string.status_detail,
-            GlucoseFormat.delta(reading.deltaMgdl, settings.unit),
-            GlucoseFormat.unitLabel(settings.unit),
-            ago,
-            reading.source,
-        )
-    }
-
-    /** Cosmic fox glucose colours (also a "Glucose colours" choice on the watch face). */
-    private fun zoneColor(zone: Float): Int = when {
-        zone > 3f -> FoxColors.STALE
-        zone > 2f -> FoxColors.HIGH
-        zone < 1f -> FoxColors.LOW
-        else -> FoxColors.IN_RANGE
-    }
-
-    /** Manual refresh: re-renders, and fetches Nightscout directly if that is configured. */
-    private fun refresh() {
-        val settings = store.settings()
-        if (settings.source != DataSource.NIGHTSCOUT || settings.nightscoutUrl.isBlank()) {
-            GlucoseUpdates.refreshComplications(this)
-            render()
-            renderBattery()
-            return
-        }
-        refresh.isEnabled = false
-        scope.launch {
-            runCatching { NightscoutClient.fetchLatest(settings.nightscoutUrl, settings.nightscoutToken) }
-                .getOrNull()
-                ?.let { GlucoseUpdates.onNewReading(this@StatusActivity, it.copy(source = "Nightscout (watch)")) }
-            render()
-            renderBattery()
-            refresh.isEnabled = true
-        }
+    private fun snap() {
+        if (page <= 0) return
+        val target = ((scrollY + page / 2) / page) * page
+        if (target != scrollY) smoothScrollTo(0, target)
     }
 }

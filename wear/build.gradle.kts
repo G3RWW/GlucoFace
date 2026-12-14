@@ -14,8 +14,8 @@ android {
         applicationId = "com.g3rww.glucoface"
         minSdk = 33 // Watch Face Push library minimum
         targetSdk = 35
-        versionCode = 9
-        versionName = "1.8"
+        versionCode = 15
+        versionName = "2.0"
     }
 
     buildTypes {
@@ -51,6 +51,10 @@ dependencies {
     implementation(libs.wear.complications.data.source)
     implementation(libs.work.runtime.ktx)
     implementation(libs.wear.watchfacepush)
+    implementation(libs.wear.tiles)
+    implementation(libs.wear.protolayout)
+    implementation(libs.wear.protolayout.expression)
+    implementation(libs.concurrent.futures)
 }
 
 tasks.named("preBuild") { dependsOn(":watchface:packageWatchFacePush") }
