@@ -3,6 +3,7 @@
 ## Workflow
 - After preparing changes: commit, push, and **always open a pull request into `Main`**
   (the default branch). Don't wait to be asked.
+- Then **merge the PR** right away (`gh api -X PUT repos/G3RWW/DiabetsWatchface/pulls/N/merge`); the owner always wants it merged.
 - Default branch is `Main` (capital M). Never create a lowercase `main` branch: on Windows
   the two names collide and break `git fetch`.
 - The owner builds on Windows (PowerShell, Android Studio, project in `F:\work files\DiabetsWatchface`).
