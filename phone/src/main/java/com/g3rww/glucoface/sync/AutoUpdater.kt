@@ -59,6 +59,9 @@ object AutoUpdater {
                         } else {
                             "$name: watch face v$bundledFace already sent, waiting for the watch."
                         }
+                    bundledApp == null ->
+                        "$name: watch face v${report.faceVersion} is up to date, but this phone build carries no " +
+                            "watch app, so the watch app (${report.appVersionName}) can't be updated. Rebuild the phone app."
                     else -> "$name: up to date (watch app ${report.appVersionName}, watch face v${report.faceVersion})."
                 }
             } catch (e: Exception) {

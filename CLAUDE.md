@@ -3,6 +3,7 @@
 ## Workflow
 - After preparing changes: commit, push, and **always open a pull request into `Main`**
   (the default branch). Don't wait to be asked.
+- Then **merge the PR** right away (`gh api -X PUT repos/G3RWW/DiabetsWatchface/pulls/N/merge`); the owner always wants it merged.
 - Default branch is `Main` (capital M). Never create a lowercase `main` branch: on Windows
   the two names collide and break `git fetch`.
 - The owner builds on Windows (PowerShell, Android Studio, project in `F:\work files\DiabetsWatchface`).
@@ -15,7 +16,7 @@
   ComplicationSlot inside configurations/Conditions, max 8 slots.
 - Any watch face change: bump `versionCode` in `watchface/build.gradle.kts` (the watch only
   installs higher versions).
-- Keep `versionCode` / `versionName` the **same** in `phone`, `wear` and `watchface` (2.0 = 15);
+- Keep `versionCode` / `versionName` the **same** in `phone`, `wear` and `watchface` (2.1 = 16);
   any change bumps all three together.
 - Any watch app (`:wear`) change: bump its `versionCode` too. The phone app carries the wear APK
   and auto-updates the watch only when its bundled version is higher than the one installed.
