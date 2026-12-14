@@ -52,14 +52,14 @@ def all_of(*terms):
     return " &amp;&amp; ".join(t for t in terms if t)
 
 # Accent colours (FaceStyle.ACCENTS) and glucose themes: low, in range, high, stale (FaceStyle.GLUCOSE_PALETTES).
-ACCENTS = ["#FF4DD0A1", "#FF7FC8FF", "#FFFFC857", "#FFFF7AA2", "#FFB39DFF", "#FFFFFFFF", "#FFFF7A2F"]
+ACCENTS = ["#FF4DD0A1", "#FF7FC8FF", "#FFFFC857", "#FFFF7AA2", "#FFB39DFF", "#FFFFFFFF", "#FFE0B0FF"]
 GLUCOSE_COLORS = [
     ("#FFFF5C5C", "#FF6EF0A0", "#FFFFC14D", "#FF8C8C8C"),  # classic red / green / amber
     ("#FFFF7A3D", "#FF56B4E9", "#FFF0E442", "#FF8C8C8C"),  # colour-blind friendly (Okabe-Ito based)
     ("#FFFF8FA3", "#FF8EE6C9", "#FFFFD38A", "#FF8C8C8C"),  # soft
     ("#FFFF6B6B", "#FFFFFFFF", "#FFFFD166", "#FF7A7A7A"),  # white in range
     ("#FFB34747", "#FF4F9E72", "#FFB38A3A", "#FF5A5A5A"),  # night, dimmed
-    ("#FFFF4F8B", "#FF5CE1FF", "#FFFF9A3C", "#FF6E6A8C"),  # cosmic fox
+    ("#FFFF3B5C", "#FF5CE1FF", "#FFFFD43B", "#FF6E6A8C"),  # cosmic fox: red / cyan / yellow (low and high differ in lightness)
 ]
 NEUTRAL = "#FFE0E0E0"  # icons / progress in the user's own complications (they can't read the style)
 
@@ -492,11 +492,13 @@ main_slot = f'''<!--
     min / max = the look chosen in the phone app's face builder (shared/FaceStyle.kt)
     SMALL_IMAGE = your photo, when "My photo" is the background
   It covers the whole screen and sits at the bottom of the Scene; your other complications
-  draw on top. The tap area (BoundingBox) is only the glucose number.
+  draw on top. Its BoundingBox must be the whole screen too: Samsung's renderer clips a slot's
+  drawing to its BoundingBox, so a box around the glucose number alone left only that box
+  visible (no background, date or clock). Taps outside the other slots therefore open GlucoFace.
 -->
 <ComplicationSlot slotId="0" x="0" y="0" width="{W}" height="{W}" supportedTypes="RANGED_VALUE SHORT_TEXT" isCustomizable="TRUE">
   <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" primaryProvider="{GLUCOSE_PROVIDER}" primaryProviderType="RANGED_VALUE" />
-  <BoundingBox x="{GX}" y="{GY}" width="{GW}" height="{GH}" />
+  <BoundingBox x="0" y="0" width="{W}" height="{W}" />
   <Complication type="RANGED_VALUE">
 {ind(background, 4)}
 {ind(date, 4)}
@@ -594,8 +596,9 @@ def arc_slot(slot_id, side):
     side = "left" (centred on 9 o'clock) or "right" (3 o'clock). Empty until the user picks a
     data source. Angles: 0 = 12 o'clock, clockwise.
     """
-    centre = 270 if side == "left" else 90
-    span = 70                       # degrees covered by text and band
+    # Lower part of each side: the upper sides hold the weather / heart-rate slots
+    centre = 252 if side == "left" else 108
+    span = 46                       # degrees covered by text and band
     a0, a1 = centre - span // 2, centre + span // 2
     r_out, r_in = 224, 168
     pts = [(C + r * math.sin(math.radians(a)), C - r * math.cos(math.radians(a)))
@@ -643,16 +646,46 @@ def arc_slot(slot_id, side):
   </Complication>
 </ComplicationSlot>'''
 
+def compact_slot(slot_id, x, provider, ptype):
+    """Small icon + value slot at the upper sides (10 and 2 o'clock): weather, heart rate."""
+    w, h = 70, 58
+    def body(t):
+        return f'''  <Complication type="{t}">
+    <PartImage x="{(w - 22) // 2}" y="0" width="22" height="22" tintColor="{NEUTRAL}">
+      <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+    </PartImage>
+    <PartText x="0" y="22" width="{w}" height="34">
+      <Text align="CENTER" ellipsis="TRUE">
+        <Font family="SYNC_TO_DEVICE" size="24" weight="BOLD" color="#FFFFFFFF">
+          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+        </Font>
+      </Text>
+    </PartText>
+  </Complication>'''
+    policy = (f'defaultSystemProvider="{provider}" defaultSystemProviderType="{ptype}"')
+    return f'''<ComplicationSlot slotId="{slot_id}" x="{x}" y="136" width="{w}" height="{h}" supportedTypes="SHORT_TEXT RANGED_VALUE" isCustomizable="TRUE">
+  <Variant mode="AMBIENT" target="alpha" value="0" />
+  <DefaultProviderPolicy {policy} />
+  <BoundingBox x="0" y="0" width="{w}" height="{h}" />
+{body("SHORT_TEXT")}
+{body("RANGED_VALUE")}
+</ComplicationSlot>'''
+
 extras = f'''<!--
-  Your complications: battery, steps, next calendar event, plus two curved edge slots. Change or
-  hide each one in Customise on the watch (tap the slot -> "Empty"). Hidden in always-on.
+  Your complications: battery, steps, next calendar event, weather (top left, pick your weather
+  app in Customise: Wear OS has no built-in weather default), heart rate (top right), plus two
+  curved edge slots. Change or hide each one in Customise on the watch (tap the slot -> "Empty").
+  Hidden in always-on.
 -->
 {small_slot(1, 100, "WATCH_BATTERY", "RANGED_VALUE")}
 {small_slot(2, 230, "STEP_COUNT", "SHORT_TEXT")}
 {calendar_slot}
-<!-- Edge arcs at 9 and 3 o'clock: empty by default -->
+<!-- Edge arcs on the lower left and right: empty by default -->
 {arc_slot(4, "left")}
-{arc_slot(5, "right")}'''
+{arc_slot(5, "right")}
+<!-- Upper sides: weather and heart rate -->
+{compact_slot(6, 24, "EMPTY", "SHORT_TEXT")}
+{compact_slot(7, 356, "HEART_RATE", "SHORT_TEXT")}'''
 
 xml = f'''<?xml version="1.0" encoding="utf-8"?>
 <!--
@@ -666,6 +699,7 @@ xml = f'''<?xml version="1.0" encoding="utf-8"?>
 
   Slots:  0 glucose + whole look (GlucoFace app, full screen)   1 battery   2 steps
           3 next calendar event   4 left edge arc (empty)   5 right edge arc (empty)
+          6 top left (weather, you pick the app)   7 top right (heart rate)
 -->
 <WatchFace width="{W}" height="{W}">
   <Metadata key="CLOCK_TYPE" value="DIGITAL" />

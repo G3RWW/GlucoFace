@@ -13,18 +13,23 @@ import java.util.Calendar
 
 /** Cosmic fox palette, shared by the phone and watch apps. */
 object FoxColors {
-    const val SPACE = 0xFF0B0A1F.toInt()
-    const val NEBULA = 0xFF3B1F5C.toInt()
-    const val FOX = 0xFFFF7A2F.toInt()
+    const val SPACE = 0xFF12041C.toInt()
+    const val NEBULA = 0xFF2A1238.toInt()
+    const val FOX = 0xFFE0B0FF.toInt() // brand accent (orbit lilac from the logo): only for things you tap
     const val STAR = 0xFF5CE1FF.toInt()
-    const val TEXT = 0xFFF4EEFF.toInt()
-    const val MUTED = 0xFFA79BC9.toInt()
+    const val TEXT = 0xFFF7EEF8.toInt()
+    const val MUTED = 0xFFBB99B5.toInt()
+    const val LINE = 0xFF8E6C9E.toInt()
 
-    /** Glucose zone colours (same as the watch face's "Cosmic fox" glucose colours). */
-    const val LOW = 0xFFFF4F8B.toInt()
+    /**
+     * Glucose zone colours (same as the watch face's "Cosmic fox" glucose colours), used for nothing
+     * else. Low (dark red) and high (light yellow) differ in lightness as well as hue, so they stay
+     * apart with red-green colour blindness; in range vs high is blue vs yellow.
+     */
+    const val LOW = 0xFFFF3B5C.toInt()
     const val IN_RANGE = 0xFF5CE1FF.toInt()
-    const val HIGH = 0xFFFF9A3C.toInt()
-    const val STALE = 0xFF6E6A8C.toInt()
+    const val HIGH = 0xFFFFD43B.toInt()
+    const val STALE = 0xFF8E6C9E.toInt()
 
     fun forMgdl(mgdl: Double, s: GlucoseSettings): Int = when {
         mgdl < s.lowMgdl -> LOW
@@ -145,7 +150,7 @@ class BatteryGraphView @JvmOverloads constructor(
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = FoxColors.FOX; style = Paint.Style.STROKE; strokeWidth = 4f; strokeJoin = Paint.Join.ROUND
     }
-    private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x33FF7A2F }
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x33E0B0FF }
     private val charge = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x405CE1FF }
     private val grid = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x26FFFFFF; strokeWidth = 1.5f }
     private val label = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = FoxColors.MUTED }

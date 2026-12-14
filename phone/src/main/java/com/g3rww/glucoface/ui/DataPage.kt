@@ -1,0 +1,238 @@
+package com.g3rww.glucoface.ui
+
+import android.net.Uri
+import android.view.View
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.lifecycleScope
+import com.g3rww.glucoface.R
+import com.g3rww.glucoface.shared.BatteryGraphView
+import com.g3rww.glucoface.shared.BatteryLog
+import com.g3rww.glucoface.shared.DataSource
+import com.g3rww.glucoface.shared.GlucoseFormat
+import com.g3rww.glucoface.shared.GlucoseUnit
+import com.g3rww.glucoface.sync.WearSync
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.Locale
+
+/** Data tab: where readings come from, units and target range, watch battery, backup, versions. */
+class DataPage(host: MainActivity) : Page(host) {
+
+    private var source = DataSource.XDRIP
+    private val xdripChip = ui.chip("xDrip+") { setSource(DataSource.XDRIP) }
+    private val nsChip = ui.chip("Nightscout") { setSource(DataSource.NIGHTSCOUT) }
+    private val sourceInfo = ui.text("", 13f, color = Pal.MUTED)
+    private val xdripHelp = ui.text("", 13f, color = Pal.MUTED)
+    private val nsUrl = ui.input("", number = false).apply { hint = "https://…" }
+    private val nsToken = ui.input("", number = false).apply { hint = "optional" }
+    private var nsFallback = false
+    private val nsBox = ui.column(12)
+
+    private val mmolChip = ui.chip("mmol/L") { setUnit(GlucoseUnit.MMOL) }
+    private val mgdlChip = ui.chip("mg/dL") { setUnit(GlucoseUnit.MGDL) }
+    private val rangeTitle = ui.h2("")
+    private val low: EditText = ui.input("")
+    private val high: EditText = ui.input("")
+    private var shownUnit = GlucoseUnit.MMOL
+
+    private val batteryGraph = BatteryGraphView(host).apply { hours = 72 }
+    private val batteryInfo = ui.text("", 13f, color = Pal.MUTED)
+    private val about = ui.text("", 13f, color = Pal.MUTED)
+
+    private val exportLauncher = host.registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        uri?.let { exportTo(it) }
+    }
+    private val importLauncher = host.registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let { importFrom(it) }
+    }
+
+    init {
+        add(header("Data"))
+
+        xdripHelp.setText(R.string.xdrip_help)
+        nsBox.addView(ui.field("Nightscout URL", nsUrl))
+        nsBox.addView(ui.field("Access token or API secret", nsToken))
+        nsBox.addView(ui.switchRow("Watch fetches by itself", "When the phone is out of reach (uses more watch battery)", false) {
+            nsFallback = it
+        })
+        add(ui.column(10).apply {
+            addView(ui.h2("Source"))
+            addView(ui.row(8).apply { addView(xdripChip, ui.weight()); addView(nsChip, ui.weight()) })
+            addView(sourceInfo)
+            addView(xdripHelp)
+            addView(nsBox)
+        })
+
+        add(ui.column(10).apply {
+            addView(rangeTitle)
+            addView(ui.row(8).apply { addView(mmolChip, ui.weight()); addView(mgdlChip, ui.weight()) })
+            addView(ui.pair(ui.field("Low", low), ui.field("High", high)))
+            addView(rangeBar())
+        })
+        add(ui.primary("Save and send to watch", "out") { save() })
+
+        add(ui.card().apply {
+            addView(ui.h2("Watch battery · 3 days"))
+            addView(batteryGraph, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ui.dp(100)))
+            addView(batteryInfo)
+        })
+
+        add(ui.pair(
+            ui.outline("Export") { exportLauncher.launch("glucoface-settings.json") },
+            ui.outline("Import") { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
+        ))
+        add(ui.column(8).apply { addView(ui.h2("About")); addView(about) })
+        load()
+    }
+
+    /** Low / in range / high as three blocks. */
+    private fun rangeBar(): View = ui.row(4).apply {
+        for ((c, w) in listOf(Pal.LOW to 1f, Pal.IN_RANGE to 3f, Pal.HIGH to 1.5f)) {
+            addView(View(host).apply { setBackgroundColor(c) }, LinearLayout.LayoutParams(0, ui.dp(8), w))
+        }
+    }
+
+    private fun load() {
+        val s = store.settings()
+        source = s.source
+        shownUnit = s.unit
+        nsUrl.setText(s.nightscoutUrl)
+        nsToken.setText(s.nightscoutToken)
+        nsFallback = s.watchStandaloneFallback
+        (nsBox.getChildAt(2) as LinearLayout).let { row ->
+            (row.getChildAt(1) as androidx.appcompat.widget.SwitchCompat).isChecked = nsFallback
+        }
+        low.setText(AlertsPage.fmt(s.lowMgdl, s.unit))
+        high.setText(AlertsPage.fmt(s.highMgdl, s.unit))
+        renderSource()
+        renderUnit()
+    }
+
+    private fun setSource(s: DataSource) {
+        source = s
+        renderSource()
+    }
+
+    private fun renderSource() {
+        ui.setChip(xdripChip, source == DataSource.XDRIP)
+        ui.setChip(nsChip, source == DataSource.NIGHTSCOUT)
+        val ns = source == DataSource.NIGHTSCOUT
+        nsBox.visibility = if (ns) View.VISIBLE else View.GONE
+        xdripHelp.visibility = if (ns) View.GONE else View.VISIBLE
+        val r = store.latestReading()
+        val last = r?.let { "last reading ${HomePage.ago(((System.currentTimeMillis() - it.timestamp) / 60_000L).toInt())}" }
+            ?: "no reading yet"
+        sourceInfo.text = (if (ns) "Polled every 5 min" else "Local broadcast") + " · " + last
+    }
+
+    private fun setUnit(u: GlucoseUnit) {
+        if (u == shownUnit) return
+        fun convert(field: TextView) {
+            field.text.toString().replace(',', '.').toDoubleOrNull()?.let {
+                field.text = AlertsPage.fmt(GlucoseFormat.fromUnit(it, shownUnit), u)
+            }
+        }
+        convert(low)
+        convert(high)
+        shownUnit = u
+        renderUnit()
+    }
+
+    private fun renderUnit() {
+        ui.setChip(mmolChip, shownUnit == GlucoseUnit.MMOL)
+        ui.setChip(mgdlChip, shownUnit == GlucoseUnit.MGDL)
+        rangeTitle.text = "TARGET RANGE · ${GlucoseFormat.unitLabel(shownUnit).uppercase()}"
+    }
+
+    private fun save() {
+        val unit = shownUnit
+        val l = low.text.toString().replace(',', '.').toDoubleOrNull()?.let { GlucoseFormat.fromUnit(it, unit) }
+        val h = high.text.toString().replace(',', '.').toDoubleOrNull()?.let { GlucoseFormat.fromUnit(it, unit) }
+        if (l == null || h == null || l < 40 || h > 400 || l >= h) {
+            host.toast(host.getString(R.string.invalid_thresholds))
+            return
+        }
+        host.applySettings(store.settings().copy(
+            source = source,
+            unit = unit,
+            lowMgdl = l,
+            highMgdl = h,
+            nightscoutUrl = nsUrl.text.toString().trim(),
+            nightscoutToken = nsToken.text.toString().trim(),
+            watchStandaloneFallback = nsFallback,
+        ))
+    }
+
+    override fun onShow() {
+        renderSource()
+        renderBattery()
+        renderAbout()
+    }
+
+    private fun renderBattery() {
+        host.lifecycleScope.launch {
+            val report = runCatching { WatchBattery.read(host) }.getOrNull()
+            batteryGraph.setData(report?.samples ?: emptyList())
+            batteryGraph.animateIn()
+            val summary = report?.let { BatteryLog.summarize(it.samples) }
+            batteryInfo.text = if (report == null || summary == null) host.getString(R.string.battery_none) else listOfNotNull(
+                if (summary.charging) "Charging, ${summary.level}%" else "${summary.level}%",
+                summary.drainSinceCharge?.let { String.format(Locale.US, "average %.1f %%/h", it) },
+                summary.hoursLeft?.let { "≈ ${HomePage.hoursText(it)} left" },
+                "${report.wakes24h} wakeups in 24 h",
+            ).joinToString(" · ")
+        }
+    }
+
+    private fun renderAbout() {
+        host.lifecycleScope.launch {
+            val (phoneName, phoneCode) = VersionInfo.phoneVersion(host)
+            val lines = mutableListOf("Phone app $phoneName ($phoneCode)")
+            val watches = runCatching { VersionInfo.watches(host) }.getOrDefault(emptyList())
+            if (watches.isEmpty()) lines += "Watch: not reported yet"
+            for (w in watches) {
+                lines += "Watch app ${w.appVersionName} (${w.appVersionCode}) · face " + (w.faceVersion?.toString() ?: "not installed")
+            }
+            about.text = lines.joinToString("\n")
+        }
+    }
+
+    private fun exportTo(uri: Uri) {
+        host.lifecycleScope.launch {
+            val message = try {
+                val json = SettingsBackup.toJson(store.settings(), store.faceStyle())
+                withContext(Dispatchers.IO) {
+                    host.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(json.toByteArray()) }
+                }
+                host.getString(R.string.exported)
+            } catch (e: Exception) {
+                host.getString(R.string.backup_failed, e.message ?: e.javaClass.simpleName)
+            }
+            host.toast(message)
+        }
+    }
+
+    private fun importFrom(uri: Uri) {
+        host.lifecycleScope.launch {
+            try {
+                val text = withContext(Dispatchers.IO) {
+                    host.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() }
+                }
+                val settings = SettingsBackup.fromJson(text)
+                SettingsBackup.faceStyleFrom(text)?.let {
+                    store.saveFaceStyle(it)
+                    runCatching { WearSync.sendFaceStyle(host, it) }
+                }
+                host.applySettings(settings)
+                load()
+                host.toast(host.getString(R.string.imported))
+            } catch (e: Exception) {
+                host.toast(host.getString(R.string.backup_failed, e.message ?: e.javaClass.simpleName))
+            }
+        }
+    }
+}

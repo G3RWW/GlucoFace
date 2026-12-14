@@ -19,6 +19,7 @@ import com.g3rww.glucoface.shared.GlucosePoint
 import com.g3rww.glucoface.shared.GlucoseReading
 import com.g3rww.glucoface.shared.GlucoseSettings
 import com.g3rww.glucoface.shared.PrefsStore
+import com.g3rww.glucoface.tile.Tiles
 import com.g3rww.glucoface.work.NightscoutFallbackWorker
 import java.util.concurrent.TimeUnit
 
@@ -59,10 +60,12 @@ object GlucoseUpdates {
         if (wasFallback || settings.watchStandaloneFallback) updateFallbackSchedule(context, settings)
     }
 
+    /** Redraws the glucose complication and the tiles (they show the same reading). */
     fun refreshComplications(context: Context) {
         ComplicationDataSourceUpdateRequester
             .create(context, ComponentName(context, GlucoseComplicationService::class.java))
             .requestUpdateAll()
+        Tiles.refresh(context)
     }
 
     /**

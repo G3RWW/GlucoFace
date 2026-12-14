@@ -11,6 +11,7 @@
     <!-- Low / high / no-data alerts (alert/GlucoseAlerts) -->
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
 
     <!-- Watch Face Push: install/update the GlucoFace watch face sent by the phone app. -->
     <uses-permission android:name="com.google.wear.permission.PUSH_WATCH_FACES" />
@@ -50,6 +51,48 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Full-screen low / high / no-data alert with the bezel snooze picker. -->
+        <activity
+            android:name=".ui.AlertActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:showWhenLocked="true"
+            android:taskAffinity=".alert"
+            android:turnScreenOn="true" />
+
+        <!-- Try the alert vibrations on the watch (bezel picks the alert). -->
+        <activity
+            android:name=".ui.FeelActivity"
+            android:exported="false"
+            android:taskAffinity="" />
+
+        <!-- Tiles: glucose (with snooze while alerting) and quick actions. -->
+        <service
+            android:name=".tile.GlucoseTileService"
+            android:exported="true"
+            android:label="@string/tile_glucose"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
+            </intent-filter>
+            <meta-data
+                android:name="androidx.wear.tiles.PREVIEW"
+                android:resource="@drawable/tile_preview_glucose" />
+        </service>
+        <service
+            android:name=".tile.ActionsTileService"
+            android:exported="true"
+            android:label="@string/tile_actions"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
+            </intent-filter>
+            <meta-data
+                android:name="androidx.wear.tiles.PREVIEW"
+                android:resource="@drawable/tile_preview_actions" />
+        </service>
 
         <!--
             Glucose complication. UPDATE_PERIOD_SECONDS = 0: the system never polls us.
@@ -109,7 +152,7 @@
                 tools:node="remove" />
         </provider>
 
-        <!-- Woken by Play Services only when the phone pushes a new reading/settings. -->
+        <!-- Woken by Play Services only when the phone pushes a reading/settings or sends a command. -->
         <service
             android:name=".data.DataLayerListenerService"
             android:exported="true">
@@ -118,6 +161,13 @@
                 <data
                     android:host="*"
                     android:pathPrefix="/glucoface"
+                    android:scheme="wear" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/glucoface/command"
                     android:scheme="wear" />
             </intent-filter>
             <intent-filter>

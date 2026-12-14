@@ -1,5 +1,5 @@
 <resources>
-    <!-- Cosmic fox: deep space background, fox-orange primary, star-cyan secondary. Always dark. -->
+    <!-- Logo palette: deep purple background, lilac for things you tap. Always dark. -->
     <style name="Theme.GlucoFace" parent="Theme.Material3.Dark.NoActionBar">
         <item name="colorPrimary">@color/fox</item>
         <item name="colorOnPrimary">@color/space</item>
