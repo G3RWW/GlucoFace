@@ -14,8 +14,15 @@ import java.io.IOException
 /** APKs bundled in this app's assets (the watch app and the watch face) and how they are sent. */
 object ApkAssets {
 
-    /** versionCode of a bundled APK, or null if this build doesn't carry it. */
+    /**
+     * versionCode of a bundled APK, or null if this build doesn't carry it. Reads the
+     * "<name>.version" file the build writes next to the APK, else parses the APK itself.
+     */
     suspend fun versionOf(context: Context, asset: String): Long? = withContext(Dispatchers.IO) {
+        if (!exists(context, asset)) return@withContext null
+        runCatching {
+            context.assets.open(asset.removeSuffix(".apk") + ".version").bufferedReader().use { it.readText().trim().toLong() }
+        }.getOrNull()?.let { return@withContext it }
         val copy = File(context.cacheDir, "probe_$asset")
         try {
             context.assets.open(asset).use { input -> copy.outputStream().use { input.copyTo(it) } }
@@ -27,6 +34,9 @@ object ApkAssets {
             copy.delete()
         }
     }
+
+    private fun exists(context: Context, asset: String): Boolean =
+        runCatching { context.assets.open(asset).close() }.isSuccess
 
     /**
      * Streams [asset] to one watch over a Data Layer channel:
