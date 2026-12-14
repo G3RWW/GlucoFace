@@ -18,15 +18,16 @@ It has two pages: **Phone app** and **Watch app**.
 | Text | `#F7EEF8` | 17.5:1 on background |
 | Muted text | `#BB99B5` | 7.9:1 |
 | Border | `#8E6C9E` | 4.5:1 |
-| Accent | `#E0B0FF` lilac (hover `#F0D6FF`) | **only on things you can tap** |
+| Accent (phone) | `#E0B0FF` lilac (hover `#F0D6FF`) | **only on things you can tap** |
+| Accent (watch app, tiles) | `#F7EEF8` white | decided: white on the small screen, so it can't be confused with in-range cyan |
 | Glucose low | `#FF3B5C` | only on glucose values |
 | Glucose in range | `#5CE1FF` | |
 | Glucose high | `#FFD43B` | |
 
 - Low vs high differ in lightness (2.4:1), not only hue, so they stay apart with red-green colour
   blindness (checked with a deuteranopia simulation; see the "Colour check" board).
-- Known weak spot: lilac and cyan look alike with deuteranopia. Mitigated by shape (a filled
-  button vs a number). Fallback if needed: make the accent white.
+- Known weak spot: lilac and cyan look alike with deuteranopia. On the phone shape tells them
+  apart (a filled button vs a number); on the watch the accent is white (decided).
 - Fonts: Space Grotesk (text), Space Mono (labels), Doto (dot-matrix numbers), Rubik Mono One
   (one builder clock style).
 - Icons: dot-matrix set on a 7×7 grid (home, face, alerts, data, back, sync, out, bolt, photo).
@@ -51,9 +52,11 @@ Four tabs, four screens: **Home · Face · Alerts · Data**.
 - **Complications section**:
   - "Show slots" draws each slot's outline and number on the preview; tapping a slot in the
     list highlights it.
-  - Counter: 6 / 8 slots used (Wear OS allows 8 at most), 2 free.
+  - Counter: 8 / 8 slots used (Wear OS allows 8 at most).
   - Slots: G glucose (must stay on GlucoFace, it carries the style), 1 bottom left (battery),
-    2 bottom right (steps), 3 bottom line (next event), 4 / 5 curved left and right edges (empty).
+    2 bottom right (steps), 3 bottom line (next event), 4 / 5 curved left and right edges (empty,
+    shortened to the lower half of each side), **6 top left (weather)** and **7 top right (heart
+    rate)**, both new (decided), small icon + value.
   - Limits shown in the app: slots can't move, other complications keep their own colours,
     keep slot G on GlucoFace.
   - "Edit complications on watch" button, plus "open Galaxy Wearable on this phone".
@@ -71,8 +74,8 @@ Four tabs, four screens: **Home · Face · Alerts · Data**.
 - **Record your own**: three tap zones (soft / medium / strong); each tap adds a buzz, holding
   makes it longer. Timeline of buzzes, length counter (max 4.0 s).
 - **Battery budget**: strong buzzes cost more than soft ones; when the budget is full the zones
-  lock ("FULL · BATTERY-SAFE"). Starting values: 4 s max length, budget = 1.8 s at full strength.
-  Tune on the real watch.
+  lock ("FULL · BATTERY-SAFE"). Max length **4 s** (decided); budget starts at 1.8 s of buzzing
+  at full strength and gets tuned on the real watch.
 - "Feel it on watch" plays the pattern now. Urgent low always uses a strong pattern.
 - Needs amplitude control on the watch motor; without it only the rhythm counts.
 
@@ -92,7 +95,7 @@ Four tabs, four screens: **Home · Face · Alerts · Data**.
 
 ## 3. Watch app (Galaxy Watch 8 Classic, round 450 px design)
 
-Rules: black background, glucose colours only on glucose values, lilac only on tappable things,
+Rules: black background, glucose colours only on glucose values, white only on tappable things,
 48 px+ touch targets, rotating bezel scrolls.
 
 ### App screens (scroll)
@@ -119,26 +122,32 @@ Rules: black background, glucose colours only on glucose values, lilac only on t
 
 ## 4. Watch face
 
-No layout change planned beyond what PR #13 shipped; the builder only exposes it better.
-Limits that stay: max 8 complication slots (6 used), slots fixed in place, other complications
-can't follow the accent, style travels inside the glucose complication.
+Add 2 complication slots (decided): top left defaults to weather, top right to heart rate, both
+short text with icon. The left and right edge slots get shorter to make room. That fills all 8
+slots. Limits that stay: slots fixed in place, other complications can't follow the accent,
+style travels inside the glucose complication.
 
 ## 5. Implementation order (once the design is final)
 
-1. Palette swap (already prepared in `git stash` "logo palette colour swap"): face, watch app,
-   phone theme. Bump `versionCode` of face, wear and phone.
-2. Phone: new theme, fonts, dot-matrix icons, 4-tab navigation, transitions.
-3. Phone: Home, Data, Alerts screens.
-4. Phone: builder complications section and links.
-5. Vibration: shared pattern model (level + duration list) and budget check, phone editor,
+1. Palette swap (already prepared in `git stash` "logo palette colour swap"): face, watch app
+   (white accent), phone theme. Bump `versionCode` of face, wear and phone.
+2. Watch face: weather and heart rate slots, shorter edge slots (generator + regenerate).
+3. Phone: new theme, fonts, dot-matrix icons, 4-tab navigation, transitions.
+4. Phone: Home, Data, Alerts screens.
+5. Phone: builder complications section and links.
+6. Vibration: shared pattern model (level + duration list) and budget check, phone editor,
    watch playback, sync over the Data Layer.
-6. Watch app: new screens, alert screens, snooze picker with bezel.
-7. Watch tiles: glucose tile, alert state, quick actions, digit images.
-8. Docs (README), version bumps, PR into `Main`.
+7. Watch app: new screens, alert screens, snooze picker with bezel.
+8. Watch tiles: glucose tile, alert state, quick actions, digit images.
+9. Docs (README), version bumps, PR into `Main`.
 
-## 6. Open questions
+## 6. Decisions
 
-- Accent stays lilac, or white for better colour-blind separation from cyan?
-- Exact vibration budget numbers after testing on the watch.
-- Can the phone open the watch's Customise screen directly?
-- Use the 2 free complication slots? (e.g. weather, sunrise / sunset, heart rate)
+- Accent: lilac on the phone, white in the watch app and tiles.
+- Free complication slots: weather (top left) and heart rate (top right).
+- Custom vibration pattern: up to 4 seconds.
+
+## 7. Still open
+
+- Exact vibration budget, measured on the watch.
+- Can the phone open the watch's Customise screen directly? (checked while building)
