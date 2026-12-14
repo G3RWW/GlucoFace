@@ -259,7 +259,7 @@ Both apps show what's installed, which helps after an update:
   watch reports (watch app version + installed watch face version).
 - **Watch app → Sync & update screen**: its own version and the installed watch face version.
 
-The phone app, watch app and watch face always carry the same version number (2.2 = 17).
+The phone app, watch app and watch face always carry the same version number (2.3 = 18).
 
 The watch reports its versions when you open GlucoFace on the watch, press **Sync now**, save
 settings, or install a face.

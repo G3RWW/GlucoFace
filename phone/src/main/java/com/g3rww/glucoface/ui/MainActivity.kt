@@ -15,6 +15,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -245,7 +246,25 @@ class MainActivity : AppCompatActivity() {
 
     // ---- shared actions ----
 
-    fun toast(text: CharSequence) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
+    private var messageDialog: AlertDialog? = null
+
+    /**
+     * Short messages pop up briefly; long ones (update results, watch replies) open in a dialog
+     * that stays until closed, because a toast cuts them off after two lines.
+     */
+    fun toast(text: CharSequence) {
+        if (text.length <= SHORT_MESSAGE && '\n' !in text) {
+            Toast.makeText(this, text, Toast.LENGTH_LONG).show()
+            return
+        }
+        if (isFinishing || isDestroyed) return
+        messageDialog?.dismiss()
+        messageDialog = AlertDialog.Builder(this)
+            .setTitle("GlucoFace")
+            .setMessage(text)
+            .setPositiveButton("OK", null)
+            .show()
+    }
 
     /** Stores settings, restarts polling if needed and sends them to the watch. */
     fun applySettings(settings: GlucoseSettings, quiet: Boolean = false) {
@@ -327,6 +346,8 @@ class MainActivity : AppCompatActivity() {
         const val TAB_ALERTS = 2
         const val TAB_DATA = 3
         const val EXTRA_TAB = "tab"
+        /** Longer than this (or multi-line) and a message opens in a dialog instead of a toast. */
+        private const val SHORT_MESSAGE = 60
         private const val STATE_TAB = "tab"
         private const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
     }
