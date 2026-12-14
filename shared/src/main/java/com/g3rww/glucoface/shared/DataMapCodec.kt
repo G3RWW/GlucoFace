@@ -49,6 +49,10 @@ object DataMapCodec {
         w.putString(DataPaths.KEY_NS_URL, s.nightscoutUrl)
         w.putString(DataPaths.KEY_NS_TOKEN, s.nightscoutToken)
         w.putBoolean(DataPaths.KEY_WATCH_FALLBACK, s.watchStandaloneFallback)
+        w.putBoolean(DataPaths.KEY_ALERTS, s.alertsEnabled)
+        w.putDouble(DataPaths.KEY_ALERT_LOW, s.alertLowMgdl)
+        w.putDouble(DataPaths.KEY_ALERT_HIGH, s.alertHighMgdl)
+        w.putLong(DataPaths.KEY_ALERT_NO_DATA, s.alertNoDataMin.toLong())
     }
 
     fun readSettings(r: KeyValueReader): GlucoseSettings {
@@ -61,6 +65,10 @@ object DataMapCodec {
             nightscoutUrl = r.getString(DataPaths.KEY_NS_URL, d.nightscoutUrl),
             nightscoutToken = r.getString(DataPaths.KEY_NS_TOKEN, d.nightscoutToken),
             watchStandaloneFallback = r.getBoolean(DataPaths.KEY_WATCH_FALLBACK, d.watchStandaloneFallback),
+            alertsEnabled = r.getBoolean(DataPaths.KEY_ALERTS, d.alertsEnabled),
+            alertLowMgdl = r.getDouble(DataPaths.KEY_ALERT_LOW, d.alertLowMgdl),
+            alertHighMgdl = r.getDouble(DataPaths.KEY_ALERT_HIGH, d.alertHighMgdl),
+            alertNoDataMin = r.getLong(DataPaths.KEY_ALERT_NO_DATA, d.alertNoDataMin.toLong()).toInt(),
         )
     }
 }

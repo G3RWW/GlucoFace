@@ -34,9 +34,31 @@ object NightscoutClient {
         }
     }
 
-    internal fun buildUrl(baseUrl: String, token: String): String {
+    /** Last [count] readings (newest last), to fill the graph after a reinstall or a gap. */
+    suspend fun fetchRecent(baseUrl: String, token: String, count: Int = 288): List<GlucosePoint> = withContext(Dispatchers.IO) {
+        val conn = (URL(buildUrl(baseUrl, token, count)).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 10_000
+            readTimeout = 15_000
+            setRequestProperty("Accept", "application/json")
+            if (token.isNotBlank() && !looksLikeAccessToken(token)) setRequestProperty("API-SECRET", sha1(token))
+        }
+        try {
+            if (conn.responseCode != HttpURLConnection.HTTP_OK) return@withContext emptyList()
+            val arr = JSONArray(conn.inputStream.bufferedReader().use { it.readText() })
+            (0 until arr.length()).mapNotNull { i ->
+                val o = arr.getJSONObject(i)
+                val sgv = o.optDouble("sgv", Double.NaN)
+                val ts = o.optLong("date", 0L)
+                if (sgv.isNaN() || ts == 0L) null else GlucosePoint(ts, sgv)
+            }.sortedBy { it.timestamp }
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    internal fun buildUrl(baseUrl: String, token: String, count: Int = 2): String {
         val base = baseUrl.trim().trimEnd('/')
-        val sb = StringBuilder(base).append("/api/v1/entries/sgv.json?count=2")
+        val sb = StringBuilder(base).append("/api/v1/entries/sgv.json?count=").append(count)
         if (token.isNotBlank() && looksLikeAccessToken(token)) {
             sb.append("&token=").append(URLEncoder.encode(token.trim(), "UTF-8"))
         }

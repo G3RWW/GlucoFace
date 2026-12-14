@@ -8,6 +8,10 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
+    <!-- Low / high / no-data alerts (alert/GlucoseAlerts) -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <!-- Watch Face Push: install/update the GlucoFace watch face sent by the phone app. -->
     <uses-permission android:name="com.google.wear.permission.PUSH_WATCH_FACES" />
 
@@ -71,6 +75,14 @@
 
         <receiver
             android:name=".data.StaleCheckReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".alert.NoDataReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".alert.SnoozeReceiver"
             android:exported="false" />
 
         <receiver

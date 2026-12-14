@@ -1,0 +1,85 @@
+package com.g3rww.glucoface.shared
+
+/**
+ * Watch face look, chosen in the phone app's face builder (no Samsung app needed).
+ *
+ * Android lets only the system editor change a watch face's own options, so the face reads
+ * its style from data instead: the GlucoFace glucose complication carries it, packed into the
+ * RANGED_VALUE min and max (the value itself stays the glucose zone):
+ *
+ *   min = -1 - code1     max = 1000 + code2
+ *
+ * Each code is a mixed-radix number of the option indexes below (first field = lowest digit).
+ * watchface/tools/generate_watchface.py decodes it with the same field order and radixes.
+ * Keep both in step.
+ */
+data class FaceStyle(
+    val clockStyle: Int = 0,    // 0 digital, 1 analog, 2 analog + digital
+    val handStyle: Int = 0,     // HAND_STYLES in the generator
+    val accent: Int = 0,        // accent colours
+    val glucoseStyle: Int = 0,  // 0 large, 1 large + bar, 2 compact
+    val glucoseColors: Int = 0, // glucose colour themes
+    val ring: Int = 0,          // 0 off, 1 top gauge, 2 halo
+    val timeFont: Int = 0,      // TIME_FONTS in the generator
+    val nightMode: Int = 0,     // 0 off, 1 22-07, 2 23-06, 3 21-06, 4 always
+    val seconds: Int = 0,       // 0 off, 1 on
+    val background: Int = 0,    // 0 black, 1 gradient, 2 my photo, 3 animated, 4 cosmic fox, 5 cosmic fox animated
+) {
+    fun code1(): Int = pack(CODE1, listOf(clockStyle, handStyle, accent, glucoseStyle, glucoseColors, ring))
+    fun code2(): Int = pack(CODE2, listOf(timeFont, nightMode, seconds, background))
+
+    /** RANGED_VALUE min / max carrying this style. */
+    fun rangeMin(): Float = (-1 - code1()).toFloat()
+    fun rangeMax(): Float = (MAX_BASE + code2()).toFloat()
+
+    companion object {
+        const val MAX_BASE = 1000
+
+        // (name, radix) in digit order. Radixes leave room for a few more options.
+        val CODE1 = listOf("clockStyle" to 3, "handStyle" to 8, "accent" to 7, "glucoseStyle" to 3, "glucoseColors" to 6, "ring" to 3)
+        val CODE2 = listOf("timeFont" to 11, "nightMode" to 5, "seconds" to 2, "background" to 7)
+
+        // Option labels for the builder (same order as the face).
+        val CLOCK_STYLES = listOf("Digital", "Analog", "Analog + digital")
+        val HAND_STYLES = listOf("Classic", "Slim", "Outline", "Lollipop", "Dot matrix", "Brutal slab", "Comet", "Orbit")
+        val ACCENTS = listOf("Mint", "Ice", "Amber", "Rose", "Violet", "White", "Cosmic fox")
+        val ACCENT_COLORS = listOf(0xFF4DD0A1, 0xFF7FC8FF, 0xFFFFC857, 0xFFFF7AA2, 0xFFB39DFF, 0xFFFFFFFF, 0xFFFF7A2F).map { it.toInt() }
+        val GLUCOSE_STYLES = listOf("Large", "Large + bar", "Compact")
+        val GLUCOSE_COLORS = listOf("Classic", "Colour-blind", "Soft", "White in range", "Night", "Cosmic fox")
+        /** low, in range, high, stale per theme. */
+        val GLUCOSE_PALETTES = listOf(
+            listOf(0xFFFF5C5C, 0xFF6EF0A0, 0xFFFFC14D, 0xFF8C8C8C),
+            listOf(0xFFFF7A3D, 0xFF56B4E9, 0xFFF0E442, 0xFF8C8C8C),
+            listOf(0xFFFF8FA3, 0xFF8EE6C9, 0xFFFFD38A, 0xFF8C8C8C),
+            listOf(0xFFFF6B6B, 0xFFFFFFFF, 0xFFFFD166, 0xFF7A7A7A),
+            listOf(0xFFB34747, 0xFF4F9E72, 0xFFB38A3A, 0xFF5A5A5A),
+            listOf(0xFFFF4F8B, 0xFF5CE1FF, 0xFFFF9A3C, 0xFF6E6A8C),
+        ).map { p -> p.map { it.toInt() } }
+        val RINGS = listOf("Off", "Top gauge", "Halo")
+        val TIME_FONTS = listOf("System", "Digital", "Tall", "Mono", "Rounded", "Dot matrix", "Pixel", "Brutal", "Neon", "Wide", "Hairline")
+        val NIGHT_MODES = listOf("Off", "22–07", "23–06", "21–06", "Always")
+        val BACKGROUNDS = listOf("Black", "Gradient", "My photo", "Animated", "Cosmic fox", "Cosmic fox (animated)")
+        const val BACKGROUND_PHOTO = 2
+
+        private fun pack(fields: List<Pair<String, Int>>, values: List<Int>): Int {
+            var code = 0
+            var mult = 1
+            for ((i, f) in fields.withIndex()) {
+                code += values[i].coerceIn(0, f.second - 1) * mult
+                mult *= f.second
+            }
+            return code
+        }
+
+        private fun unpack(fields: List<Pair<String, Int>>, code: Int): List<Int> {
+            var rest = code
+            return fields.map { (_, radix) -> (rest % radix).also { rest /= radix } }
+        }
+
+        fun fromCodes(code1: Int, code2: Int): FaceStyle {
+            val a = unpack(CODE1, code1)
+            val b = unpack(CODE2, code2)
+            return FaceStyle(a[0], a[1], a[2], a[3], a[4], a[5], b[0], b[1], b[2], b[3])
+        }
+    }
+}

@@ -3,6 +3,8 @@
 A battery-friendly Wear OS watch face that shows your CGM glucose from **xDrip+** or
 **Nightscout**, with selectable clock styles, custom backgrounds (photos / animated GIF),
 accent colours and extra complications (battery, steps, next calendar event, day/month).
+It also has a glucose graph, low/high/no-data alerts on the watch, built-in battery tracking,
+settings backup and a **Cosmic fox** look (app theme, face background and colours).
 
 > ⚠️ Not a medical device. Don't make treatment decisions from your watch. Check your
 > CGM app or a meter first.
@@ -68,11 +70,26 @@ What keeps the watch side cheap:
 - **The standalone Nightscout fallback on the watch is off by default.** When enabled it runs
   at most every 15 min, and only touches the network if the phone has gone quiet for more than 6 min.
 
+- **Alerts cost no extra wakeups.** They are checked when a reading arrives anyway. Only the
+  no-data alert needs one alarm, and every new reading pushes it back, so it fires only when
+  data really stops.
+- **Battery tracking costs no extra wakeups either.** The watch app notes the battery level each
+  time it is awake for a reading, and sends the log to the phone at most every 30 min as a
+  non-urgent item that rides along with the next Bluetooth exchange.
+- **The graph is drawn only when you look at it** (watch app or phone app), from stored readings.
+
 Best battery settings: **Background = Black**, seconds off, xDrip+ as the source,
-only the complications you actually use.
+only the complications you actually use. *Night mode* dims the face between set hours, which
+also saves a little on an OLED screen.
 
 ### Measuring battery use
-`tools/battery-report.ps1` shows what really drains the watch:
+**Built in:** the phone app's *Watch battery* section (and the bottom of the watch app) shows
+the current level, % per hour now and since unplugging, the estimated time left, a 24 h chart
+(charging shaded blue) and how many times GlucoFace woke the watch in 24 h. About 288 (one per
+5-minute reading) is normal. Rough guide for a Watch8 Classic: under 2 %/h is good, 3–4 %/h is
+typical with always-on display, above 5 %/h means something keeps the watch awake.
+
+**Per-app breakdown:** `tools/battery-report.ps1` shows what really drains the watch:
 
 ```powershell
 # 1. watch connected over Wireless debugging: start a measurement
@@ -181,7 +198,9 @@ Notes:
 ## The watch app
 
 Open **GlucoFace** from the watch's app list, or tap the glucose value on the face. It shows
-the current value (coloured like the face), delta, age and source, plus a **Refresh** button.
+the current value, delta, age and source, a **3-hour graph** (dots coloured by range, target
+band shaded), **time in range** for the last 24 h, a **Snooze alerts** button when alerts are on,
+a **Refresh** button and the **battery** section (level, drain rate, time left, 24 h chart).
 The layout scales to the screen size and scrolls with touch or the rotating bezel, so the
 button stays reachable on any watch size. With Nightscout as the source, Refresh fetches
 right away. Otherwise it redraws the complication with the latest stored reading.
@@ -228,27 +247,76 @@ The message shows whether a new reading came in and which watch received it.
 **Units and range:** mmol/L is the default (3.9–10.0). mg/dL is available too. Changing the
 range recolours the face right away.
 
-## Customising on the watch
+**Graph:** at the top of the phone app; tap it to switch between 3, 6, 12 and 24 h. **Sync now**
+also fetches the last 24 h from xDrip+ (web service) or Nightscout and sends it to the watch, so
+the graph is full right after installing.
 
-Long-press the face → **Customise** (or use Galaxy Wearable app → Watch faces → Customise):
+**Alerts on the watch** (off by default): turn on *Vibrate on the watch…*, set *Alert below*
+(default 3.9 mmol/L), *Alert above* (default 13.9 mmol/L) and *No-data alert after* (default
+20 min, 0 = off), then **Save**. On the watch, allow GlucoFace notifications when asked (open
+the watch app once). Each alert type has its own vibration rhythm: lows long, highs short.
+- Low repeats every 15 min, high every 60 min, until back in range or snoozed.
+- Below **3.1 mmol/L** (55 mg/dL) it alerts every 5 min **even while snoozed**.
+- Snooze 30 or 60 min from the alert's buttons, or 30 min from the watch app.
+- These are a convenience, not a replacement for xDrip+ / CGM alarms.
+
+**Backup:** *Export settings* saves source, units, range, alerts and Nightscout details to a
+JSON file (it contains your Nightscout token, keep it private). *Import settings* loads it and
+sends it to the watch. Watch face customisation is stored on the watch and isn't part of it.
+
+**Animations:** the phone app has a moving starfield behind the settings (parallax when you
+scroll, the odd shooting star), sections slide in, the fox logo floats, graphs draw from left to
+right, and buttons give a little when pressed. It runs only while the app is on screen, at about
+30 fps, and stops entirely if Android's *Remove animations* setting is on. The watch app pops the
+value in and draws its graphs when opened. On the watch face, the glucose ring and range-bar
+marker glide to each new reading (0.8 s, once per reading), and the animated Cosmic fox background
+plays once per wake. Nothing on the face loops, so the battery cost is negligible.
+
+**Theme:** the phone and watch apps use the *Cosmic fox* look (deep space, fox orange, star
+cyan). The watch face has matching *Cosmic fox* options for background, accent and glucose colours.
+
+## Watch face builder (phone app)
+
+You style the face in the phone app, not in the Samsung / Galaxy Wearable app: **GlucoFace →
+Watch face builder**. You get a live preview (tap it to try low, high and old readings), and
+each change is on the watch a moment later.
 
 | Option | Choices |
 |--------|---------|
-| Clock style | Digital · Analog · Analog + digital |
-| Time font | System · Digital · Tall · Mono · Rounded (digital and analog + digital styles) |
-| Hand style | Classic · Slim · Outline · Lollipop (analog styles) |
-| Glucose colours | Classic (red/green/amber) · Colour-blind friendly · Soft · White in range · Night (dimmed) |
-| Glucose style | **Large** · **Large + range bar** (red/green/amber bar with a dot showing where you are) · **Compact** (value and delta on one line) |
-| Background | Black (best battery) · Gradient · **My photos** · **Animated** |
-| Accent colour | Mint · Ice · Amber · Rose · Violet · White |
-| Seconds | on / off (off is better for battery) |
-| Complications | Tap any slot to change its data source, or set it to *Empty* to hide it. See the slot map below. |
+| Clock | Digital · Analog · Analog + digital |
+| Time font | System · Digital · Tall · Mono · Rounded · **Dot matrix** · **Pixel** · **Brutal** · **Neon (cosmic)** · **Wide (space)** · **Hairline** (digital and analog + digital) |
+| Hands | Classic · Slim · Outline · Lollipop · **Dot matrix** (hands made of dots) · **Brutal slab** (square blocks, cut-out window, square cap) · **Comet** (fading tail, glowing head) · **Orbit** (no hands: hour and minute are planets on two orbits) (analog styles) |
+| Accent colour | Mint · Ice · Amber · Rose · Violet · White · Cosmic fox |
+| Background | Black (best battery) · Gradient · **My photo** (pick any photo on the phone) · **Animated** · **Cosmic fox** (starfield with a fox constellation) · **Cosmic fox (animated)** (the constellation draws itself when the watch wakes, then holds still) |
+| Glucose number | **Large** · **Large + range bar** (red/green/amber bar with a dot showing where you are) · **Compact** (value and delta on one line) |
+| Glucose colours | Classic (red/green/amber) · Colour-blind friendly · Soft · White in range · Night (dimmed) · Cosmic fox (magenta / cyan / orange) |
+| Glucose ring | Off · **Top gauge** (arc along the top edge with a marker in the current colour) · **Halo** (thin ring round the edge in the current glucose colour). Hidden in always-on. |
+| Seconds | off / on (off is better for battery) |
+| Night dimming | Off · 22:00–07:00 · 23:00–06:00 · 21:00–06:00 · Always (always-on is dim already) |
+
+Your look is included in **Export settings** and restored by **Import settings**.
+
+**How it works.** Android lets only the system face editor change a face's own options, so the
+face has none. Instead the look travels with the glucose data: the phone sends it to the watch
+app, and the GlucoFace complication packs it into its RANGED_VALUE *min* / *max*
+(`shared/FaceStyle.kt`; the value is still the glucose zone). The face decodes those numbers and
+draws background, clock, hands, colours and ring from them. Your photo travels the same way, as
+the complication's small image (256×256 JPEG). So:
+- keep the **glucose slot** set to *Glucose (GlucoFace)*. With another source in that slot the
+  face falls back to a plain digital look;
+- the look changes only while the watch app runs normally (no extra wakeups: it is sent once,
+  then reused with every reading).
+
+## Customising on the watch
+
+On the watch (long-press the face → **Customise**) you now only pick **complications**: tap any
+slot to change its data source, or set it to *Empty* to hide it.
 
 Complication slots:
 
 | Slot | Position | Default | Shows |
 |------|----------|---------|-------|
-| Glucose | top centre | Glucose (GlucoFace) | value + trend, delta + age, colour by range |
+| Glucose | top centre (the slot covers the screen so the glucose ring can follow the edge; you tap the number) | Glucose (GlucoFace) | value + trend, delta + age, colour by range, optional ring |
 | Left / right edge | curved along the bezel at 9 and 3 o'clock | empty | curved, readable text (value + label, e.g. "82% Battery"); ranged values also get a progress band along the edge |
 | Bottom left / bottom right | below the time | watch battery / steps | short text or a value with a bar |
 | Bottom | lowest line | next calendar event | long text |
@@ -263,15 +331,16 @@ friendly* uses vermillion / sky blue / yellow (Okabe–Ito based). *White in ran
 out-of-range values. *Night* is dimmed. Under the value you see the delta and the reading's age,
 e.g. `+0.2 3m`.
 
-### Your own background photos
-Pick *Background → My photos*, then choose images in the photo picker of the face editor
-(on the phone). You can pick several. They rotate on every third wrist-raise or tap.
-Until you pick something, `bg_default.png` is shown.
+### Your own background photo
+In the builder, tap **Background → My photo** (or *Choose photo…*). The phone crops it to a
+square, shrinks it to 256×256 and sends it to the watch. A darkening layer keeps the numbers
+readable. Pick another photo any time.
 
 ### Fonts
 The time fonts are Google Fonts under the SIL Open Font License: Orbitron, Bebas Neue, Space
-Mono and Comfortaa. They are bundled in `watchface/src/main/res/font/`, cut down to the digits
-and the colon (about 19 KB together). Licences are in `watchface/fonts/`.
+Mono, Comfortaa, Doto (dot matrix), Silkscreen (pixel), Rubik Mono One (brutal), Monoton (neon),
+Michroma (wide) and Bungee Hairline. They are bundled in `watchface/src/main/res/font/`, cut down
+to the digits and the colon (about 38 KB together). Licences are in `watchface/fonts/`.
 
 ### Your own GIF
 WFF has no picker for animated images, so a GIF has to be bundled into the APK:
@@ -282,7 +351,7 @@ WFF has no picker for animated images, so a GIF has to be bundled into the APK:
    60 frames would be ≈ 49 MB, which makes the face slow to load and can get it killed.
    Aim for ≤ 15 frames and ≤ 64 colours.
 3. Bump `versionCode` in `watchface/build.gradle.kts`, reinstall the phone app, press
-   **Install / update watch face**, and pick *Background → Animated*.
+   **Install / update watch face**, and pick *Background → Animated* in the builder.
 
 ### Changing the layout
 Everything visual lives in `watchface/src/main/res/raw/watchface.xml`, on a 450×450 canvas
@@ -296,12 +365,13 @@ style branches are repetitive. Edit the script, then regenerate from the project
 python3 watchface/tools/generate_watchface.py watchface/src/main/res/raw/watchface.xml
 ```
 
-Two Watch Face Format rules the layout relies on (breaking them makes options stop applying
-or slots disappear):
-- configurations (`ListConfiguration`, `BooleanConfiguration`) must **not be nested** inside each other in the Scene;
-- `ComplicationSlot`s must sit **outside** configurations and `Condition`s, at most 8 in total.
-  Combine options with a `Condition` expression instead, e.g.
-  `[CONFIGURATION.showSeconds] == "TRUE" && [CONFIGURATION.clockStyle] == "0"`.
+Everything style-dependent is drawn **inside** the glucose complication (slot 0, full screen,
+bottom of the Scene), because only there can the face read the style the builder sent. Options
+are combined with flat `Condition` expressions on the decoded fields, e.g. "seconds on and
+digital clock". Rules the layout relies on:
+- `ComplicationSlot`s must sit **outside** `Condition`s, at most 8 in total;
+- every supported complication type needs its own `<Complication>` block;
+- field order and radixes in the script's `CODE1` / `CODE2` must match `shared/FaceStyle.kt`.
 
 ## Checking the watch face XML
 
@@ -337,6 +407,11 @@ and lists each problem. The standalone WFF validator is also available at
 - **The editor won't re-apply a slot's default after reinstalling.** A slot that already has a data
   source keeps it. Tap the slot in the editor and pick the source you want.
 
+- **Builder changes don't show on the watch.** The look arrives through the glucose
+  complication, so the glucose slot must be *Glucose (GlucoFace)* and the watch app must be
+  1.7 or newer (the phone app updates it). It redraws with the next reading at the latest; the
+  watch also has to be reachable (Bluetooth or Wi-Fi). A plain digital face with a white number
+  means another source is in the glucose slot.
 - **The glucose slot is empty or shows "---".** Long-press → Customise → tap the glucose
   slot → choose **Glucose (GlucoFace)**. Wear OS may ask once for permission to show its data.
 - **No data on the watch.** Open GlucoFace on the watch. If it says "No reading yet", check the

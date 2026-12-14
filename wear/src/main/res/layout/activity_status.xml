@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Sizes and insets are set in StatusActivity from the real screen size, so the same layout
-  fits 40-47 mm watches. ScrollView keeps the button reachable (touch or rotating bezel).
+  fits 40-47 mm watches. ScrollView keeps everything reachable (touch or rotating bezel).
 -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/scroll"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#000000"
+    android:background="@drawable/bg_space"
     android:fillViewport="true"
     android:focusable="true"
     android:focusableInTouchMode="true"
@@ -26,7 +26,7 @@
             android:layout_height="wrap_content"
             android:includeFontPadding="false"
             android:maxLines="1"
-            android:textColor="#FFFFFF"
+            android:textColor="#FFF4EEFF"
             android:textStyle="bold" />
 
         <TextView
@@ -34,7 +34,31 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center"
-            android:textColor="#B0B0B0" />
+            android:textColor="#FFA79BC9" />
+
+        <TextView
+            android:id="@+id/snooze"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_pill_outline"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:textColor="#FF5CE1FF"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <com.g3rww.glucoface.shared.GlucoseGraphView
+            android:id="@+id/graph"
+            android:layout_width="match_parent"
+            android:layout_height="0dp" />
+
+        <TextView
+            android:id="@+id/tir"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:textColor="#FFA79BC9" />
 
         <TextView
             android:id="@+id/refresh"
@@ -45,7 +69,7 @@
             android:focusable="true"
             android:gravity="center"
             android:text="@string/refresh"
-            android:textColor="#000000"
+            android:textColor="#FF0B0A1F"
             android:textStyle="bold" />
 
         <TextView
@@ -56,15 +80,37 @@
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
-            android:textColor="#000000"
+            android:textColor="#FF0B0A1F"
             android:textStyle="bold"
             android:visibility="gone" />
+
+        <!-- Battery tracking -->
+        <TextView
+            android:id="@+id/batteryTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="@string/battery_title"
+            android:textColor="#FFFF7A2F"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/battery"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:textColor="#FFF4EEFF" />
+
+        <com.g3rww.glucoface.shared.BatteryGraphView
+            android:id="@+id/batteryGraph"
+            android:layout_width="match_parent"
+            android:layout_height="0dp" />
 
         <TextView
             android:id="@+id/about"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center"
-            android:textColor="#808080" />
+            android:textColor="#FF7D7399" />
     </LinearLayout>
 </ScrollView>

@@ -1,9 +1,27 @@
+<!-- Cosmic fox: geometric fox head with a star, on the starfield background -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- head -->
     <path
-        android:fillColor="#FF4DD0A1"
-        android:pathData="M54,28C54,28 38,46.5 38,56.5C38,65.6 45.2,73 54,73C62.8,73 70,65.6 70,56.5C70,46.5 54,28 54,28Z" />
+        android:fillColor="#FFFF7A2F"
+        android:pathData="M33,29L45,45L63,45L75,29L79,57L54,81L29,57Z" />
+    <!-- inner ears -->
+    <path
+        android:fillColor="#FF3B1F5C"
+        android:pathData="M36,37L42,45L37,47Z M72,37L66,45L71,47Z" />
+    <!-- cheeks -->
+    <path
+        android:fillColor="#FFFFE6D6"
+        android:pathData="M29,57L45,61L54,81Z M79,57L63,61L54,81Z" />
+    <!-- eyes and nose -->
+    <path
+        android:fillColor="#FF0B0A1F"
+        android:pathData="M45,53L48,56L45,59L42,56Z M63,53L66,56L63,59L60,56Z M51,76L57,76L54,80Z" />
+    <!-- star -->
+    <path
+        android:fillColor="#FF5CE1FF"
+        android:pathData="M80,22L81.5,26.5L86,28L81.5,29.5L80,34L78.5,29.5L74,28L78.5,26.5Z" />
 </vector>
