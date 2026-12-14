@@ -15,6 +15,9 @@ wearTiles = "1.4.1"
 protolayout = "1.2.1"
 concurrentFutures = "1.2.0"
 junit = "4.13.2"
+libadb = "3.1.1"
+conscrypt = "2.5.3"
+bouncycastle = "1.87"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
@@ -32,6 +35,10 @@ wear-protolayout = { module = "androidx.wear.protolayout:protolayout", version.r
 wear-protolayout-expression = { module = "androidx.wear.protolayout:protolayout-expression", version.ref = "protolayout" }
 concurrent-futures = { module = "androidx.concurrent:concurrent-futures", version.ref = "concurrentFutures" }
 junit = { module = "junit:junit", version.ref = "junit" }
+libadb = { module = "com.github.MuntashirAkon:libadb-android", version.ref = "libadb" }
+conscrypt-android = { module = "org.conscrypt:conscrypt-android", version.ref = "conscrypt" }
+bouncycastle-pkix = { module = "org.bouncycastle:bcpkix-jdk15to18", version.ref = "bouncycastle" }
+bouncycastle-prov = { module = "org.bouncycastle:bcprov-jdk15to18", version.ref = "bouncycastle" }
 work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version.ref = "work" }
 
 [plugins]

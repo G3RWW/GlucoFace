@@ -40,7 +40,7 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signing
         }
     }
@@ -48,6 +48,11 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    // BouncyCastle jars each carry this file; only one may go in the APK.
+    packaging {
+        resources.excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
     }
 
     // Validated watch face + token from :watchface:packageWatchFacePush ("Update watch face").
@@ -93,6 +98,11 @@ dependencies {
     implementation(libs.play.services.wearable)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.coroutines.play.services)
+    // Watch app first install over Wireless debugging (install/): ADB client, TLS 1.3, certificate.
+    implementation(libs.libadb)
+    implementation(libs.conscrypt.android)
+    implementation(libs.bouncycastle.pkix)
+    implementation(libs.bouncycastle.prov)
 }
 
 kotlin {

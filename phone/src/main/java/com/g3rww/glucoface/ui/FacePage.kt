@@ -185,6 +185,8 @@ class FacePage(host: MainActivity) : Page(host) {
         addView(updateInfo)
         updateButton = ui.outline("Update watch now", "sync") { updateWatch() }
         addView(updateButton)
+        addView(ui.label("New watch, or GlucoFace not on it yet? Install the watch app once over Wi-Fi:", 12f))
+        addView(ui.outline("Install watch app") { host.openOverlay(InstallPage(host)) })
     }
 
     private fun updateWatch() {
