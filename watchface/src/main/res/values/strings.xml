@@ -17,12 +17,22 @@
     <string name="font_tall">Tall</string>
     <string name="font_mono">Mono</string>
     <string name="font_rounded">Rounded</string>
+    <string name="font_dots">Dot matrix</string>
+    <string name="font_pixel">Pixel</string>
+    <string name="font_brutal">Brutal</string>
+    <string name="font_neon">Neon (cosmic)</string>
+    <string name="font_wide">Wide (space)</string>
+    <string name="font_hairline">Hairline</string>
 
     <string name="cfg_hand_style">Hand style</string>
     <string name="hand_classic">Classic</string>
     <string name="hand_slim">Slim</string>
     <string name="hand_skeleton">Outline</string>
     <string name="hand_lollipop">Lollipop</string>
+    <string name="hand_dots">Dot matrix</string>
+    <string name="hand_brutal">Brutal slab</string>
+    <string name="hand_comet">Comet</string>
+    <string name="hand_orbit">Orbit (planets)</string>
 
     <string name="cfg_glucose_colors">Glucose colours</string>
     <string name="gcolors_classic">Classic (red / green / amber)</string>
@@ -30,12 +40,14 @@
     <string name="gcolors_soft">Soft</string>
     <string name="gcolors_white">White in range</string>
     <string name="gcolors_night">Night (dimmed)</string>
+    <string name="gcolors_cosmic">Cosmic fox</string>
 
     <string name="cfg_background">Background</string>
     <string name="bg_black">Black (best battery)</string>
     <string name="bg_gradient">Gradient</string>
     <string name="bg_photo">My photos</string>
     <string name="bg_animated">Animated</string>
+    <string name="bg_cosmic">Cosmic fox</string>
 
     <string name="cfg_theme">Accent colour</string>
     <string name="color_mint">Mint</string>
@@ -44,6 +56,19 @@
     <string name="color_rose">Rose</string>
     <string name="color_violet">Violet</string>
     <string name="color_white">White</string>
+    <string name="color_fox">Cosmic fox</string>
+
+    <string name="cfg_glucose_ring">Glucose ring</string>
+    <string name="ring_off">Off</string>
+    <string name="ring_gauge">Top gauge</string>
+    <string name="ring_halo">Halo (whole edge)</string>
+
+    <string name="cfg_night_mode">Night mode (dim)</string>
+    <string name="night_off">Off</string>
+    <string name="night_22_07">22:00–07:00</string>
+    <string name="night_23_06">23:00–06:00</string>
+    <string name="night_21_06">21:00–06:00</string>
+    <string name="night_always">Always dim</string>
 
     <string name="cfg_show_seconds">Seconds (uses more battery)</string>
 </resources>

@@ -3,6 +3,8 @@ package com.g3rww.glucoface.sync
 import android.content.Context
 import com.g3rww.glucoface.shared.DataMapCodec
 import com.g3rww.glucoface.shared.DataPaths
+import com.g3rww.glucoface.shared.GlucoseHistory
+import com.g3rww.glucoface.shared.GlucosePoint
 import com.g3rww.glucoface.shared.GlucoseReading
 import com.g3rww.glucoface.shared.GlucoseSettings
 import com.g3rww.glucoface.shared.asWriter
@@ -29,6 +31,16 @@ object WearSync {
             DataMapCodec.writeSettings(settings, dataMap.asWriter())
             if (force) dataMap.putLong(DataPaths.KEY_SENT_AT, System.currentTimeMillis())
         }.asPutDataRequest().setUrgent()
+        Wearable.getDataClient(context).putDataItem(request).await()
+    }
+
+    /** Graph history (24 h), sent on "Sync now" so a new or reinstalled watch has a full graph. */
+    suspend fun sendHistory(context: Context, points: List<GlucosePoint>) {
+        if (points.isEmpty()) return
+        val request = PutDataMapRequest.create(DataPaths.HISTORY).apply {
+            dataMap.putString(DataPaths.KEY_POINTS, GlucoseHistory.encode(points))
+            dataMap.putLong(DataPaths.KEY_SENT_AT, System.currentTimeMillis())
+        }.asPutDataRequest()
         Wearable.getDataClient(context).putDataItem(request).await()
     }
 

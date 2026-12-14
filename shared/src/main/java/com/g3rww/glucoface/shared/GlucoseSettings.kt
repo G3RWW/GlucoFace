@@ -17,4 +17,10 @@ data class GlucoseSettings(
     val nightscoutToken: String = "",
     /** Let the watch call Nightscout itself (Wi-Fi/LTE) when the phone has gone quiet. */
     val watchStandaloneFallback: Boolean = false,
+    /** Vibrate on the watch when glucose goes below / above these limits. */
+    val alertsEnabled: Boolean = false,
+    val alertLowMgdl: Double = 70.0,   // 3.9 mmol/L
+    val alertHighMgdl: Double = 250.0, // 13.9 mmol/L
+    /** Alert when no reading has arrived for this many minutes (0 = off). */
+    val alertNoDataMin: Int = 20,
 )

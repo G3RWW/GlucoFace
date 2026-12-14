@@ -15,6 +15,7 @@ class NightscoutFallbackWorker(context: Context, params: WorkerParameters) : Cor
         val settings = store.settings()
         if (!settings.watchStandaloneFallback || settings.nightscoutUrl.isBlank()) return Result.success()
 
+        com.g3rww.glucoface.data.BatteryTracker.countWake(applicationContext)
         val latest = store.latestReading()
         if (latest != null && latest.ageMillis() < PHONE_FRESH_MS) return Result.success()
 

@@ -14,8 +14,8 @@ android {
         applicationId = "com.g3rww.glucoface"
         minSdk = 33 // Watch Face Push library minimum
         targetSdk = 35
-        versionCode = 5
-        versionName = "1.4"
+        versionCode = 6
+        versionName = "1.5"
     }
 
     buildTypes {

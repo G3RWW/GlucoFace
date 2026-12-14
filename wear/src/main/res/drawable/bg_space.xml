@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cosmic fox background: deep violet glow fading to near-black (dark = cheap on OLED) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:centerX="0.5"
+        android:centerY="0.2"
+        android:gradientRadius="80%p"
+        android:startColor="#FF2A1648"
+        android:endColor="#FF05040E"
+        android:type="radial" />
+</shape>

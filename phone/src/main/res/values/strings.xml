@@ -31,6 +31,35 @@
     <string name="face_none">This build has no watch face bundled.</string>
     <string name="update_face">Update watch now (app + watch face)</string>
     <string name="face_send_failed">Updating the watch failed: %1$s</string>
+    <string name="graph_info">Last %1$d h · tap to change</string>
+    <string name="graph_info_tir">Last %1$d h · in range %2$d%% of 24 h · tap to change</string>
+
+    <string name="section_alerts">Alerts on the watch</string>
+    <string name="alerts_enabled">Vibrate on the watch for low, high and missing data</string>
+    <string name="alert_low_hint">Alert below</string>
+    <string name="alert_high_hint">Alert above</string>
+    <string name="alert_no_data_hint">No-data alert after (min, 0 = off)</string>
+    <string name="alerts_help">Lows repeat every 15 min, highs every hour, until back in range or snoozed (buttons on the alert and in the watch app). Below 3.1 mmol/L (55 mg/dL) alerts every 5 min even when snoozed. xDrip+ alarms on the phone keep working as before. On the watch, allow GlucoFace notifications when asked.</string>
+    <string name="invalid_alerts">Check the alert limits: “below” must be lower than “above”.</string>
+
+    <string name="section_battery">Watch battery</string>
+    <string name="battery_none">No battery data from the watch yet. The watch app records the level with each reading and sends it every 30 min.</string>
+    <string name="battery_charging">Now %1$d%%, charging</string>
+    <string name="battery_level">Now %1$d%%</string>
+    <string name="battery_since_charge">Since unplugged %1$s ago: %2$.1f%% per hour</string>
+    <string name="battery_last_hour">Last hour: %1$.1f%% per hour</string>
+    <string name="battery_left">Estimated time left: %1$s</string>
+    <string name="battery_wakes">GlucoFace woke the watch %1$d times in 24 h (one per reading is normal: ~288)</string>
+    <string name="battery_help">Rough guide for a Galaxy Watch8 Classic: under 2%/h is good, 3–4%/h is typical with always-on display, above 5%/h something is keeping the watch awake. For a per-app breakdown run tools/battery-report.ps1 on the PC (see README).</string>
+
+    <string name="section_backup">Backup</string>
+    <string name="export_settings">Export settings</string>
+    <string name="import_settings">Import settings</string>
+    <string name="backup_help">Saves source, units, range, alerts and Nightscout details (including the token, so keep the file private) to a file. Watch face customisation lives on the watch and is kept there.</string>
+    <string name="exported">Settings exported</string>
+    <string name="imported">Settings imported and sent to the watch</string>
+    <string name="backup_failed">Couldn\'t read or write the file: %1$s</string>
+
     <string name="section_about">About</string>
     <string name="about_phone">Phone app: %1$s (%2$d)</string>
     <string name="about_face_bundled">Watch face in this app: v%1$d</string>

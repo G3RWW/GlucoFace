@@ -10,11 +10,26 @@
         android:orientation="vertical"
         android:padding="20dp">
 
-        <TextView
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/app_name"
-            android:textAppearance="?attr/textAppearanceHeadlineSmall" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginEnd="10dp"
+                android:contentDescription="@null"
+                android:src="@mipmap/ic_launcher" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/app_name"
+                android:textAppearance="?attr/textAppearanceHeadlineSmall"
+                android:textColor="?attr/colorPrimary" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/status"
@@ -22,6 +37,21 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:textAppearance="?attr/textAppearanceBodyLarge" />
+
+        <!-- Glucose graph: tap to switch 3 / 6 / 12 / 24 h -->
+        <com.g3rww.glucoface.shared.GlucoseGraphView
+            android:id="@+id/graph"
+            android:layout_width="match_parent"
+            android:layout_height="170dp"
+            android:layout_marginTop="12dp"
+            android:clickable="true"
+            android:focusable="true" />
+
+        <TextView
+            android:id="@+id/graphInfo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="?attr/textAppearanceBodySmall" />
 
         <!-- Data source -->
         <TextView
@@ -152,6 +182,77 @@
             </com.google.android.material.textfield.TextInputLayout>
         </LinearLayout>
 
+        <!-- Alerts on the watch -->
+        <TextView
+            style="@style/SectionTitle"
+            android:text="@string/section_alerts" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/alertsEnabled"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/alerts_enabled" />
+
+        <LinearLayout
+            android:id="@+id/alertSection"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <com.google.android.material.textfield.TextInputLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:hint="@string/alert_low_hint">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/alertLow"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="numberDecimal" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.textfield.TextInputLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:hint="@string/alert_high_hint">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/alertHigh"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="numberDecimal" />
+                </com.google.android.material.textfield.TextInputLayout>
+            </LinearLayout>
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:hint="@string/alert_no_data_hint">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/alertNoData"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="number" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/alerts_help"
+                android:textAppearance="?attr/textAppearanceBodySmall" />
+        </LinearLayout>
+
         <Button
             android:id="@+id/save"
             android:layout_width="match_parent"
@@ -189,6 +290,65 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:text="@string/face_help"
+            android:textAppearance="?attr/textAppearanceBodySmall" />
+
+        <!-- Watch battery, from the watch app's own tracking -->
+        <TextView
+            style="@style/SectionTitle"
+            android:text="@string/section_battery" />
+
+        <TextView
+            android:id="@+id/watchBattery"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="?attr/textAppearanceBodyMedium" />
+
+        <com.g3rww.glucoface.shared.BatteryGraphView
+            android:id="@+id/batteryGraph"
+            android:layout_width="match_parent"
+            android:layout_height="130dp"
+            android:layout_marginTop="8dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/battery_help"
+            android:textAppearance="?attr/textAppearanceBodySmall" />
+
+        <!-- Backup -->
+        <TextView
+            style="@style/SectionTitle"
+            android:text="@string/section_backup" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/exportSettings"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/export_settings" />
+
+            <Button
+                android:id="@+id/importSettings"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:text="@string/import_settings" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/backup_help"
             android:textAppearance="?attr/textAppearanceBodySmall" />
 
         <!-- About: versions of everything, to check what is installed -->
