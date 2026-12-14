@@ -12,7 +12,10 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import com.g3rww.glucoface.alert.GlucoseAlerts
 import com.g3rww.glucoface.complication.GlucoseComplicationService
+import com.g3rww.glucoface.shared.GlucoseHistory
+import com.g3rww.glucoface.shared.GlucosePoint
 import com.g3rww.glucoface.shared.GlucoseReading
 import com.g3rww.glucoface.shared.GlucoseSettings
 import com.g3rww.glucoface.shared.PrefsStore
@@ -33,9 +36,17 @@ object GlucoseUpdates {
             refreshComplications(context)
             return
         }
-        store.saveReading(reading)
+        store.saveReading(reading) // also adds it to the graph history
         refreshComplications(context)
         scheduleStaleCheck(context, reading)
+        GlucoseAlerts.onReading(context, reading, store.settings())
+        BatteryTracker.sample(context)
+    }
+
+    /** Graph history sent by the phone (after "Sync now" or a reinstall). */
+    fun onHistory(context: Context, points: List<GlucosePoint>) {
+        val store = PrefsStore(context)
+        store.saveHistory(GlucoseHistory.merge(store.history(), points))
     }
 
     fun onSettings(context: Context, settings: GlucoseSettings) {
@@ -43,6 +54,7 @@ object GlucoseUpdates {
         val wasFallback = store.settings().watchStandaloneFallback
         store.saveSettings(settings)
         refreshComplications(context)
+        GlucoseAlerts.onSettings(context, settings)
         // Only touch WorkManager when the fallback is or was on, so it never starts otherwise.
         if (wasFallback || settings.watchStandaloneFallback) updateFallbackSchedule(context, settings)
     }

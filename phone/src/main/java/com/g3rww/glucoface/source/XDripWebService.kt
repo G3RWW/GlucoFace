@@ -1,5 +1,6 @@
 package com.g3rww.glucoface.source
 
+import com.g3rww.glucoface.shared.GlucosePoint
 import com.g3rww.glucoface.shared.GlucoseReading
 import com.g3rww.glucoface.shared.NightscoutClient
 
@@ -15,4 +16,7 @@ object XDripWebService {
     /** @throws java.io.IOException when the web service is off or xDrip+ is not running. */
     suspend fun fetchLatest(): GlucoseReading? =
         NightscoutClient.fetchLatest(BASE_URL, token = "")?.copy(source = "xDrip+")
+
+    /** Last 24 h for the graph. */
+    suspend fun fetchRecent(): List<GlucosePoint> = NightscoutClient.fetchRecent(BASE_URL, token = "")
 }

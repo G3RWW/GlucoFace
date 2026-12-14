@@ -11,10 +11,14 @@ import androidx.wear.watchface.complications.data.NoDataComplicationData
 import androidx.wear.watchface.complications.data.PlainComplicationText
 import androidx.wear.watchface.complications.data.RangedValueComplicationData
 import androidx.wear.watchface.complications.data.ShortTextComplicationData
+import androidx.wear.watchface.complications.data.SmallImage
+import androidx.wear.watchface.complications.data.SmallImageType
 import androidx.wear.watchface.complications.data.TimeDifferenceComplicationText
 import androidx.wear.watchface.complications.data.TimeDifferenceStyle
 import androidx.wear.watchface.complications.datasource.ComplicationRequest
 import androidx.wear.watchface.complications.datasource.SuspendingComplicationDataSourceService
+import com.g3rww.glucoface.data.FacePhoto
+import com.g3rww.glucoface.shared.FaceStyle
 import com.g3rww.glucoface.shared.GlucoseFormat
 import com.g3rww.glucoface.shared.GlucoseReading
 import com.g3rww.glucoface.shared.GlucoseSettings
@@ -32,25 +36,30 @@ import java.util.concurrent.TimeUnit
  *   value = GlucoseZone (0..4) -> face colours the number red / green / amber / grey
  *   text  = "7.4↗"
  *   title = "+0.2 3m"          (age counts up on its own, no wakeups needed)
+ *   min / max = the face style picked in the phone app's builder (shared/FaceStyle.kt);
+ *               the GlucoFace face decodes it, so the look needs no watch editor
+ *   small image = the builder's background photo, when "My photo" is picked
  */
 class GlucoseComplicationService : SuspendingComplicationDataSourceService() {
 
     override fun getPreviewData(type: ComplicationType): ComplicationData? {
         val now = System.currentTimeMillis()
         val sample = GlucoseReading(124.0, now - 2 * 60_000, "FortyFiveUp", 4.0, "preview")
-        return build(type, sample, GlucoseSettings(), now)
+        val store = PrefsStore(this)
+        return build(type, sample, GlucoseSettings(), store.faceStyle(), now)
     }
 
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData? {
         val store = PrefsStore(this)
         val reading = store.latestReading() ?: return NoDataComplicationData()
-        return build(request.complicationType, reading, store.settings(), System.currentTimeMillis())
+        return build(request.complicationType, reading, store.settings(), store.faceStyle(), System.currentTimeMillis())
     }
 
     private fun build(
         type: ComplicationType,
         reading: GlucoseReading,
         settings: GlucoseSettings,
+        style: FaceStyle,
         now: Long,
     ): ComplicationData? {
         val stale = reading.isStale(now)
@@ -68,13 +77,20 @@ class GlucoseComplicationService : SuspendingComplicationDataSourceService() {
             ComplicationType.RANGED_VALUE ->
                 RangedValueComplicationData.Builder(
                     GlucoseZone.of(reading, settings, now),
-                    GlucoseZone.MIN,
-                    GlucoseZone.MAX,
+                    style.rangeMin(),
+                    style.rangeMax(),
                     description,
                 )
                     .setText(main)
                     .setTitle(ageWithDelta)
                     .setTapAction(openStatus())
+                    .apply {
+                        if (style.background == FaceStyle.BACKGROUND_PHOTO) {
+                            FacePhoto.icon(this@GlucoseComplicationService)?.let {
+                                setSmallImage(SmallImage.Builder(it, SmallImageType.PHOTO).build())
+                            }
+                        }
+                    }
                     .build()
 
             ComplicationType.SHORT_TEXT ->

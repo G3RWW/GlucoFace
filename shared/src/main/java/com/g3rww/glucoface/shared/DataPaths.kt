@@ -46,4 +46,24 @@ object DataPaths {
     const val KEY_NS_URL = "nsUrl"
     const val KEY_NS_TOKEN = "nsToken"
     const val KEY_WATCH_FALLBACK = "watchFallback"
+    const val KEY_ALERTS = "alerts"
+    const val KEY_ALERT_LOW = "alertLow"
+    const val KEY_ALERT_HIGH = "alertHigh"
+    const val KEY_ALERT_NO_DATA = "alertNoData"
+
+    /** Recent readings for the graph (GlucoseHistory string), phone -> watch on "Sync now". */
+    const val HISTORY = "$PREFIX/history"
+    const val KEY_POINTS = "points"
+
+    /** Watch face look from the phone's face builder (FaceStyle codes) and its photo (JPEG asset). */
+    const val FACE_STYLE = "$PREFIX/face-style"
+    const val KEY_CODE1 = "code1"
+    const val KEY_CODE2 = "code2"
+    const val FACE_PHOTO = "$PREFIX/face-photo"
+    const val KEY_PHOTO = "photo"
+
+    /** Watch battery log (BatteryLog string) + GlucoFace wakeups, watch -> phone. */
+    const val BATTERY = "$PREFIX/battery"
+    const val KEY_SAMPLES = "samples"
+    const val KEY_WAKES_24H = "wakes24h"
 }

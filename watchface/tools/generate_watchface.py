@@ -6,29 +6,93 @@ After editing, regenerate from the project root:
 
     python3 watchface/tools/generate_watchface.py watchface/src/main/res/raw/watchface.xml
 
+The look (clock, fonts, hands, colours, background, ring, night mode, seconds) is chosen in the
+phone app's face builder and reaches the face through the GlucoFace complication (see FIELD
+below), so the face has no options of its own in the Customise screen except the complications.
+Everything style-dependent is therefore drawn inside the glucose complication slot, which covers
+the whole screen and sits at the bottom of the Scene.
+
 WFF rules this layout depends on:
-  - configurations (ListConfiguration/BooleanConfiguration) must not be nested in the Scene
-  - ComplicationSlots must sit outside configurations and Conditions (max 8 slots)
+  - ComplicationSlots must sit outside Conditions (max 8 slots)
+  - every supported complication type needs a <Complication> block
 """
 import sys
 out = sys.argv[1]
 W = 450
 C = W // 2
 
-# Glucose colours come from the "Glucose colours" theme picked in the editor
-# (ColorConfiguration glucoseColors: low, in range, high, stale).
-LOW = "[CONFIGURATION.glucoseColors.0]"
-INRANGE = "[CONFIGURATION.glucoseColors.1]"
-HIGH = "[CONFIGURATION.glucoseColors.2]"
-STALE = "[CONFIGURATION.glucoseColors.3]"
 GLUCOSE_PROVIDER = "com.g3rww.glucoface/com.g3rww.glucoface.complication.GlucoseComplicationService"
+
+# Glide animation for anything that follows the glucose value. WFF animates a Transform only
+# when its value changes, i.e. once per reading (~every 5 min) for under a second.
+GLIDE = '<Animation interpolation="EASE_OUT" duration="0.8" fps="30" />'
+
+# ---------------------------------------------------------------------------------------------
+# Style comes from the phone app's face builder, not from the watch's Customise screen.
+# The GlucoFace complication packs it into the RANGED_VALUE min / max (shared/FaceStyle.kt):
+#   min = -1 - code1, max = 1000 + code2; each code is a mixed-radix number of option indexes.
+# Field order and radixes MUST match FaceStyle.CODE1 / CODE2.
+# ---------------------------------------------------------------------------------------------
+CODE1 = [("clockStyle", 3), ("handStyle", 8), ("accent", 7), ("glucoseStyle", 3), ("glucoseColors", 6), ("ring", 3)]
+CODE2 = [("timeFont", 11), ("nightMode", 5), ("seconds", 2), ("background", 7)]
+_A = "(-1 - [COMPLICATION.RANGED_VALUE_MIN])"
+_B = "([COMPLICATION.RANGED_VALUE_MAX] - 1000)"
+FIELD = {}
+for _code, _fields in ((_A, CODE1), (_B, CODE2)):
+    _div = 1
+    for _name, _radix in _fields:
+        # digit = floor(code / div) - floor(code / (div * radix)) * radix   (exact for small ints)
+        FIELD[_name] = f"(floor({_code} / {_div}) - floor({_code} / {_div * _radix}) * {_radix})"
+        _div *= _radix
+
+def is_(field, value):
+    return f"{FIELD[field]} == {value}"
+
+def all_of(*terms):
+    return " &amp;&amp; ".join(t for t in terms if t)
+
+# Accent colours (FaceStyle.ACCENTS) and glucose themes: low, in range, high, stale (FaceStyle.GLUCOSE_PALETTES).
+ACCENTS = ["#FF4DD0A1", "#FF7FC8FF", "#FFFFC857", "#FFFF7AA2", "#FFB39DFF", "#FFFFFFFF", "#FFFF7A2F"]
+GLUCOSE_COLORS = [
+    ("#FFFF5C5C", "#FF6EF0A0", "#FFFFC14D", "#FF8C8C8C"),  # classic red / green / amber
+    ("#FFFF7A3D", "#FF56B4E9", "#FFF0E442", "#FF8C8C8C"),  # colour-blind friendly (Okabe-Ito based)
+    ("#FFFF8FA3", "#FF8EE6C9", "#FFFFD38A", "#FF8C8C8C"),  # soft
+    ("#FFFF6B6B", "#FFFFFFFF", "#FFFFD166", "#FF7A7A7A"),  # white in range
+    ("#FFB34747", "#FF4F9E72", "#FFB38A3A", "#FF5A5A5A"),  # night, dimmed
+    ("#FFFF4F8B", "#FF5CE1FF", "#FFFF9A3C", "#FF6E6A8C"),  # cosmic fox
+]
+NEUTRAL = "#FFE0E0E0"  # icons / progress in the user's own complications (they can't read the style)
 
 def ind(s, n):
     pad = " " * n
     return "\n".join(pad + l if l.strip() else l for l in s.strip("\n").split("\n"))
 
 V = "[COMPLICATION.RANGED_VALUE_VALUE]"
-GSTYLE = "[CONFIGURATION.glucoseStyle]"
+STATES = (("stale", 3, f"{V} &gt; 3"), ("high", 2, f"{V} &gt; 2"), ("low", 0, f"{V} &lt; 1"), ("ok", 1, None))
+
+# Something to draw when no branch applies: fully transparent.
+NOTHING = '''<PartDraw x="0" y="0" width="1" height="1">
+  <Rectangle x="0" y="0" width="1" height="1">
+    <Fill color="#00000000" />
+  </Rectangle>
+</PartDraw>'''
+
+def flat_condition(name, branches, default=NOTHING, ambient_alpha=None):
+    """branches: [(expression name, expression, body)] -> Group with one Condition (first match wins)."""
+    exprs = "\n".join(f'<Expression name="{n}">{e}</Expression>' for n, e, _ in branches)
+    compares = "\n".join(f'<Compare expression="{n}">\n{ind(body, 2)}\n</Compare>' for n, _, body in branches)
+    variant = f'\n  <Variant mode="AMBIENT" target="alpha" value="{ambient_alpha}" />' if ambient_alpha is not None else ""
+    return f'''<Group name="{name}" x="0" y="0" width="{W}" height="{W}">{variant}
+  <Condition>
+    <Expressions>
+{ind(exprs, 6)}
+    </Expressions>
+{ind(compares, 4)}
+    <Default>
+{ind(default, 6)}
+    </Default>
+  </Condition>
+</Group>'''
 
 def text_part(x, y, w, h, size, color, expr, align="CENTER", weight="BOLD"):
     return f'''<PartText x="{x}" y="{y}" width="{w}" height="{h}">
@@ -39,96 +103,189 @@ def text_part(x, y, w, h, size, color, expr, align="CENTER", weight="BOLD"):
   </Text>
 </PartText>'''
 
-def glucose_text(color):
-    return text_part(0, 0, 260, 74, 66, color, "[COMPLICATION.TEXT]")
+# ------------------------------------------------------------------ background
+scrim = f'''<!-- Darken the image so text stays readable -->
+<PartDraw x="0" y="0" width="{W}" height="{W}">
+  <Rectangle x="0" y="0" width="{W}" height="{W}">
+    <Fill color="#73000000" />
+  </Rectangle>
+</PartDraw>'''
+BLACK = f'''<PartDraw x="0" y="0" width="{W}" height="{W}">
+  <Rectangle x="0" y="0" width="{W}" height="{W}">
+    <Fill color="#FF000000" />
+  </Rectangle>
+</PartDraw>'''
+BACKGROUNDS = [
+    (1, f'''<PartDraw x="0" y="0" width="{W}" height="{W}">
+  <Rectangle x="0" y="0" width="{W}" height="{W}">
+    <Fill color="#FF000000">
+      <RadialGradient centerX="{C}" centerY="140" radius="330" colors="#FF1C2B3A #FF000000" positions="0 1" />
+    </Fill>
+  </Rectangle>
+</PartDraw>'''),
+    # 2: photo picked in the phone app; the GlucoFace complication carries it as its small image.
+    (2, f'''<PartImage x="0" y="0" width="{W}" height="{W}">
+  <Image resource="[COMPLICATION.SMALL_IMAGE]" />
+</PartImage>
+{scrim}'''),
+    # 3: bundled GIF (res/drawable/bg_anim.gif). Plays once on wake / tap, never loops.
+    (3, f'''<PartAnimatedImage x="0" y="0" width="{W}" height="{W}">
+  <AnimatedImage resource="bg_anim" format="AGIF" />
+  <AnimationController play="TAP ON_VISIBLE" />
+</PartAnimatedImage>
+{scrim}'''),
+    (4, f'''<PartImage x="0" y="0" width="{W}" height="{W}">
+  <Image resource="bg_cosmic" />
+</PartImage>'''),
+    # 5: Cosmic fox animated: the constellation draws itself on wake / tap, then holds.
+    (5, f'''<PartAnimatedImage x="0" y="0" width="{W}" height="{W}">
+  <AnimatedImage resource="bg_cosmic_anim" format="AGIF" />
+  <AnimationController play="TAP ON_VISIBLE" />
+</PartAnimatedImage>'''),
+]
+background = "<!-- Background (hidden in always-on: AOD stays black) -->\n" + flat_condition(
+    "background", [(f"bg{i}", is_("background", i), body) for i, body in BACKGROUNDS], default=BLACK, ambient_alpha=0)
+
+date = f'''<!-- Day / month, straight from the system clock -->
+<PartText x="85" y="52" width="280" height="42">
+  <Variant mode="AMBIENT" target="alpha" value="170" />
+  <Text align="CENTER">
+    <Font family="SYNC_TO_DEVICE" size="30" weight="BOLD" color="#FFE0E0E0">
+      <Template>%s %s %s<Parameter expression="[DAY_OF_WEEK_S]" /><Parameter expression="[DAY]" /><Parameter expression="[MONTH_S]" /></Template>
+    </Font>
+  </Text>
+</PartText>'''
+
+# ------------------------------------------------------------------ dial
+def ticks(accent):
+    out = []
+    for i in range(12):
+        major = i % 3 == 0
+        w, h = (8, 26) if major else (4, 16)
+        color = accent if major else "#FFBDBDBD"
+        out.append(f'''<PartDraw x="0" y="0" width="{W}" height="{W}" angle="{i*30}" pivotX="0.5" pivotY="0.5">
+  <RoundRectangle x="{C - w//2}" y="8" width="{w}" height="{h}" cornerRadiusX="{w//2}" cornerRadiusY="{w//2}">
+    <Fill color="{color}" />
+  </RoundRectangle>
+</PartDraw>''')
+    return "\n".join(out)
+
+dial = "<!-- Hour markers for the analog styles (dimmed in always-on) -->\n" + flat_condition(
+    "dial", [(f"dial{a}", all_of(f"{FIELD['clockStyle']} != 0", is_("accent", a)), ticks(col)) for a, col in enumerate(ACCENTS)],
+    ambient_alpha=110)
+
+# ------------------------------------------------------------------ glucose ring
+RING_R = 221            # outermost band; hour markers end at radius 217
+G_A0, G_SPAN = -50, 100  # top gauge: 10 o'clock .. 2 o'clock through 12
+
+def ring_arc(a0, a1, color, thick=6):
+    return f'''<Arc centerX="{C}" centerY="{C}" width="{2 * RING_R}" height="{2 * RING_R}" startAngle="{a0}" endAngle="{a1}">
+  <Stroke color="{color}" thickness="{thick}" cap="ROUND" />
+</Arc>'''
+
+def gauge(pal, color, stale):
+    third = G_SPAN / 3
+    track = "\n".join(ring_arc(round(G_A0 + k * third + (2 if k else 0)), round(G_A0 + (k + 1) * third - (2 if k < 2 else 0)), c)
+                      for k, c in enumerate((pal[0], pal[1], pal[2])))
+    parts = [f'''<Group name="gaugeTrack" x="0" y="0" width="{W}" height="{W}" alpha="70">
+  <PartDraw x="0" y="0" width="{W}" height="{W}">
+{ind(track, 4)}
+  </PartDraw>
+</Group>''']
+    if not stale:
+        parts.append(f'''<PartDraw x="0" y="0" width="{W}" height="{W}">
+  <Arc centerX="{C}" centerY="{C}" width="{2 * RING_R}" height="{2 * RING_R}" startAngle="{G_A0}" endAngle="{G_A0}">
+    <Transform target="endAngle" value="{G_A0} + {V} / 3 * {G_SPAN}">
+      {GLIDE}
+    </Transform>
+    <Stroke color="{color}" thickness="6" cap="ROUND" />
+  </Arc>
+</PartDraw>
+<PartDraw x="0" y="0" width="{W}" height="{W}" pivotX="0.5" pivotY="0.5">
+  <Transform target="angle" value="{G_A0} + {V} / 3 * {G_SPAN}">
+    {GLIDE}
+  </Transform>
+  <Ellipse x="{C - 8}" y="{C - RING_R - 8}" width="16" height="16">
+    <Fill color="#FFFFFFFF" />
+    <Stroke color="{color}" thickness="3" />
+  </Ellipse>
+</PartDraw>''')
+    return "\n".join(parts)
+
+def halo(color):
+    return f'''<PartDraw x="0" y="0" width="{W}" height="{W}">
+  <Ellipse x="{C - RING_R}" y="{C - RING_R}" width="{2 * RING_R}" height="{2 * RING_R}">
+    <Stroke color="{color}" thickness="5" />
+  </Ellipse>
+</PartDraw>'''
+
+ring_branches = []
+for ring, rid in (("gauge", 1), ("halo", 2)):
+    for t, pal in enumerate(GLUCOSE_COLORS):
+        for state, idx, test in STATES:
+            body = gauge(pal, pal[idx], state == "stale") if ring == "gauge" else halo(pal[idx])
+            ring_branches.append((f"{ring}{t}_{state}", all_of(is_("ring", rid), is_("glucoseColors", t), test), body))
+ring_layer = "<!-- Glucose ring: top gauge or halo, in the current glucose colour (hidden in always-on) -->\n" + flat_condition(
+    "glucoseRing", ring_branches, ambient_alpha=0)
+
+# ------------------------------------------------------------------ glucose number
+GX, GY, GW, GH = 95, 96, 260, 106  # glucose number area
 
 def title_text(y, h, size, x=0, w=260, align="CENTER"):
     return text_part(x, y, w, h, size, "#FFBDBDBD", "[COMPLICATION.TITLE]", align, "NORMAL")
 
-# Range bar for the "Large + bar" style: red | green | amber over the 0..3 zone scale,
-# with a dot at the current zone (GlucoseZone keeps fresh values within 0..3).
-range_bar = f'''<PartDraw x="40" y="66" width="180" height="6">
+def glucose_text(color):
+    return text_part(0, 0, 260, 74, 66, color, "[COMPLICATION.TEXT]")
+
+def range_bar(pal):
+    return f'''<PartDraw x="40" y="66" width="180" height="6">
   <RoundRectangle x="0" y="0" width="58" height="6" cornerRadiusX="3" cornerRadiusY="3">
-    <Fill color="{LOW}" />
+    <Fill color="{pal[0]}" />
   </RoundRectangle>
   <RoundRectangle x="61" y="0" width="58" height="6" cornerRadiusX="3" cornerRadiusY="3">
-    <Fill color="{INRANGE}" />
+    <Fill color="{pal[1]}" />
   </RoundRectangle>
   <RoundRectangle x="122" y="0" width="58" height="6" cornerRadiusX="3" cornerRadiusY="3">
-    <Fill color="{HIGH}" />
+    <Fill color="{pal[2]}" />
   </RoundRectangle>
 </PartDraw>'''
+
 range_marker = f'''<PartDraw x="34" y="63" width="12" height="12">
-  <Transform target="x" value="34 + {V} * 60" />
+  <Transform target="x" value="34 + {V} * 60">
+    {GLIDE}
+  </Transform>
   <Ellipse x="0" y="0" width="12" height="12">
     <Fill color="#FFFFFFFF" />
     <Stroke color="#FF000000" thickness="2" />
   </Ellipse>
 </PartDraw>'''
 
-def glucose_block(style, color, stale):
-    if style == "compact":
+def glucose_block(style, pal, color, stale):
+    if style == 2:  # compact
         return "\n".join([
             text_part(0, 16, 150, 62, 50, color, "[COMPLICATION.TEXT]", "END"),
             title_text(30, 36, 22, x=160, w=100, align="START"),
         ])
-    if style == "bar":
-        parts = [text_part(0, 0, 260, 64, 56, color, "[COMPLICATION.TEXT]"), range_bar]
+    if style == 1:  # large + range bar
+        parts = [text_part(0, 0, 260, 64, 56, color, "[COMPLICATION.TEXT]"), range_bar(pal)]
         if not stale:
             parts.append(range_marker)
         parts.append(title_text(76, 30, 22))
         return "\n".join(parts)
     return "\n".join([glucose_text(color), title_text(72, 34, 26)])
 
-def glucose_condition():
-    branches = []
-    for style, prefix in (("compact", "c"), ("bar", "b"), ("large", "")):
-        for state, color in (("stale", STALE), ("high", HIGH), ("low", LOW), ("ok", INRANGE)):
-            body = ind(glucose_block(style, color, state == "stale"), 2)
-            if style == "large" and state == "ok":
-                branches.append(f"<Default>\n{body}\n</Default>")
-            else:
-                branches.append(f'<Compare expression="{prefix}{state}">\n{body}\n</Compare>')
-    exprs = []
-    for style, prefix, cond in (("compact", "c", f'{GSTYLE} == "2"'), ("bar", "b", f'{GSTYLE} == "1"'), ("large", "", None)):
-        for state, test in (("stale", f"{V} &gt; 3"), ("high", f"{V} &gt; 2"), ("low", f"{V} &lt; 1"), ("ok", None)):
-            if style == "large" and state == "ok":
-                continue
-            terms = [t for t in (cond, test) if t]
-            exprs.append(f'<Expression name="{prefix}{state}">{" &amp;&amp; ".join(terms)}</Expression>')
-    return f'''<Condition>
-  <Expressions>
-{ind(chr(10).join(exprs), 4)}
-  </Expressions>
-{ind(chr(10).join(branches), 2)}
-</Condition>'''
-
-def tick(i):
-    major = i % 3 == 0
-    w, h = (8, 26) if major else (4, 16)
-    color = "[CONFIGURATION.theme.0]" if major else "#FFBDBDBD"
-    return f'''<PartDraw x="0" y="0" width="{W}" height="{W}" angle="{i*30}" pivotX="0.5" pivotY="0.5">
-  <RoundRectangle x="{C - w//2}" y="8" width="{w}" height="{h}" cornerRadiusX="{w//2}" cornerRadiusY="{w//2}">
-    <Fill color="{color}" />
-  </RoundRectangle>
-</PartDraw>'''
-
-def hand(name, expr, w, top, length, color, tail=18):
-    return f'''<!-- {name} hand -->
-<PartDraw x="0" y="0" width="{W}" height="{W}" pivotX="0.5" pivotY="0.5">
-  <Transform target="angle" value="{expr}" />
-  <RoundRectangle x="{C - w//2}" y="{top}" width="{w}" height="{length + tail}" cornerRadiusX="{w//2}" cornerRadiusY="{w//2}">
-    <Fill color="{color}" />
-  </RoundRectangle>
-</PartDraw>'''
-
-ticks = "\n".join(tick(i) for i in range(12))
-dial = f'''<!-- Hour markers (analog styles). Dimmed in always-on. -->
-<Group name="dial" x="0" y="0" width="{W}" height="{W}">
-  <Variant mode="AMBIENT" target="alpha" value="110" />
-{ind(ticks, 2)}
+glucose_branches = []
+for style in (0, 1, 2):
+    for t, pal in enumerate(GLUCOSE_COLORS):
+        for state, idx, test in STATES:
+            glucose_branches.append((f"g{style}_{t}_{state}", all_of(is_("glucoseStyle", style), is_("glucoseColors", t), test),
+                                     glucose_block(style, pal, pal[idx], state == "stale")))
+glucose_layer = f'''<!-- Glucose number: style x colour theme x state -->
+<Group name="glucose" x="{GX}" y="{GY}" width="{GW}" height="{GH}">
+{ind(flat_condition("glucoseInner", glucose_branches, default=glucose_block(0, GLUCOSE_COLORS[0], GLUCOSE_COLORS[0][1], False)).replace(f'width="{W}" height="{W}">', f'width="{GW}" height="{GH}">', 1), 2)}
 </Group>'''
 
+# ------------------------------------------------------------------ hands
 def bar_hand(name, expr, w, length, color, tail=18, outline=False):
     paint = f'<Stroke color="{color}" thickness="3" />' if outline else f'<Fill color="{color}" />'
     return f'''<!-- {name} hand -->
@@ -151,16 +308,83 @@ def lollipop_hand(name, expr, w, length, dot, color):
   </Ellipse>
 </PartDraw>'''
 
+def dot_hand(name, expr, dot, step, start, length, color):
+    """Dot-matrix hand: a row of round dots (Nothing-style)."""
+    dots = "\n".join(
+        f'  <Ellipse x="{C - dot//2}" y="{C - r - dot//2}" width="{dot}" height="{dot}">\n    <Fill color="{color}" />\n  </Ellipse>'
+        for r in range(start, length + 1, step))
+    return f'''<!-- {name} hand -->
+<PartDraw x="0" y="0" width="{W}" height="{W}" pivotX="0.5" pivotY="0.5">
+  <Transform target="angle" value="{expr}" />
+{dots}
+</PartDraw>'''
+
+def slab_hand(name, expr, w, length, tail, color, window):
+    """Brutalist slab: square ends, a black window cut near the tip."""
+    return f'''<!-- {name} hand -->
+<PartDraw x="0" y="0" width="{W}" height="{W}" pivotX="0.5" pivotY="0.5">
+  <Transform target="angle" value="{expr}" />
+  <Rectangle x="{C - w//2}" y="{C - length}" width="{w}" height="{length + tail}">
+    <Fill color="{color}" />
+  </Rectangle>
+  <Rectangle x="{C - window//2}" y="{C - length + 8}" width="{window}" height="{window * 2}">
+    <Fill color="#FF000000" />
+  </Rectangle>
+</PartDraw>'''
+
+def comet_hand(name, expr, w, length, head, head_color):
+    """Comet: a tail that fades towards the centre, bright head with a soft glow."""
+    return f'''<!-- {name} hand -->
+<PartDraw x="0" y="0" width="{W}" height="{W}" pivotX="0.5" pivotY="0.5">
+  <Transform target="angle" value="{expr}" />
+  <RoundRectangle x="{C - w//2}" y="{C - length}" width="{w}" height="{length}" cornerRadiusX="{w//2}" cornerRadiusY="{w//2}">
+    <Fill color="#FFFFFFFF">
+      <LinearGradient startX="{C}" startY="{C - length}" endX="{C}" endY="{C}" colors="#E6FFFFFF #00FFFFFF" positions="0 1" />
+    </Fill>
+  </RoundRectangle>
+  <Ellipse x="{C - head}" y="{C - length - head//2}" width="{head * 2}" height="{head * 2}">
+    <Fill color="#33FFFFFF" />
+  </Ellipse>
+  <Ellipse x="{C - head//2}" y="{C - length}" width="{head}" height="{head}">
+    <Fill color="{head_color}" />
+  </Ellipse>
+</PartDraw>'''
+
+def planet(name, expr, radius, size, color, ring=False):
+    extra = (f'\n  <Ellipse x="{C - size}" y="{C - radius - size}" width="{size * 2}" height="{size * 2}">\n    <Stroke color="{color}" thickness="2" />\n  </Ellipse>') if ring else ""
+    return f'''<!-- {name} planet -->
+<PartDraw x="0" y="0" width="{W}" height="{W}" pivotX="0.5" pivotY="0.5">
+  <Transform target="angle" value="{expr}" />
+  <Ellipse x="{C - size//2}" y="{C - radius - size//2}" width="{size}" height="{size}">
+    <Fill color="{color}" />
+  </Ellipse>{extra}
+</PartDraw>'''
+
 HOUR = "[HOUR_0_11] * 30 + [MINUTE] * 0.5"
 MINUTE = "[MINUTE] * 6"
-ACCENT = "[CONFIGURATION.theme.0]"
-# (option id, string name, hour + minute hands)
-HAND_STYLES = [
-    ("0", "hand_classic", bar_hand("Hour", HOUR, 12, 120, "#FFFFFFFF") + "\n" + bar_hand("Minute", MINUTE, 8, 180, ACCENT)),
-    ("1", "hand_slim", bar_hand("Hour", HOUR, 6, 115, "#FFFFFFFF", tail=24) + "\n" + bar_hand("Minute", MINUTE, 4, 188, ACCENT, tail=24)),
-    ("2", "hand_skeleton", bar_hand("Hour", HOUR, 16, 118, "#FFFFFFFF", outline=True) + "\n" + bar_hand("Minute", MINUTE, 12, 180, ACCENT, outline=True)),
-    ("3", "hand_lollipop", lollipop_hand("Hour", HOUR, 5, 112, 22, "#FFFFFFFF") + "\n" + lollipop_hand("Minute", MINUTE, 4, 182, 18, ACCENT)),
-]
+
+def orbit_hands(accent):
+    return f'''<!-- Orbits: no hands, the hour and minute are planets on two orbits -->
+<PartDraw x="0" y="0" width="{W}" height="{W}">
+  <Ellipse x="{C - 112}" y="{C - 112}" width="224" height="224">
+    <Stroke color="#40FFFFFF" thickness="2" />
+  </Ellipse>
+  <Ellipse x="{C - 178}" y="{C - 178}" width="356" height="356">
+    <Stroke color="#40FFFFFF" thickness="2" />
+  </Ellipse>
+  <Ellipse x="{C - 7}" y="{C - 7}" width="14" height="14">
+    <Fill color="{accent}" />
+  </Ellipse>
+</PartDraw>
+{planet("Hour", HOUR, 112, 22, "#FFFFFFFF")}
+{planet("Minute", MINUTE, 178, 16, accent, ring=True)}'''
+
+square_cap = f'''<PartDraw x="{C-12}" y="{C-12}" width="24" height="24">
+  <Rectangle x="0" y="0" width="24" height="24">
+    <Fill color="#FF000000" />
+    <Stroke color="#FFFFFFFF" thickness="3" />
+  </Rectangle>
+</PartDraw>'''
 
 cap = f'''<PartDraw x="{C-9}" y="{C-9}" width="18" height="18">
   <Ellipse x="0" y="0" width="18" height="18">
@@ -173,43 +397,38 @@ cap = f'''<PartDraw x="{C-9}" y="{C-9}" width="18" height="18">
   </Ellipse>
 </PartDraw>'''
 
-# Something to draw when no branch applies (e.g. hands in digital mode): fully transparent.
-NOTHING = '''<PartDraw x="0" y="0" width="1" height="1">
-  <Rectangle x="0" y="0" width="1" height="1">
-    <Fill color="#00000000" />
-  </Rectangle>
-</PartDraw>'''
-
-def flat_condition(name, branches):
-    """branches: [(expression name, expression, body)] -> one top-level Condition (WFF can't nest configurations)."""
-    exprs = "\n".join(f'<Expression name="{n}">{e}</Expression>' for n, e, _ in branches)
-    compares = "\n".join(f'<Compare expression="{n}">\n{ind(body, 2)}\n</Compare>' for n, _, body in branches)
-    return f'''<Group name="{name}" x="0" y="0" width="{W}" height="{W}">
-  <Condition>
-    <Expressions>
-{ind(exprs, 6)}
-    </Expressions>
-{ind(compares, 4)}
-    <Default>
-{ind(NOTHING, 6)}
-    </Default>
-  </Condition>
-</Group>'''
-
-hands_layer = "<!-- Analog hands: clock style (analog / analog + digital) x hand style -->\n" + flat_condition("hands", [
-    (f"hands{i}", f'[CONFIGURATION.clockStyle] != "0" &amp;&amp; [CONFIGURATION.handStyle] == "{i}"', body + "\n" + cap)
-    for i, _, body in HAND_STYLES
+# Hand styles (FaceStyle.HAND_STYLES order); each takes the accent colour.
+HAND_STYLES = [
+    lambda a: bar_hand("Hour", HOUR, 12, 120, "#FFFFFFFF") + "\n" + bar_hand("Minute", MINUTE, 8, 180, a) + "\n" + cap,
+    lambda a: bar_hand("Hour", HOUR, 6, 115, "#FFFFFFFF", tail=24) + "\n" + bar_hand("Minute", MINUTE, 4, 188, a, tail=24) + "\n" + cap,
+    lambda a: bar_hand("Hour", HOUR, 16, 118, "#FFFFFFFF", outline=True) + "\n" + bar_hand("Minute", MINUTE, 12, 180, a, outline=True) + "\n" + cap,
+    lambda a: lollipop_hand("Hour", HOUR, 5, 112, 22, "#FFFFFFFF") + "\n" + lollipop_hand("Minute", MINUTE, 4, 182, 18, a) + "\n" + cap,
+    lambda a: dot_hand("Hour", HOUR, 12, 18, 24, 114, "#FFFFFFFF") + "\n" + dot_hand("Minute", MINUTE, 9, 15, 24, 189, a),
+    lambda a: slab_hand("Hour", HOUR, 26, 112, 30, "#FFFFFFFF", 8) + "\n" + slab_hand("Minute", MINUTE, 14, 186, 40, a, 4) + "\n" + square_cap,
+    lambda a: comet_hand("Hour", HOUR, 10, 112, 18, "#FFFFFFFF") + "\n" + comet_hand("Minute", MINUTE, 8, 182, 16, a),
+    orbit_hands,
+]
+hands = "<!-- Analog hands: hand style x accent (analog and analog + digital) -->\n" + flat_condition("hands", [
+    (f"hands{h}_{a}", all_of(f"{FIELD['clockStyle']} != 0", is_("handStyle", h), is_("accent", a)), make(col))
+    for h, make in enumerate(HAND_STYLES) for a, col in enumerate(ACCENTS)
 ])
 
-# (option id, string name, font family, size for digital, size for analog + digital).
+# ------------------------------------------------------------------ digital time
+# (font family, size for digital, size for analog + digital) in FaceStyle.TIME_FONTS order.
 # Sizes differ because the fonts differ in width; all fit between the edge arcs.
 # Bundled fonts live in res/font (OFL, digits and colon only); licences in watchface/fonts/.
 TIME_FONTS = [
-    ("0", "font_system", "SYNC_TO_DEVICE", 84, 52),
-    ("1", "font_digital", "time_digital", 70, 44),
-    ("2", "font_tall", "time_tall", 104, 64),
-    ("3", "font_mono", "time_mono", 76, 48),
-    ("4", "font_rounded", "time_rounded", 82, 52),
+    ("SYNC_TO_DEVICE", 84, 52),
+    ("time_digital", 70, 44),   # Orbitron
+    ("time_tall", 104, 64),     # Bebas Neue
+    ("time_mono", 76, 48),      # Space Mono
+    ("time_rounded", 82, 52),   # Comfortaa
+    ("time_dots", 82, 52),      # Doto: dot matrix
+    ("time_pixel", 74, 46),     # Silkscreen: pixel
+    ("time_brutal", 58, 37),    # Rubik Mono One: heavy, brutalist
+    ("time_neon", 68, 43),      # Monoton: neon lines, cosmic retro
+    ("time_wide", 62, 39),      # Michroma: wide, space-age
+    ("time_hairline", 76, 48),  # Bungee Hairline: ultra thin
 ]
 
 def time_text(y, h, family, size, color):
@@ -220,21 +439,94 @@ def time_text(y, h, family, size, color):
   </TimeText>
 </DigitalClock>'''
 
-time_layer = "<!-- Digital time: clock style (digital / analog + digital) x time font -->\n" + flat_condition("time", [
-    (f"digital{i}", f'[CONFIGURATION.clockStyle] == "0" &amp;&amp; [CONFIGURATION.timeFont] == "{i}"',
-     time_text(200, 108, family, big, ACCENT)) for i, _, family, big, _ in TIME_FONTS
+# Default (also used before the first style arrives): digital, system font, mint.
+DEFAULT_TIME = time_text(200, 108, "SYNC_TO_DEVICE", 84, ACCENTS[0])
+time_layer = "<!-- Digital time: font x accent (digital) and font (analog + digital) -->\n" + flat_condition("time", [
+    (f"digital{f}_{a}", all_of(is_("clockStyle", 0), is_("timeFont", f), is_("accent", a)), time_text(200, 108, fam, big, col))
+    for f, (fam, big, _) in enumerate(TIME_FONTS) for a, col in enumerate(ACCENTS)
 ] + [
-    (f"hybrid{i}", f'[CONFIGURATION.clockStyle] == "2" &amp;&amp; [CONFIGURATION.timeFont] == "{i}"',
-     time_text(222, 64, family, small, "#FFE0E0E0")) for i, _, family, _, small in TIME_FONTS
-])
+    (f"hybrid{f}", all_of(is_("clockStyle", 2), is_("timeFont", f)), time_text(222, 64, fam, small, "#FFE0E0E0"))
+    for f, (fam, _, small) in enumerate(TIME_FONTS)
+] + [("analogOnly", is_("clockStyle", 1), NOTHING)], default=DEFAULT_TIME)
 
+# ------------------------------------------------------------------ seconds
+second_hand = f'''<!-- Second hand -->
+<PartDraw x="0" y="0" width="{W}" height="{W}" pivotX="0.5" pivotY="0.5">
+  <Transform target="angle" value="[SECOND] * 6" />
+  <RoundRectangle x="{C - 1}" y="{C - 195}" width="3" height="225" cornerRadiusX="1" cornerRadiusY="1">
+    <Fill color="#FFFF7043" />
+  </RoundRectangle>
+</PartDraw>
+<PartDraw x="{C-5}" y="{C-5}" width="10" height="10">
+  <Ellipse x="0" y="0" width="10" height="10">
+    <Fill color="#FFFF7043" />
+  </Ellipse>
+</PartDraw>'''
+digital_seconds = '''<DigitalClock x="190" y="292" width="70" height="30">
+  <TimeText x="0" y="0" width="70" height="30" format="ss" align="CENTER">
+    <Font family="SYNC_TO_DEVICE" size="24" weight="NORMAL" color="#FFBDBDBD" />
+  </TimeText>
+</DigitalClock>'''
+seconds = "<!-- Seconds (off by default: a redraw every second costs battery) -->\n" + flat_condition("seconds", [
+    ("digitalSeconds", all_of(is_("seconds", 1), is_("clockStyle", 0)), digital_seconds),
+    ("analogSeconds", all_of(is_("seconds", 1), f"{FIELD['clockStyle']} != 0"), second_hand),
+], ambient_alpha=0)
+
+# ------------------------------------------------------------------ night mode
+NIGHT_HOURS = [(1, 22, 7), (2, 23, 6), (3, 21, 6)]
+veil = f'''<PartDraw x="0" y="0" width="{W}" height="{W}">
+  <Rectangle x="0" y="0" width="{W}" height="{W}">
+    <Fill color="#A6000000" />
+  </Rectangle>
+</PartDraw>'''
+night = "<!-- Night mode: dark veil between the chosen hours (always-on is dim already) -->\n" + flat_condition("night", [
+    (f"night{i}", all_of(is_("nightMode", i), f"([HOUR_0_23] &gt;= {a} || [HOUR_0_23] &lt; {b})"), veil) for i, a, b in NIGHT_HOURS
+] + [("nightAlways", is_("nightMode", 4), veil)], ambient_alpha=0)
+
+# ------------------------------------------------------------------ main slot
+main_slot = f'''<!--
+  Main slot: the GlucoFace complication drives the whole face. It sends RANGED_VALUE where
+    value = glucose zone on a fixed 0..4 scale (shared/GlucoseZone.kt):
+            < 1 low, 1..2 in range, > 2 high, > 3 stale (no reading for 11+ min)
+    TEXT = "7.4↗", TITLE = "+0.2 3m" (the age ticks on its own)
+    min / max = the look chosen in the phone app's face builder (shared/FaceStyle.kt)
+    SMALL_IMAGE = your photo, when "My photo" is the background
+  It covers the whole screen and sits at the bottom of the Scene; your other complications
+  draw on top. The tap area (BoundingBox) is only the glucose number.
+-->
+<ComplicationSlot slotId="0" x="0" y="0" width="{W}" height="{W}" supportedTypes="RANGED_VALUE SHORT_TEXT" isCustomizable="TRUE">
+  <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" primaryProvider="{GLUCOSE_PROVIDER}" primaryProviderType="RANGED_VALUE" />
+  <BoundingBox x="{GX}" y="{GY}" width="{GW}" height="{GH}" />
+  <Complication type="RANGED_VALUE">
+{ind(background, 4)}
+{ind(date, 4)}
+{ind(dial, 4)}
+{ind(ring_layer, 4)}
+{ind(glucose_layer, 4)}
+{ind(time_layer, 4)}
+{ind(hands, 4)}
+{ind(seconds, 4)}
+{ind(night, 4)}
+  </Complication>
+  <!-- Another provider in this slot (e.g. xDrip+'s complication): plain default look -->
+  <Complication type="SHORT_TEXT">
+{ind(date, 4)}
+    <Group name="glucoseText" x="{GX}" y="{GY}" width="{GW}" height="{GH}">
+{ind(glucose_text("#FFFFFFFF"), 6)}
+{ind(title_text(72, 34, 26), 6)}
+    </Group>
+{ind(DEFAULT_TIME, 4)}
+  </Complication>
+</ComplicationSlot>'''
+
+# ------------------------------------------------------------------ your complications
 def small_slot(slot_id, x, provider, ptype):
     return f'''<ComplicationSlot slotId="{slot_id}" x="{x}" y="304" width="120" height="64" supportedTypes="SHORT_TEXT RANGED_VALUE" isCustomizable="TRUE">
   <Variant mode="AMBIENT" target="alpha" value="0" />
   <DefaultProviderPolicy defaultSystemProvider="{provider}" defaultSystemProviderType="{ptype}" />
   <BoundingBox x="0" y="0" width="120" height="64" />
   <Complication type="SHORT_TEXT">
-    <PartImage x="48" y="2" width="24" height="24" tintColor="[CONFIGURATION.theme.0]">
+    <PartImage x="48" y="2" width="24" height="24" tintColor="{NEUTRAL}">
       <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
     </PartImage>
     <PartText x="0" y="26" width="120" height="36">
@@ -246,7 +538,7 @@ def small_slot(slot_id, x, provider, ptype):
     </PartText>
   </Complication>
   <Complication type="RANGED_VALUE">
-    <PartImage x="48" y="0" width="22" height="22" tintColor="[CONFIGURATION.theme.0]">
+    <PartImage x="48" y="0" width="22" height="22" tintColor="{NEUTRAL}">
       <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
     </PartImage>
     <PartText x="0" y="20" width="120" height="34">
@@ -263,40 +555,9 @@ def small_slot(slot_id, x, provider, ptype):
       </RoundRectangle>
       <RoundRectangle x="0" y="0" width="80" height="6" cornerRadiusX="3" cornerRadiusY="3">
         <Transform target="width" value="([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]) * 80" />
-        <Fill color="[CONFIGURATION.theme.0]" />
+        <Fill color="{NEUTRAL}" />
       </RoundRectangle>
     </PartDraw>
-  </Complication>
-</ComplicationSlot>'''
-
-glucose_branches = "\n".join([
-    f'<Compare expression="stale">\n{ind(glucose_text(STALE), 2)}\n</Compare>',
-    f'<Compare expression="high">\n{ind(glucose_text(HIGH), 2)}\n</Compare>',
-    f'<Compare expression="low">\n{ind(glucose_text(LOW), 2)}\n</Compare>',
-    f'<Default>\n{ind(glucose_text(INRANGE), 2)}\n</Default>',
-])
-
-glucose_slot = f'''<!--
-  Glucose. Default data source is the GlucoFace watch app. It sends RANGED_VALUE where
-  value is a zone on a fixed 0..4 scale (see shared/GlucoseZone.kt), so colouring works
-  for both mmol/L and mg/dL and for any target range set on the phone:
-    < 1 low (red), 1..2 in range (green), > 2 high (amber), > 3 stale (grey).
-  TEXT = "7.4↗", TITLE = "+0.2 3m" (the age ticks on its own).
-  The "Glucose style" option picks Large, Large + range bar, or Compact.
--->
-<ComplicationSlot slotId="0" x="95" y="96" width="260" height="106" supportedTypes="RANGED_VALUE SHORT_TEXT" isCustomizable="TRUE">
-  <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" primaryProvider="{GLUCOSE_PROVIDER}" primaryProviderType="RANGED_VALUE" />
-  <BoundingBox x="0" y="0" width="260" height="106" />
-  <Complication type="RANGED_VALUE">
-    <!-- Style (Large / Large + bar / Compact) x colour state, flattened into one Condition -->
-    <Group name="glucose" x="0" y="0" width="260" height="106">
-{ind(glucose_condition(), 6)}
-    </Group>
-  </Complication>
-  <!-- Any other short-text provider (e.g. xDrip+'s own complication) -->
-  <Complication type="SHORT_TEXT">
-{ind(glucose_text("#FFFFFFFF"), 4)}
-{ind(title_text(72, 34, 26), 4)}
   </Complication>
 </ComplicationSlot>'''
 
@@ -336,7 +597,6 @@ def arc_slot(slot_id, side):
     centre = 270 if side == "left" else 90
     span = 70                       # degrees covered by text and band
     a0, a1 = centre - span // 2, centre + span // 2
-    # Tap area: a box around the arc (BoundingBox is supported by every WFF version).
     r_out, r_in = 224, 168
     pts = [(C + r * math.sin(math.radians(a)), C - r * math.cos(math.radians(a)))
            for r in (r_in, r_out) for a in range(a0, a1 + 1, 5)]
@@ -365,7 +625,7 @@ def arc_slot(slot_id, side):
   </Arc>
   <Arc centerX="{C}" centerY="{C}" width="{2 * 214}" height="{2 * 214}" startAngle="{a0}" endAngle="{a1}">
     <Transform target="endAngle" value="{a0} + {frac} * {span}" />
-    <Stroke color="[CONFIGURATION.theme.0]" thickness="7" cap="ROUND" />
+    <Stroke color="{NEUTRAL}" thickness="7" cap="ROUND" />
   </Arc>
 </PartDraw>'''
     return f'''<ComplicationSlot slotId="{slot_id}" x="0" y="0" width="{W}" height="{W}" supportedTypes="SHORT_TEXT RANGED_VALUE" isCustomizable="TRUE">
@@ -383,143 +643,16 @@ def arc_slot(slot_id, side):
   </Complication>
 </ComplicationSlot>'''
 
-scrim = f'''<!-- Darken the image so text stays readable -->
-<PartDraw x="0" y="0" width="{W}" height="{W}">
-  <Rectangle x="0" y="0" width="{W}" height="{W}">
-    <Fill color="#73000000" />
-  </Rectangle>
-</PartDraw>'''
-
-background = f'''<!--
-  Background. Hidden entirely in always-on mode: AOD stays mostly black pixels,
-  which is what keeps the OLED panel cheap to drive.
--->
-<Group name="background" x="0" y="0" width="{W}" height="{W}">
-  <Variant mode="AMBIENT" target="alpha" value="0" />
-  <ListConfiguration id="background">
-    <!-- 0: pure black - best for battery -->
-    <ListOption id="0">
-      <PartDraw x="0" y="0" width="{W}" height="{W}">
-        <Rectangle x="0" y="0" width="{W}" height="{W}">
-          <Fill color="#FF000000" />
-        </Rectangle>
-      </PartDraw>
-    </ListOption>
-    <!-- 1: soft radial gradient -->
-    <ListOption id="1">
-      <PartDraw x="0" y="0" width="{W}" height="{W}">
-        <Rectangle x="0" y="0" width="{W}" height="{W}">
-          <Fill color="#FF000000">
-            <RadialGradient centerX="{C}" centerY="140" radius="330" colors="#FF1C2B3A #FF000000" positions="0 1" />
-          </Fill>
-        </Rectangle>
-      </PartDraw>
-    </ListOption>
-    <!-- 2: your own photos, picked in the watch face editor on the phone. Cycles on wrist-raise / tap. -->
-    <ListOption id="2">
-      <PartImage x="0" y="0" width="{W}" height="{W}">
-        <Photos source="[CONFIGURATION.bgPhotos]" defaultImageResource="bg_default" change="TAP ON_VISIBLE" changeAfterEvery="3" />
-      </PartImage>
-{ind(scrim, 6)}
-    </ListOption>
-    <!--
-      3: animated background (GIF bundled in the APK: watchface/src/main/res/drawable/bg_anim.gif).
-      Plays once when the watch wakes or on tap, then holds still - looping animation is the
-      single biggest battery drain a watch face can have.
-    -->
-    <ListOption id="3">
-      <PartAnimatedImage x="0" y="0" width="{W}" height="{W}">
-        <AnimatedImage resource="bg_anim" format="AGIF" />
-        <AnimationController play="TAP ON_VISIBLE" />
-      </PartAnimatedImage>
-{ind(scrim, 6)}
-    </ListOption>
-  </ListConfiguration>
-</Group>'''
-
-date = f'''<!-- Day / month, straight from the system clock (no complication needed) -->
-<PartText x="85" y="52" width="280" height="42">
-  <Variant mode="AMBIENT" target="alpha" value="170" />
-  <Text align="CENTER">
-    <Font family="SYNC_TO_DEVICE" size="30" weight="BOLD" color="#FFE0E0E0">
-      <Template>%s %s %s<Parameter expression="[DAY_OF_WEEK_S]" /><Parameter expression="[DAY]" /><Parameter expression="[MONTH_S]" /></Template>
-    </Font>
-  </Text>
-</PartText>'''
-
-dial_layer = f'''<!-- Hour markers for the analog styles; below the complications so edge arcs cover them -->
-<Group name="dialLayer" x="0" y="0" width="{W}" height="{W}">
-  <Condition>
-    <Expressions>
-      <Expression name="analog">[CONFIGURATION.clockStyle] != "0"</Expression>
-    </Expressions>
-    <Compare expression="analog">
-{ind(dial, 6)}
-    </Compare>
-  </Condition>
-</Group>'''
-
 extras = f'''<!--
-  Extra complications: battery, steps, next calendar event, plus two curved edge slots. Change or hide each one in the
-  editor (tap the slot -> "Empty"). Hidden in always-on via Variant.
-  Slots sit directly in the Scene: WFF does not allow them inside configurations/conditions.
+  Your complications: battery, steps, next calendar event, plus two curved edge slots. Change or
+  hide each one in Customise on the watch (tap the slot -> "Empty"). Hidden in always-on.
 -->
 {small_slot(1, 100, "WATCH_BATTERY", "RANGED_VALUE")}
 {small_slot(2, 230, "STEP_COUNT", "SHORT_TEXT")}
 {calendar_slot}
-<!-- Edge arcs at 9 and 3 o'clock: empty by default, pick a source in the editor -->
+<!-- Edge arcs at 9 and 3 o'clock: empty by default -->
 {arc_slot(4, "left")}
 {arc_slot(5, "right")}'''
-
-# Seconds live in their own top-level Condition because configurations cannot be nested.
-seconds = f'''<!--
-  Seconds (off by default: they force a redraw every second). Configurations can't be
-  nested in WFF, so style + toggle are combined in one Condition instead.
--->
-<Group name="seconds" x="0" y="0" width="{W}" height="{W}">
-  <Variant mode="AMBIENT" target="alpha" value="0" />
-  <Condition>
-    <Expressions>
-      <Expression name="digitalSeconds">[CONFIGURATION.showSeconds] == "TRUE" &amp;&amp; [CONFIGURATION.clockStyle] == "0"</Expression>
-      <Expression name="analogSeconds">[CONFIGURATION.showSeconds] == "TRUE" &amp;&amp; [CONFIGURATION.clockStyle] != "0"</Expression>
-    </Expressions>
-    <Compare expression="digitalSeconds">
-      <DigitalClock x="190" y="292" width="70" height="30">
-        <TimeText x="0" y="0" width="70" height="30" format="ss" align="CENTER">
-          <Font family="SYNC_TO_DEVICE" size="24" weight="NORMAL" color="#FFBDBDBD" />
-        </TimeText>
-      </DigitalClock>
-    </Compare>
-    <Compare expression="analogSeconds">
-{ind(hand("Second", "[SECOND] * 6", 3, C - 195, 195, "#FFFF7043", tail=30), 6)}
-      <PartDraw x="{C-5}" y="{C-5}" width="10" height="10">
-        <Ellipse x="0" y="0" width="10" height="10">
-          <Fill color="#FFFF7043" />
-        </Ellipse>
-      </PartDraw>
-    </Compare>
-  </Condition>
-</Group>'''
-
-colors = [
-    ("0", "color_mint", "#FF4DD0A1 #FF1B4D3C"),
-    ("1", "color_ice", "#FF7FC8FF #FF1D3A52"),
-    ("2", "color_amber", "#FFFFC857 #FF4D3A12"),
-    ("3", "color_rose", "#FFFF7AA2 #FF4D1F2E"),
-    ("4", "color_violet", "#FFB39DFF #FF2E2552"),
-    ("5", "color_white", "#FFFFFFFF #FF3A3A3A"),
-]
-# Glucose colour themes: low, in range, high, stale (no reading for 11+ min)
-GLUCOSE_COLORS = [
-    ("0", "gcolors_classic", "#FFFF5C5C #FF6EF0A0 #FFFFC14D #FF8C8C8C"),      # red / green / amber
-    ("1", "gcolors_colorblind", "#FFFF7A3D #FF56B4E9 #FFF0E442 #FF8C8C8C"),   # Okabe-Ito based: vermillion / sky blue / yellow
-    ("2", "gcolors_soft", "#FFFF8FA3 #FF8EE6C9 #FFFFD38A #FF8C8C8C"),         # pastel
-    ("3", "gcolors_white", "#FFFF6B6B #FFFFFFFF #FFFFD166 #FF7A7A7A"),        # white when in range, colour only when out
-    ("4", "gcolors_night", "#FFB34747 #FF4F9E72 #FFB38A3A #FF5A5A5A"),        # dimmed, less glare at night
-]
-glucose_color_opts = "\n".join(f'<ColorOption id="{i}" displayName="{n}" colors="{c}" />' for i, n, c in GLUCOSE_COLORS)
-
-color_opts = "\n".join(f'<ColorOption id="{i}" displayName="{n}" colors="{c}" />' for i, n, c in colors)
 
 xml = f'''<?xml version="1.0" encoding="utf-8"?>
 <!--
@@ -529,63 +662,19 @@ xml = f'''<?xml version="1.0" encoding="utf-8"?>
   only kind Wear OS 6 / Galaxy Watch8 installs.
 
   Generated by watchface/tools/generate_watchface.py - edit that script and regenerate.
+  The look is set in the phone app (Watch face builder) and arrives with the glucose data.
 
-  Slots:  0 glucose (GlucoFace app)   1 battery   2 steps   3 next calendar event
-          4 left edge arc (empty)     5 right edge arc (empty)
+  Slots:  0 glucose + whole look (GlucoFace app, full screen)   1 battery   2 steps
+          3 next calendar event   4 left edge arc (empty)   5 right edge arc (empty)
 -->
 <WatchFace width="{W}" height="{W}">
   <Metadata key="CLOCK_TYPE" value="DIGITAL" />
   <Metadata key="PREVIEW_TIME" value="10:08:32" />
 
-  <UserConfigurations>
-    <ListConfiguration id="clockStyle" displayName="cfg_clock_style" defaultValue="0">
-      <ListOption id="0" displayName="style_digital" />
-      <ListOption id="1" displayName="style_analog" />
-      <ListOption id="2" displayName="style_hybrid" />
-    </ListConfiguration>
-    <ListConfiguration id="background" displayName="cfg_background" defaultValue="0">
-      <ListOption id="0" displayName="bg_black" />
-      <ListOption id="1" displayName="bg_gradient" />
-      <ListOption id="2" displayName="bg_photo" />
-      <ListOption id="3" displayName="bg_animated" />
-    </ListConfiguration>
-    <ListConfiguration id="glucoseStyle" displayName="cfg_glucose_style" defaultValue="0">
-      <ListOption id="0" displayName="glucose_large" />
-      <ListOption id="1" displayName="glucose_bar" />
-      <ListOption id="2" displayName="glucose_compact" />
-    </ListConfiguration>
-    <ListConfiguration id="timeFont" displayName="cfg_time_font" defaultValue="0">
-{ind(chr(10).join(f'<ListOption id="{i}" displayName="{n}" />' for i, n, *_ in TIME_FONTS), 6)}
-    </ListConfiguration>
-    <ListConfiguration id="handStyle" displayName="cfg_hand_style" defaultValue="0">
-{ind(chr(10).join(f'<ListOption id="{i}" displayName="{n}" />' for i, n, _ in HAND_STYLES), 6)}
-    </ListConfiguration>
-    <ColorConfiguration id="glucoseColors" displayName="cfg_glucose_colors" defaultValue="0">
-{ind(glucose_color_opts, 6)}
-    </ColorConfiguration>
-    <PhotosConfiguration id="bgPhotos" configType="MULTIPLE" />
-    <ColorConfiguration id="theme" displayName="cfg_theme" defaultValue="0">
-{ind(color_opts, 6)}
-    </ColorConfiguration>
-    <BooleanConfiguration id="showSeconds" displayName="cfg_show_seconds" defaultValue="FALSE" />
-  </UserConfigurations>
-
   <Scene backgroundColor="#FF000000">
-{ind(background, 4)}
-
-{ind(date, 4)}
-
-{ind(glucose_slot, 4)}
-
-{ind(dial_layer, 4)}
+{ind(main_slot, 4)}
 
 {ind(extras, 4)}
-
-{ind(time_layer, 4)}
-
-{ind(hands_layer, 4)}
-
-{ind(seconds, 4)}
   </Scene>
 </WatchFace>
 '''
@@ -605,10 +694,11 @@ for _slot in _slots:
     _rendered = {c.get("type") for c in _slot.findall("Complication")}
     assert set(_supported) <= _rendered, (
         f"Slot {_slot.get('slotId')}: every supported type needs a <Complication> ({set(_supported) - _rendered} missing)")
-
 for _cond in _root.iter("Condition"):
     _names = {e.get("name") for e in _cond.iter("Expression")}
     for _cmp in _cond.findall("Compare"):
         assert _cmp.get("expression") in _names, f"Compare uses undefined expression {_cmp.get('expression')}"
+assert "[CONFIGURATION." not in xml, "the face has no user configurations any more (style comes from the phone)"
+assert "[COMPLICATION." not in xml.split("<Scene")[0], "complication data used outside a slot"
 
 open(out, "w").write(xml)

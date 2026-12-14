@@ -1,5 +1,23 @@
 <resources>
-    <style name="Theme.GlucoFace" parent="Theme.Material3.DayNight.NoActionBar" />
+    <!-- Cosmic fox: deep space background, fox-orange primary, star-cyan secondary. Always dark. -->
+    <style name="Theme.GlucoFace" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/fox</item>
+        <item name="colorOnPrimary">@color/space</item>
+        <item name="colorPrimaryContainer">@color/fox_dark</item>
+        <item name="colorOnPrimaryContainer">@color/star_text</item>
+        <item name="colorSecondary">@color/star</item>
+        <item name="colorOnSecondary">@color/space</item>
+        <item name="colorTertiary">@color/nebula_light</item>
+        <item name="colorSurface">@color/space</item>
+        <item name="colorOnSurface">@color/star_text</item>
+        <item name="colorOnSurfaceVariant">@color/muted</item>
+        <item name="colorSurfaceContainerHighest">@color/nebula</item>
+        <item name="colorOutline">@color/nebula_light</item>
+        <item name="android:colorBackground">@color/space</item>
+        <item name="android:windowBackground">@drawable/bg_space</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
 
     <style name="SectionTitle">
         <item name="android:layout_width">wrap_content</item>
@@ -7,5 +25,6 @@
         <item name="android:layout_marginTop">24dp</item>
         <item name="android:layout_marginBottom">4dp</item>
         <item name="android:textAppearance">?attr/textAppearanceTitleMedium</item>
+        <item name="android:textColor">@color/fox</item>
     </style>
 </resources>
