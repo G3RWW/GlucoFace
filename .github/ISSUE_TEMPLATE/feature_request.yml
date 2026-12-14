@@ -1,0 +1,11 @@
+name: Idea or feature request
+description: Suggest something for the face, watch app, tiles or phone app
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      description: What should it do, and why would it help you? A sketch or screenshot is welcome.
+    validations:
+      required: true

@@ -44,6 +44,30 @@ class HomePage(host: MainActivity) : Page(host) {
     private lateinit var syncButton: TextView
     private val logo = ImageView(host)
 
+    // Shown when a newer GlucoFace release is on GitHub (MainActivity checks twice a day).
+    private val updateTitle = ui.text("", 18f, ui.sansBold)
+    private val updateButton = ui.primary("Install update") { host.availableUpdate?.let(host::installUpdate) }
+    private val updateBanner = ui.card(stroke = Pal.TEXT).apply {
+        visibility = View.GONE
+        addView(updateTitle)
+        addView(ui.label("The watch app and face update themselves afterwards.", 13f))
+        addView(updateButton)
+    }
+
+    fun showUpdate(release: com.g3rww.glucoface.update.PhoneUpdater.Release?) {
+        updateBanner.visibility = if (release != null) View.VISIBLE else View.GONE
+        if (release == null) return
+        updateTitle.text = "GlucoFace ${release.version} is available"
+        updateButton.text = "Install update"
+        updateButton.isEnabled = true
+    }
+
+    fun showProgress(p: Float) {
+        updateBanner.visibility = View.VISIBLE
+        updateButton.isEnabled = false
+        updateButton.text = if (p < 0f) "Downloading…" else "Downloading ${(p * 100).roundToInt()}%"
+    }
+
     init {
         add(ui.row(10).apply {
             setPadding(0, ui.dp(8), 0, 0)
@@ -52,6 +76,7 @@ class HomePage(host: MainActivity) : Page(host) {
             addView(logo, LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)))
             addView(ui.text("GLUCOFACE", 24f, ui.dots).apply { letterSpacing = 0.06f })
         })
+        add(updateBanner)
 
         add(ui.heroCard().apply {
             contentDescription = "Current glucose"

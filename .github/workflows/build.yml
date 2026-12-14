@@ -1,0 +1,35 @@
+# Builds every pull request and every push to Main: unit tests, then the phone app, debug and
+# release (it also builds the watch app and the watch face it carries). Signed with a throwaway
+# key: for checking, not for sharing.
+name: Build
+
+on:
+  pull_request:
+  push:
+    branches: [Main]
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Unit tests, then build the apps
+        # Release too: R8 shrinking is where missing keep rules show up.
+        run: ./gradlew --stacktrace :shared:testDebugUnitTest :phone:assembleDebug :phone:assembleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: glucoface-debug-apks
+          path: |
+            phone/build/outputs/apk/debug/*.apk
+            wear/build/outputs/apk/release/*.apk
+          retention-days: 14

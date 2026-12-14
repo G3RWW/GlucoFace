@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GlucoFace</title>
+  <meta name="description" content="A battery-friendly glucose watch face for Wear OS 6, with xDrip+ or Nightscout, alerts with your own vibrations, and tiles. Free and open source.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Doto:wght@900&family=Space+Grotesk:wght@400;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #12041C; --card: #200A30; --raised: #2A1238; --text: #F7EEF8; --muted: #BB99B5;
+      --line: #8E6C9E; --accent: #E0B0FF; --low: #FF3B5C; --in: #5CE1FF; --high: #FFD43B;
+      --sans: "Space Grotesk", system-ui, sans-serif; --mono: "Space Mono", ui-monospace, monospace;
+      --dots: "Doto", "Space Mono", monospace;
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text); font: 17px/1.55 var(--sans);
+      background-image:
+        radial-gradient(1px 1px at 12% 18%, #fff8 50%, transparent 51%),
+        radial-gradient(1px 1px at 78% 12%, #fff6 50%, transparent 51%),
+        radial-gradient(1.5px 1.5px at 64% 42%, #5CE1FF88 50%, transparent 51%),
+        radial-gradient(1px 1px at 30% 70%, #fff5 50%, transparent 51%),
+        radial-gradient(1px 1px at 88% 80%, #fff7 50%, transparent 51%),
+        radial-gradient(1.5px 1.5px at 8% 92%, #E0B0FF88 50%, transparent 51%),
+        radial-gradient(60rem 40rem at 80% -10%, #3B0A4688, transparent 70%);
+      background-attachment: fixed;
+    }
+    a { color: var(--accent); }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
+    header { padding: 20px 0; }
+    .brand { font: 900 22px var(--dots); letter-spacing: .08em; color: var(--text); text-decoration: none; }
+    .label { font: 700 12px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+
+    .hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 40px; align-items: center; padding: 40px 0 64px; }
+    h1 { font: 900 clamp(48px, 9vw, 96px)/.95 var(--dots); letter-spacing: .02em; margin: 12px 0 20px; }
+    .lead { font-size: 20px; color: var(--muted); max-width: 34ch; margin: 0 0 28px; }
+    .lead b { color: var(--text); font-weight: 700; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 10px; padding: 14px 22px; border: 2px solid var(--text);
+      font: 700 16px var(--sans); color: var(--text); text-decoration: none; background: transparent;
+    }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); box-shadow: 6px 6px 0 var(--text); }
+    .btn.primary:hover { transform: translate(2px, 2px); box-shadow: 4px 4px 0 var(--text); }
+    .btn:focus-visible { outline: 3px solid var(--in); outline-offset: 3px; }
+    .meta { margin-top: 14px; font: 13px var(--mono); color: var(--muted); }
+
+    .watch { width: 100%; max-width: 400px; justify-self: center; aspect-ratio: 1; filter: drop-shadow(0 24px 60px #E0B0FF33); }
+
+    section { padding: 56px 0; border-top: 2px dotted var(--raised); }
+    h2 { font: 700 clamp(28px, 4vw, 40px)/1.1 var(--sans); margin: 8px 0 28px; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .card { background: var(--card); border: 2px solid var(--raised); padding: 22px; }
+    .card h3 { margin: 10px 0 6px; font-size: 19px; }
+    .card p { margin: 0; color: var(--muted); font-size: 15px; }
+    .dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+
+    ol.steps { list-style: none; padding: 0; margin: 0; counter-reset: s; display: grid; gap: 14px; }
+    ol.steps li { counter-increment: s; display: grid; grid-template-columns: 56px 1fr; gap: 16px; background: var(--card); border: 2px solid var(--raised); padding: 20px; }
+    ol.steps li::before { content: counter(s); font: 900 40px/1 var(--dots); color: var(--accent); }
+    ol.steps h3 { margin: 0 0 4px; font-size: 19px; }
+    ol.steps p { margin: 0; color: var(--muted); font-size: 15px; }
+    code { font: 14px var(--mono); background: var(--raised); padding: 1px 6px; color: var(--text); }
+
+    .warn { border: 2px solid var(--high); padding: 20px 22px; background: #FFD43B12; }
+    .warn strong { color: var(--high); }
+    .range { display: flex; gap: 4px; margin: 18px 0 6px; max-width: 420px; }
+    .range span { height: 8px; }
+    footer { padding: 40px 0 56px; color: var(--muted); font-size: 14px; border-top: 2px dotted var(--raised); }
+
+    @media (max-width: 820px) {
+      .hero { grid-template-columns: 1fr; padding-top: 16px; }
+      .watch { max-width: 300px; order: -1; }
+      .grid { grid-template-columns: 1fr; }
+    }
+    @media (min-width: 821px) and (max-width: 1000px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (prefers-reduced-motion: no-preference) {
+      .gauge { stroke-dashoffset: 100; animation: draw 1.4s .3s ease-out forwards; }
+      @keyframes draw { to { stroke-dashoffset: 45; } }
+    }
+  </style>
+</head>
+<body>
+  <header class="wrap">
+    <a class="brand" href="#">GLUCOFACE</a>
+  </header>
+
+  <main class="wrap">
+    <div class="hero">
+      <div>
+        <div class="label">Wear OS 6 · xDrip+ · Nightscout</div>
+        <h1>Glucose,<br>at a glance.</h1>
+        <p class="lead">A <b>battery-friendly watch face</b> for your CGM, with alerts that buzz the way you choose and tiles for everything else. Free and open source.</p>
+        <div class="actions">
+          <a class="btn primary" id="download" href="https://github.com/G3RWW/DiabetsWatchface/releases/latest">Download for Android</a>
+          <a class="btn" href="#install">How to install</a>
+        </div>
+        <div class="meta" id="version">Phone app + watch app · APKs from GitHub</div>
+      </div>
+
+      <svg class="watch" viewBox="0 0 450 450" role="img" aria-label="GlucoFace on a round watch: glucose 6.4 and steady, time 14:32">
+        <defs>
+          <radialGradient id="sky" cx="35%" cy="25%" r="80%">
+            <stop offset="0" stop-color="#2A1238"/><stop offset="1" stop-color="#05030A"/>
+          </radialGradient>
+        </defs>
+        <circle cx="225" cy="225" r="222" fill="#3B2A44"/>
+        <circle cx="225" cy="225" r="208" fill="url(#sky)"/>
+        <g fill="#fff" opacity=".7">
+          <circle cx="120" cy="150" r="1.4"/><circle cx="330" cy="120" r="1.2"/><circle cx="300" cy="330" r="1.4"/>
+          <circle cx="150" cy="320" r="1"/><circle cx="360" cy="250" r="1.2"/><circle cx="90" cy="250" r="1"/>
+        </g>
+        <path d="M71.8 96.4 A200 200 0 0 1 378.2 96.4" fill="none" stroke="#2A1238" stroke-width="8" stroke-linecap="round"/>
+        <path class="gauge" d="M71.8 96.4 A200 200 0 0 1 378.2 96.4" fill="none" stroke="#5CE1FF" stroke-width="8" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="45"/>
+        <text x="225" y="138" text-anchor="middle" font-family="Space Mono, monospace" font-size="20" fill="#BB99B5" letter-spacing="2">MON 14 DEC</text>
+        <text x="225" y="212" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="72" fill="#5CE1FF">6.4→</text>
+        <text x="225" y="242" text-anchor="middle" font-family="Space Mono, monospace" font-size="18" fill="#BB99B5">+0.1 · 2m</text>
+        <text x="225" y="322" text-anchor="middle" font-family="Doto, monospace" font-weight="900" font-size="88" fill="#F7EEF8">14:32</text>
+        <text x="150" y="370" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="22" fill="#F7EEF8">82%</text>
+        <text x="300" y="370" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="22" fill="#F7EEF8">♥ 68</text>
+        <text x="225" y="402" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-size="18" fill="#BB99B5">14:00 Team call</text>
+      </svg>
+    </div>
+
+    <section id="features" aria-labelledby="features-h">
+      <div class="label">What it does</div>
+      <h2 id="features-h">Made for wearing all day</h2>
+      <div class="grid">
+        <div class="card"><span class="dot" style="background:var(--in)"></span><h3>Barely touches the battery</h3><p>The face is drawn by Wear OS itself (Watch Face Format). The watch app only wakes when a new reading arrives, about every 5 minutes.</p></div>
+        <div class="card"><span class="dot" style="background:var(--low)"></span><h3>Alerts your way</h3><p>Low, high, urgent low and no-data alerts, each with its own vibration. Pick a pattern or tap out your own, up to 4 seconds.</p></div>
+        <div class="card"><span class="dot" style="background:var(--high)"></span><h3>Build your face</h3><p>Clock styles, fonts, colours, a glucose ring, night dimming, and up to seven complications: battery, steps, calendar, weather, heart rate.</p></div>
+        <div class="card"><span class="dot" style="background:var(--accent)"></span><h3>Tiles</h3><p>A glucose tile with a 3-hour graph and time in range, and a quick-actions tile to snooze alerts or sync, without opening the app.</p></div>
+        <div class="card"><span class="dot" style="background:var(--in)"></span><h3>xDrip+ or Nightscout</h3><p>Readings come from xDrip+ on your phone, or from your Nightscout site. mmol/L or mg/dL.</p></div>
+        <div class="card"><span class="dot" style="background:var(--accent)"></span><h3>Updates itself</h3><p>The phone app checks GitHub for new versions, and after updating it sends the new watch app and face to your watch.</p></div>
+      </div>
+      <div class="range" aria-hidden="true"><span style="flex:1;background:var(--low)"></span><span style="flex:3;background:var(--in)"></span><span style="flex:1.5;background:var(--high)"></span></div>
+      <div class="meta">Low · in range · high: the colours differ in lightness too, for colour-blind eyes.</div>
+    </section>
+
+    <section id="install" aria-labelledby="install-h">
+      <div class="label">Install</div>
+      <h2 id="install-h">Four steps, once</h2>
+      <ol class="steps">
+        <li><div><h3>Phone app</h3><p>On your phone, download <code>GlucoFace-…-phone.apk</code> from the <a href="https://github.com/G3RWW/DiabetsWatchface/releases/latest">latest release</a> and open it. Android asks once to allow installs from your browser.</p></div></li>
+        <li><div><h3>Watch app</h3><p>Turn on <b>Wireless debugging</b> on the watch, then in the phone app tap <b>Face → Install watch app</b> and type the pairing code the watch shows. It's needed once: after that the phone keeps the watch app up to date. <a href="https://github.com/G3RWW/DiabetsWatchface#install">Step-by-step guide</a>.</p></div></li>
+        <li><div><h3>Watch face</h3><p>Phone app → <b>Face</b> → <b>Update watch now</b>. Then long-press your watch face and choose GlucoFace.</p></div></li>
+        <li><div><h3>Your glucose</h3><p>Phone app → <b>Data</b>: choose xDrip+ or Nightscout, set your range, and send it to the watch.</p></div></li>
+      </ol>
+      <p class="meta">Needs Android 10+ on the phone and a Wear OS 6 watch. Built on a Galaxy Watch8 Classic.</p>
+    </section>
+
+    <section aria-labelledby="safety-h">
+      <div class="warn">
+        <p id="safety-h"><strong>Not a medical device.</strong> GlucoFace only shows what your CGM app or Nightscout reports, and it can be late, wrong or silent, for example when your phone and watch lose their connection. Don't make treatment decisions from your watch: check your CGM app or a meter first, and keep your CGM app's own alarms on.</p>
+      </div>
+    </section>
+
+    <section aria-labelledby="privacy-h">
+      <div class="label">Privacy</div>
+      <h2 id="privacy-h">Your readings stay yours</h2>
+      <p style="color:var(--muted);max-width:62ch">No accounts and no analytics. The apps only talk to xDrip+ on your phone, your own Nightscout site if you set one, and GitHub to check for updates. The code is <a href="https://github.com/G3RWW/DiabetsWatchface">open source</a> under GPL-3.0, so anyone can check.</p>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    GlucoFace · <a href="https://github.com/G3RWW/DiabetsWatchface">Source on GitHub</a> · <a href="https://github.com/G3RWW/DiabetsWatchface/issues">Report a problem</a> · GPL-3.0
+  </footer>
+
+  <script>
+    // Show the latest version and link the phone APK directly; the plain releases link stays if this fails.
+    fetch("https://api.github.com/repos/G3RWW/DiabetsWatchface/releases/latest")
+      .then(r => r.ok ? r.json() : Promise.reject(r.status))
+      .then(rel => {
+        const apk = (rel.assets || []).find(a => a.name.endsWith("-phone.apk"));
+        if (apk) document.getElementById("download").href = apk.browser_download_url;
+        const date = rel.published_at ? new Date(rel.published_at).toLocaleDateString() : "";
+        document.getElementById("version").textContent =
+          "Version " + rel.tag_name.replace(/^v/, "") + (date ? " · " + date : "") + " · phone app (carries the watch app)";
+      })
+      .catch(() => {});
+  </script>
+</body>
+</html>
