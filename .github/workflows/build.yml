@@ -22,8 +22,6 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
-      - name: Watch face validator versions on Google Maven (diagnostic)
-        run: curl -sS https://dl.google.com/dl/android/maven2/com/google/android/wearable/watchface/validator/group-index.xml || true
       - name: Unit tests, then build the apps
         run: ./gradlew --stacktrace :shared:testDebugUnitTest :phone:assembleDebug
       - uses: actions/upload-artifact@v4

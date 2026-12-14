@@ -1,0 +1,44 @@
+name: Bug report
+description: Something doesn't work (watch face, watch app, phone app, updates, alerts)
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! GlucoFace is **not a medical device**: if alerts or readings are
+        missing, rely on your CGM app until this is fixed.
+        **Don't paste your Nightscout URL, API secret or token here.**
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Phone app → Data → About shows the phone app, watch app and face versions.
+      placeholder: "Phone 2.4 (19), watch app 2.4 (19), face 19"
+    validations:
+      required: true
+  - type: input
+    id: devices
+    attributes:
+      label: Phone and watch
+      placeholder: "Pixel 9, Android 16 / Galaxy Watch8 Classic, Wear OS 6"
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: Glucose source
+      options: [xDrip+, Nightscout, Not set up yet]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: Steps to reproduce help a lot. Screenshots of the phone or watch are welcome.
+    validations:
+      required: true
+  - type: textarea
+    id: messages
+    attributes:
+      label: Messages shown by the app
+      description: For update problems, the full text of the "Update watch now" result.
