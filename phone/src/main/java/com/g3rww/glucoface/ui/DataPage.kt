@@ -85,7 +85,11 @@ class DataPage(host: MainActivity) : Page(host) {
             ui.outline("Export") { exportLauncher.launch("glucoface-settings.json") },
             ui.outline("Import") { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
         ))
-        add(ui.column(8).apply { addView(ui.h2("About")); addView(about) })
+        add(ui.column(8).apply {
+            addView(ui.h2("About"))
+            addView(about)
+            addView(ui.outline("Check for updates", "sync") { host.checkForUpdateNow() })
+        })
         load()
     }
 
