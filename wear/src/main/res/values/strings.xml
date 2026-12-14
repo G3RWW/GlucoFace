@@ -28,4 +28,9 @@
     <string name="battery_rate">%1$.1f%%/h now · %2$.1f%%/h since charge</string>
     <string name="battery_left">≈ %1$s left</string>
     <string name="battery_wakes">GlucoFace woke the watch %1$d× in 24 h</string>
+
+    <string name="customise_title">Edit complications</string>
+    <string name="customise_text">Go to the watch face, long-press it and tap Customise. Then pick a slot to change.</string>
+    <string name="tile_glucose">Glucose</string>
+    <string name="tile_actions">GlucoFace actions</string>
 </resources>

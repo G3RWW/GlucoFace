@@ -58,12 +58,14 @@ object DataPaths {
 
     /**
      * Commands from the phone to the watch app (message, UTF-8 payload):
-     * "snooze:<minutes>", "vibrate:<pattern>" (VibrationPattern.encode), "sync".
+     * "snooze:<minutes>" (0 = end the snooze), "vibrate:<pattern>" (VibrationPattern.encode),
+     * "sync" (watch re-reads the latest data), "customise" (watch shows how to edit its slots).
      */
     const val COMMAND = "$PREFIX/command"
     const val CMD_SNOOZE = "snooze:"
     const val CMD_VIBRATE = "vibrate:"
     const val CMD_SYNC = "sync"
+    const val CMD_CUSTOMISE = "customise"
 
     /** Recent alerts (AlertLog string) and snooze state, watch -> phone. */
     const val ALERT_LOG = "$PREFIX/alert-log"

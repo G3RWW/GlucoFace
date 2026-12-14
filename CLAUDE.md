@@ -15,6 +15,8 @@
   ComplicationSlot inside configurations/Conditions, max 8 slots.
 - Any watch face change: bump `versionCode` in `watchface/build.gradle.kts` (the watch only
   installs higher versions).
+- Keep `versionCode` / `versionName` the **same** in `phone`, `wear` and `watchface` (2.0 = 15);
+  any change bumps all three together.
 - Any watch app (`:wear`) change: bump its `versionCode` too. The phone app carries the wear APK
   and auto-updates the watch only when its bundled version is higher than the one installed.
 - Units default to mmol/L (user is in Lithuania); use the metric system.

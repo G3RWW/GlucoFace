@@ -1,5 +1,6 @@
 package com.g3rww.glucoface.data
 
+import com.g3rww.glucoface.alert.GlucoseAlerts
 import com.g3rww.glucoface.facepush.WatchFaceInstaller
 import com.g3rww.glucoface.shared.DataMapCodec
 import com.g3rww.glucoface.shared.DataPaths
@@ -12,10 +13,12 @@ import com.google.android.gms.wearable.ChannelClient
 import com.google.android.gms.wearable.DataEvent
 import com.google.android.gms.wearable.DataEventBuffer
 import com.google.android.gms.wearable.DataMapItem
+import com.google.android.gms.wearable.MessageEvent
+import com.g3rww.glucoface.shared.VibrationPattern
 import com.google.android.gms.wearable.WearableListenerService
 import kotlinx.coroutines.runBlocking
 
-/** Receives readings, settings and watch face updates pushed by the phone app. */
+/** Receives readings, settings, commands and watch face updates pushed by the phone app. */
 class DataLayerListenerService : WearableListenerService() {
 
     override fun onDataChanged(dataEvents: DataEventBuffer) {
@@ -47,6 +50,23 @@ class DataLayerListenerService : WearableListenerService() {
                     WatchInfo.publish(this)
                 }
             }
+        }
+    }
+
+    /** One-off commands from the phone app (see DataPaths.COMMAND). */
+    override fun onMessageReceived(event: MessageEvent) {
+        if (event.path != DataPaths.COMMAND) return
+        val cmd = event.data.decodeToString()
+        when {
+            cmd.startsWith(DataPaths.CMD_SNOOZE) ->
+                GlucoseAlerts.snooze(this, cmd.removePrefix(DataPaths.CMD_SNOOZE).toIntOrNull() ?: 30)
+            cmd.startsWith(DataPaths.CMD_VIBRATE) ->
+                GlucoseAlerts.play(this, VibrationPattern.decode(cmd.removePrefix(DataPaths.CMD_VIBRATE)))
+            cmd == DataPaths.CMD_SYNC -> {
+                GlucoseUpdates.refreshComplications(this)
+                WatchInfo.publish(this)
+            }
+            cmd == DataPaths.CMD_CUSTOMISE -> GlucoseAlerts.showCustomiseHint(this)
         }
     }
 
