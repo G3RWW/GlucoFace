@@ -37,13 +37,17 @@ object AutoUpdater {
             val report = reports[node.id]
             try {
                 when {
-                    // Watch app older than 1.3 doesn't report versions (and can't self-update yet).
-                    report == null -> if (manual && bundledFace != null) {
-                        WatchFaceSender.sendTo(context, node.id)
-                        "$name: sending watch face v$bundledFace… (watch app hasn't reported its version; " +
-                            "open GlucoFace on the watch, or install the watch app once from Android Studio)"
-                    } else {
-                        "$name: waiting for the watch to report its versions."
+                    // The watch hasn't reported its versions: either a watch app too old to report
+                    // (and to update itself), or its report hasn't synced yet. Send the watch app
+                    // anyway; one that can update itself installs it, an older one ignores it.
+                    report == null -> when {
+                        bundledApp != null && allowed(context, "app", node.id, bundledApp, manual) -> {
+                            WatchAppSender.sendTo(context, node.id)
+                            "$name: sending watch app v$bundledApp… If the watch still shows the old app after a " +
+                                "minute, it is too old to update itself: install it once from Android Studio (wear)."
+                        }
+                        bundledApp != null -> "$name: watch app v$bundledApp already sent, waiting for the watch."
+                        else -> "$name: waiting for the watch to report its versions."
                     }
                     bundledApp != null && report.appVersionCode < bundledApp ->
                         if (allowed(context, "app", node.id, bundledApp, manual)) {
