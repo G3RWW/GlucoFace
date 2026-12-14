@@ -11,3 +11,6 @@ build/
 *.aab
 *.keystore
 *.jks
+
+# Release signing (see buildSrc/src/main/kotlin/ReleaseSigning.kt)
+keystore.properties

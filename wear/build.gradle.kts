@@ -5,6 +5,8 @@ plugins {
     alias(libs.plugins.kotlin.android)
 }
 
+val releaseKeys = ReleaseSigning.load(rootDir)
+
 android {
     namespace = "com.g3rww.glucoface"
     compileSdk = 36
@@ -14,18 +16,32 @@ android {
         applicationId = "com.g3rww.glucoface"
         minSdk = 33 // Watch Face Push library minimum
         targetSdk = 35
-        versionCode = 18
-        versionName = "2.3"
+        // One version for phone, watch app and face: gradle.properties.
+        versionCode = providers.gradleProperty("glucoface.versionCode").get().toInt()
+        versionName = providers.gradleProperty("glucoface.versionName").get()
+    }
+
+    signingConfigs {
+        if (releaseKeys != null) create("glucoface") {
+            storeFile = releaseKeys.storeFile
+            storePassword = releaseKeys.storePassword
+            keyAlias = releaseKeys.appAlias
+            keyPassword = releaseKeys.storePassword
+        }
     }
 
     buildTypes {
+        // Same key as the phone app (Data Layer) and as the installed watch app (self-update,
+        // see update/AppUpdater): the release key, or the Android Studio debug key without one.
+        val signing = if (releaseKeys != null) signingConfigs.getByName("glucoface") else signingConfigs.getByName("debug")
+        debug {
+            signingConfig = signing
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            // Same key as Android Studio's debug installs, so the phone app can deliver this
-            // build as an update to an app installed from Studio (see update/AppUpdater).
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signing
         }
     }
 
