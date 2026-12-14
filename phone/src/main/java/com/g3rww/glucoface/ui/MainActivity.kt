@@ -32,6 +32,7 @@ import com.g3rww.glucoface.source.NightscoutPoller
 import com.g3rww.glucoface.source.ReadingPipeline
 import com.g3rww.glucoface.source.XDripWebService
 import com.g3rww.glucoface.sync.WearSync
+import com.g3rww.glucoface.update.PhoneUpdater
 import com.google.android.gms.wearable.MessageClient
 import com.google.android.gms.wearable.Wearable
 import kotlinx.coroutines.launch
@@ -333,6 +334,64 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         Wearable.getMessageClient(this).addListener(faceResultListener)
         (overlay ?: pages.getOrNull(current))?.onShow()
+        lifecycleScope.launch {
+            availableUpdate = runCatching { PhoneUpdater.newerRelease(applicationContext) }.getOrNull()
+            home()?.showUpdate(availableUpdate)
+        }
+    }
+
+    // ---- phone app updates (GitHub releases) ----
+
+    /** A newer GlucoFace release, once the (twice-daily) check found one. */
+    var availableUpdate: PhoneUpdater.Release? = null
+        private set
+    private var downloading = false
+
+    private fun home() = pages[TAB_HOME] as? HomePage
+
+    /** Data → About: checks now and offers the update, or says this is the latest. */
+    fun checkForUpdateNow() {
+        lifecycleScope.launch {
+            val release = try {
+                PhoneUpdater.newerRelease(applicationContext, force = true)
+            } catch (e: Exception) {
+                toast("Couldn't check for updates: ${e.message ?: e.javaClass.simpleName}")
+                return@launch
+            }
+            availableUpdate = release
+            home()?.showUpdate(release)
+            if (release == null) {
+                toast("GlucoFace ${PhoneUpdater.installedVersion(this@MainActivity)} is the latest version.")
+            } else {
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle("GlucoFace ${release.version}")
+                    .setMessage("A new version is available. After the phone app updates, it updates the watch app and face by itself.")
+                    .setNegativeButton("Later", null)
+                    .setPositiveButton("Install") { _, _ -> installUpdate(release) }
+                    .show()
+            }
+        }
+    }
+
+    fun installUpdate(release: PhoneUpdater.Release) {
+        if (downloading) return
+        if (!PhoneUpdater.canInstall(this)) {
+            toast("Allow GlucoFace to install apps, then come back and tap Install again.")
+            PhoneUpdater.openInstallPermission(this)
+            return
+        }
+        downloading = true
+        home()?.showProgress(0f)
+        lifecycleScope.launch {
+            try {
+                PhoneUpdater.downloadAndInstall(applicationContext, release) { p -> runOnUiThread { home()?.showProgress(p) } }
+            } catch (e: Exception) {
+                toast("Update download failed: ${e.message ?: e.javaClass.simpleName}")
+            } finally {
+                downloading = false
+                home()?.showUpdate(availableUpdate)
+            }
+        }
     }
 
     override fun onPause() {

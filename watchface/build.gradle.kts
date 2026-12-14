@@ -4,13 +4,15 @@ plugins {
     alias(libs.plugins.android.application)
 }
 
-// Watch Face Push wants the face signed with a different key than the app that installs it
-// (the GlucoFace watch app uses the debug key). A personal key is created once, outside the
-// repository, in ~/.android/glucoface-watchface.jks. Keep that file: faces already on the watch
-// can only be updated with the same key.
-val faceKeystore = File(System.getProperty("user.home"), ".android/glucoface-watchface.jks")
-val faceKeyPassword = "glucoface"
-if (!faceKeystore.exists()) {
+// Watch Face Push wants the face signed with a different key than the app that installs it.
+// With a release keystore (buildSrc/ReleaseSigning.kt) that is its "watchface" key. Without one,
+// a personal key is created once, outside the repository, in ~/.android/glucoface-watchface.jks.
+// Keep whichever you use: faces already on the watch can only be updated with the same key.
+val releaseKeys = ReleaseSigning.load(rootDir)
+val faceKeystore = releaseKeys?.storeFile ?: File(System.getProperty("user.home"), ".android/glucoface-watchface.jks")
+val faceKeyPassword = releaseKeys?.storePassword ?: "glucoface"
+val faceKeyAlias = releaseKeys?.faceAlias ?: "watchface"
+if (releaseKeys == null && !faceKeystore.exists()) {
     faceKeystore.parentFile.mkdirs()
     val keytool = File(System.getProperty("java.home"), "bin/" + if (System.getProperty("os.name").startsWith("Windows")) "keytool.exe" else "keytool")
     providers.exec {
@@ -37,16 +39,16 @@ android {
         applicationId = "com.g3rww.glucoface.watchfacepush.glucoface"
         minSdk = 33 // Watch Face Push minimum. Galaxy Watch8 runs Wear OS 6 (API 36).
         targetSdk = 35
-        // Bump for every face change: the watch only installs a higher versionCode.
-        versionCode = 18
-        versionName = "2.3"
+        // One version for phone, watch app and face: gradle.properties.
+        versionCode = providers.gradleProperty("glucoface.versionCode").get().toInt()
+        versionName = providers.gradleProperty("glucoface.versionName").get()
     }
 
     signingConfigs {
         create("watchface") {
             storeFile = faceKeystore
             storePassword = faceKeyPassword
-            keyAlias = "watchface"
+            keyAlias = faceKeyAlias
             keyPassword = faceKeyPassword
         }
     }

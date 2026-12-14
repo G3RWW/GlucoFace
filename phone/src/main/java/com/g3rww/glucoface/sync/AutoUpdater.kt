@@ -3,6 +3,7 @@ package com.g3rww.glucoface.sync
 import android.content.Context
 import android.util.Log
 import com.g3rww.glucoface.shared.DataPaths
+import com.g3rww.glucoface.shared.UpdatePlan
 import com.g3rww.glucoface.ui.VersionInfo
 import com.google.android.gms.wearable.CapabilityClient
 import com.google.android.gms.wearable.Wearable
@@ -35,43 +36,51 @@ object AutoUpdater {
         return nodes.map { node ->
             val name = node.displayName
             val report = reports[node.id]
+            val watch = report?.let { UpdatePlan.WatchVersions(it.appVersionCode, it.faceVersion) }
             try {
-                when {
-                    // The watch hasn't reported its versions: either a watch app too old to report
-                    // (and to update itself), or its report hasn't synced yet. Send the watch app
-                    // anyway; one that can update itself installs it, an older one ignores it.
-                    report == null -> when {
-                        bundledApp != null && allowed(context, "app", node.id, bundledApp, manual) -> {
+                when (UpdatePlan.next(bundledApp, bundledFace, watch)) {
+                    UpdatePlan.Step.SEND_APP -> {
+                        // A watch that never reported is also asked to report, so the next check knows.
+                        if (report == null) askToReport(context, node.id)
+                        val has = report?.let { "has ${it.appVersionName}" } ?: "hasn't reported its version"
+                        if (allowed(context, "app", node.id, bundledApp!!, manual)) {
                             WatchAppSender.sendTo(context, node.id)
-                            "$name: sending watch app v$bundledApp… If the watch still shows the old app after a " +
-                                "minute, it is too old to update itself: install it once from Android Studio (wear)."
-                        }
-                        bundledApp != null -> "$name: watch app v$bundledApp already sent, waiting for the watch."
-                        else -> "$name: waiting for the watch to report its versions."
-                    }
-                    bundledApp != null && report.appVersionCode < bundledApp ->
-                        if (allowed(context, "app", node.id, bundledApp, manual)) {
-                            WatchAppSender.sendTo(context, node.id)
-                            "$name: sending watch app v$bundledApp (has ${report.appVersionCode})…"
+                            "$name: sending watch app v$bundledApp ($has)…" + if (report == null) {
+                                " If the watch still shows the old app after a minute, that app is too old to " +
+                                    "update itself: install the watch app once (README, \"First install\")."
+                            } else ""
                         } else {
-                            "$name: watch app update v$bundledApp already sent, waiting for the watch."
+                            "$name: watch app v$bundledApp already sent ($has), waiting for the watch."
                         }
-                    bundledFace != null && (report.faceVersion ?: -1L) < bundledFace ->
-                        if (allowed(context, "face", node.id, bundledFace, manual)) {
+                    }
+                    UpdatePlan.Step.SEND_FACE ->
+                        if (allowed(context, "face", node.id, bundledFace!!, manual)) {
                             WatchFaceSender.sendTo(context, node.id)
                             "$name: sending watch face v$bundledFace…"
                         } else {
                             "$name: watch face v$bundledFace already sent, waiting for the watch."
                         }
-                    bundledApp == null ->
-                        "$name: watch face v${report.faceVersion} is up to date, but this phone build carries no " +
-                            "watch app, so the watch app (${report.appVersionName}) can't be updated. Rebuild the phone app."
-                    else -> "$name: up to date (watch app ${report.appVersionName}, watch face v${report.faceVersion})."
+                    UpdatePlan.Step.WAIT_FOR_REPORT -> {
+                        askToReport(context, node.id)
+                        "$name: asked the watch for its versions; try again in a minute."
+                    }
+                    UpdatePlan.Step.NO_APP_BUNDLED ->
+                        "$name: watch face v${report?.faceVersion} is up to date, but this phone build carries no " +
+                            "watch app, so the watch app (${report?.appVersionName}) can't be updated."
+                    UpdatePlan.Step.UP_TO_DATE ->
+                        "$name: up to date (watch app ${report?.appVersionName}, watch face v${report?.faceVersion})."
                 }
             } catch (e: Exception) {
                 Log.w(TAG, "Updating $name failed", e)
                 "$name: sending failed: ${e.message ?: e.javaClass.simpleName}"
             }
+        }
+    }
+
+    /** The watch answers "sync" by publishing its versions (DataLayerListenerService). */
+    private suspend fun askToReport(context: Context, nodeId: String) {
+        runCatching {
+            Wearable.getMessageClient(context).sendMessage(nodeId, DataPaths.COMMAND, DataPaths.CMD_SYNC.encodeToByteArray()).await()
         }
     }
 

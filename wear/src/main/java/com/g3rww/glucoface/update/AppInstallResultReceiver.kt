@@ -22,7 +22,18 @@ class AppInstallResultReceiver : BroadcastReceiver() {
             PackageInstaller.STATUS_SUCCESS -> Unit // the new version reports itself (PackageReplacedReceiver)
             else -> {
                 val reason = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "unknown error"
-                Status.send(context, "Watch app update failed: $reason")
+                AppUpdater.clearPending(context)
+                val signedDifferently = "signature" in reason.lowercase() || "INCOMPATIBLE" in reason
+                Status.send(
+                    context,
+                    if (signedDifferently) {
+                        "Watch app update refused: it is signed with a different key than the GlucoFace app on the " +
+                            "watch (for example a build from another PC, or the switch to official releases). " +
+                            "Uninstall GlucoFace on the watch once, then install the watch app again."
+                    } else {
+                        "Watch app update failed: $reason"
+                    },
+                )
             }
         }
     }

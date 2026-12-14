@@ -1,15 +1,67 @@
-# GlucoFace – glucose watch face for Galaxy Watch8 Classic
+# GlucoFace – glucose watch face for Wear OS 6
 
 A battery-friendly Wear OS watch face that shows your CGM glucose from **xDrip+** or
 **Nightscout**, with selectable clock styles, custom backgrounds (photos / animated GIF),
-accent colours and extra complications (battery, steps, next calendar event, day/month).
-It also has a glucose graph, low/high/no-data alerts on the watch, built-in battery tracking,
-settings backup and a **Cosmic fox** look (app theme, face background and colours).
+accent colours and extra complications (battery, steps, next calendar event, weather, heart rate).
+It also has a glucose graph, low/high/no-data alerts with your own vibration patterns, tiles,
+built-in battery tracking and settings backup.
 
-> ⚠️ Not a medical device. Don't make treatment decisions from your watch. Check your
-> CGM app or a meter first.
+> ⚠️ **Not a medical device.** GlucoFace only displays what your CGM app or Nightscout reports,
+> and can be late, wrong or silent (for example when the phone and watch lose their connection).
+> Don't make treatment decisions from your watch: check your CGM app or a meter first, and keep
+> your CGM app's own alarms on.
 
 ![preview](watchface/src/main/res/drawable/preview.png)
+
+## Install
+
+You need:
+- an Android phone (Android 10 or newer) with **xDrip+**, or a **Nightscout** site;
+- a **Wear OS 6** watch (Watch Face Push needs Wear OS 6). Built and tested on the
+  Galaxy Watch8 Classic; other Wear OS 6 watches should work but are untested.
+
+1. **Phone app.** Download `GlucoFace-<version>-phone.apk` from the
+   [latest release](https://github.com/G3RWW/DiabetsWatchface/releases/latest) on your phone and
+   open it. Android asks once to allow installs from your browser.
+2. **Watch app (once).** Wear OS can't install an app from the phone without the Play Store,
+   so the first install goes over the watch's *Wireless debugging*, and the phone app does it:
+   - On the watch: Settings → About watch → Software → tap *Software version* 5 times
+     (Developer options), then Settings → Developer options → turn on **ADB debugging** and
+     **Wireless debugging**. Phone and watch must be on the same Wi-Fi.
+   - Phone app → **Face** → **Install watch app**. On the watch tap *Pair new device*; the phone
+     finds it, you type the 6-digit code, tap **Pair**, then **Install watch app**.
+   - Turn Wireless debugging off again afterwards (it uses battery).
+
+   After this one install, the phone app updates the watch app and face by itself.
+   <details><summary>Or from a PC with adb</summary>
+
+   With [platform-tools](https://developer.android.com/tools/releases/platform-tools), and
+   *Pair new device* open on the watch:
+   ```
+   adb pair <ip>:<pairing port>      (enter the 6-digit code)
+   adb connect <ip>:<port>           (the port shown on the Wireless debugging screen)
+   adb install GlucoFace-<version>-watch.apk
+   ```
+   </details>
+3. **Watch face.** Open GlucoFace on the phone → **Face** → **Update watch now**. On the watch,
+   long-press the face and pick *GlucoFace*.
+4. **Glucose data.** Phone app → **Data**: choose xDrip+ or Nightscout (see
+   [Data source setup](#data-source-setup-phone-app)), set your range, *Save and send to watch*.
+
+**Updates:** the phone app checks GitHub for a new release twice a day and shows *Install
+update* on Home (or tap Data → About → *Check for updates*). After the phone app updates, it
+sends the new watch app and face to the watch automatically.
+
+**Privacy:** your readings stay on your phone and watch. The apps only talk to xDrip+ (on the
+phone), your own Nightscout site if you set one, and GitHub (update check). No accounts, no
+analytics.
+
+**Licence:** [GPL-3.0](LICENSE). Bundled fonts are under the SIL Open Font License
+(`watchface/fonts/`).
+
+---
+
+The rest of this README is for building and changing GlucoFace.
 
 ## Why it is built this way
 
@@ -41,8 +93,8 @@ WFF can't do network calls, so glucose reaches the face as a **complication**:
 | `:shared`    | Models, mmol/mg conversion, trend arrows, Nightscout client, Data Layer encoding. |
 
 `:phone` and `:wear` share the applicationId `com.g3rww.glucoface`. That is required for
-the Wearable Data Layer: both must have the **same package name and the same signing key**.
-Debug builds from the same computer already meet this.
+the Wearable Data Layer: both must have the **same package name and the same signing key**
+(see [Releases and signing](#releases-and-signing)).
 
 ## Battery design
 
@@ -158,11 +210,11 @@ app's own installer, and Android 12+ lets later updates install silently in the 
 Notes:
 - The watch app must be version **1.4 or newer** (installed once from Android Studio) to receive
   updates this way.
-- Bump `versionCode` in `wear/build.gradle.kts` (watch app) or `watchface/build.gradle.kts`
-  (face) for every change. The phone only sends a higher version than the watch has.
-- The bundled watch app is the minified release build, signed with the same debug key as
-  Android Studio installs, so it can update an app installed from Studio. Build both apps on
-  the same PC.
+- Bump `glucoface.versionCode` (and `versionName`) in `gradle.properties` for every change: all
+  three APKs share it, and the phone only sends a higher version than the watch has.
+- The bundled watch app is the minified release build, signed with the same key as the phone
+  app (see "Release signing"). A watch app signed with another key refuses the update; the
+  watch then says so, and the fix is to uninstall it on the watch once and install again.
 
 ## Updating the watch face (no Play Store)
 
@@ -176,8 +228,8 @@ apps use. It works like this:
 ```
 
 To ship a face change:
-1. Change the face (`watchface.xml` / the generator), then **bump `versionCode`** in
-   `watchface/build.gradle.kts`. The watch only installs a higher version.
+1. Change the face (`watchface.xml` / the generator), then **bump `glucoface.versionCode`** in
+   `gradle.properties`. The watch only installs a higher version.
 2. Install the `phone` app on your phone (Android Studio, or copy the APK over). There's no need
    to connect to the watch.
 3. Press **Install / update watch face on watch**. You'll get "Watch face updated to version N",
@@ -191,9 +243,9 @@ Notes:
   `-Pglucoface.skipWatchFacePush=true` (or put `glucoface.skipWatchFacePush=true` in
   `gradle.properties`). That build carries no face.
 - The face is signed with its **own key**, separate from the apps' key, as Watch Face Push
-  expects. The first build creates it in `~/.android/glucoface-watchface.jks` (outside the
-  repo). **Keep that file**: a face already on the watch can only be updated with the same
-  key. On a new PC, copy it over first, or remove the face from the watch before installing.
+  expects: the `watchface` key in the release keystore. Without a release keystore the first
+  build creates a personal one in `~/.android/glucoface-watchface.jks`. **Keep whichever you
+  use**: a face already on the watch can only be updated with the same key.
 
 ## The phone app
 
@@ -259,7 +311,8 @@ Both apps show what's installed, which helps after an update:
   watch reports (watch app version + installed watch face version).
 - **Watch app → Sync & update screen**: its own version and the installed watch face version.
 
-The phone app, watch app and watch face always carry the same version number (2.3 = 18).
+The phone app, watch app and watch face always carry the same version number, set once in
+`gradle.properties` (`glucoface.versionCode` / `glucoface.versionName`).
 
 The watch reports its versions when you open GlucoFace on the watch, press **Sync now**, save
 settings, or install a face.
@@ -412,7 +465,7 @@ WFF has no picker for animated images, so a GIF has to be bundled into the APK:
    (width × height × 4 bytes × frames). 300×300 × 12 frames ≈ 4 MB. A 450×450 GIF with
    60 frames would be ≈ 49 MB, which makes the face slow to load and can get it killed.
    Aim for ≤ 15 frames and ≤ 64 colours.
-3. Bump `versionCode` in `watchface/build.gradle.kts`, reinstall the phone app, press
+3. Bump `glucoface.versionCode` in `gradle.properties`, reinstall the phone app, press
    **Install / update watch face**, and pick *Background → Animated* in the builder.
 
 ### Changing the layout
@@ -444,6 +497,38 @@ Every phone or watch app build runs Google's **Watch Face Push validator** on th
 the Watch Face Format schema, the package name and the APK contents. A failure stops the build
 and lists each problem. The standalone WFF validator is also available at
 <https://github.com/google/watchface>.
+
+## Releases and signing
+
+**Versions.** `gradle.properties` holds the one version for all three APKs
+(`glucoface.versionCode`, `glucoface.versionName`). Bump both for every change that ships.
+
+**Keys.** Updates only install over an APK signed with the same key, so all official builds use
+one release keystore with two keys: `glucoface` (phone and watch app, which must share a key)
+and `watchface` (the face; Watch Face Push wants a different key). Create it once on Windows:
+
+```powershell
+.\tools\new-release-key.ps1
+```
+
+It writes `%USERPROFILE%\.android\glucoface-release.jks` and `keystore.properties` (git-ignored),
+so Android Studio and `gradlew` sign with it, debug builds included. Back up the `.jks` and its
+password: lose them and installed apps can't be updated any more. Without a keystore, builds use
+the Android Studio debug key and a personal face key in `~/.android`, which is fine for a fork
+or for trying things out, but those builds can't update official releases (and vice versa).
+
+**Publishing a release.** Add two repository secrets on GitHub (Settings → Secrets and
+variables → Actions): `GLUCOFACE_KEYSTORE_BASE64` (the script puts it on the clipboard) and
+`GLUCOFACE_KEYSTORE_PASSWORD`. Then, after the version bump is merged into `Main`:
+
+```powershell
+git checkout Main; git pull
+git tag v2.4; git push origin v2.4
+```
+
+`.github/workflows/release.yml` checks the tag matches `versionName`, runs the tests, builds and
+signs, and publishes `GlucoFace-<ver>-phone.apk`, `GlucoFace-<ver>-watch.apk` and
+`SHA256SUMS.txt`. Every pull request is also built and tested by `.github/workflows/build.yml`.
 
 ## Troubleshooting
 

@@ -11,9 +11,13 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        // Only for a dependency of Google's Watch Face Push validator (build time, :watchface).
+        // JitPack, limited to: a dependency of Google's Watch Face Push validator (build time,
+        // :watchface), and LibADB + its SPAKE2 library (phone: install the watch app over Wi-Fi).
         maven("https://jitpack.io") {
-            content { includeGroup("com.github.xgouchet") }
+            content {
+                includeGroup("com.github.xgouchet")
+                includeGroupByRegex("com\\.github\\.MuntashirAkon(\\..*)?")
+            }
         }
     }
 }
