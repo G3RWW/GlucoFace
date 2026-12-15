@@ -2,6 +2,7 @@ package com.g3rww.glucoface.complication
 
 import android.app.PendingIntent
 import android.content.Intent
+import androidx.wear.watchface.complications.data.ColorRamp
 import androidx.wear.watchface.complications.data.ComplicationData
 import androidx.wear.watchface.complications.data.ComplicationText
 import androidx.wear.watchface.complications.data.ComplicationType
@@ -11,14 +12,10 @@ import androidx.wear.watchface.complications.data.NoDataComplicationData
 import androidx.wear.watchface.complications.data.PlainComplicationText
 import androidx.wear.watchface.complications.data.RangedValueComplicationData
 import androidx.wear.watchface.complications.data.ShortTextComplicationData
-import androidx.wear.watchface.complications.data.SmallImage
-import androidx.wear.watchface.complications.data.SmallImageType
 import androidx.wear.watchface.complications.data.TimeDifferenceComplicationText
 import androidx.wear.watchface.complications.data.TimeDifferenceStyle
 import androidx.wear.watchface.complications.datasource.ComplicationRequest
 import androidx.wear.watchface.complications.datasource.SuspendingComplicationDataSourceService
-import com.g3rww.glucoface.data.FaceCatchUp
-import com.g3rww.glucoface.data.FacePhoto
 import com.g3rww.glucoface.shared.FaceStyle
 import com.g3rww.glucoface.shared.GlucoseFormat
 import com.g3rww.glucoface.shared.GlucoseReading
@@ -40,7 +37,10 @@ import java.util.concurrent.TimeUnit
  *   title = "+0.2 3m"          (age counts up on its own, no wakeups needed)
  *   min / max = the face style picked in the phone app's builder (shared/FaceStyle.kt);
  *               the GlucoFace face decodes it, so the look needs no watch editor
- *   small image = the builder's background photo, when "My photo" is picked
+ *   colour list = accent, second, third colour (FaceStyle.palette); max also carries the
+ *               "colours sent" flag so the face knows it can use them
+ * The background photo has its own complication (PhotoComplicationService): a RANGED_VALUE
+ * can't carry an image the watch face can read.
  */
 class GlucoseComplicationService : SuspendingComplicationDataSourceService() {
 
@@ -86,14 +86,8 @@ class GlucoseComplicationService : SuspendingComplicationDataSourceService() {
                     .setText(main)
                     .setTitle(ageWithDelta)
                     .setTapAction(openStatus())
-                    .apply {
-                        if (style.background == FaceStyle.BACKGROUND_PHOTO) {
-                            if (!FacePhoto.has(this@GlucoseComplicationService)) FaceCatchUp.runOnceInBackground(this@GlucoseComplicationService)
-                            FacePhoto.icon(this@GlucoseComplicationService)?.let {
-                                setSmallImage(SmallImage.Builder(it, SmallImageType.PHOTO).build())
-                            }
-                        }
-                    }
+                    // The face draws its accent, seconds and hour hand in these (WFF 4 colour list).
+                    .setColorRamp(ColorRamp(style.palette().toIntArray(), false))
                     .build()
 
             ComplicationType.SHORT_TEXT ->

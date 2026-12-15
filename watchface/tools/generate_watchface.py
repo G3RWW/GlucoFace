@@ -17,6 +17,7 @@ WFF rules this layout depends on:
   - every supported complication type needs a <Complication> block
 """
 import math
+import re
 import sys
 out = sys.argv[1]
 W = 450
@@ -35,7 +36,8 @@ GLIDE = '<Animation interpolation="EASE_OUT" duration="0.8" fps="30" />'
 # Field order and radixes MUST match FaceStyle.CODE1 / CODE2.
 # ---------------------------------------------------------------------------------------------
 CODE1 = [("clockStyle", 3), ("handStyle", 9), ("accent", 16), ("glucoseStyle", 3), ("glucoseColors", 6), ("ring", 3)]
-CODE2 = [("timeFont", 11), ("nightMode", 5), ("seconds", 2), ("background", 7), ("glucoseFont", 2)]
+CODE2 = [("timeFont", 11), ("nightMode", 5), ("seconds", 2), ("background", 7), ("glucoseFont", 2),
+         ("colors", 2)]  # colors: set by watch apps 2.8+ that send the colour list (FaceStyle.COLORS_FLAG)
 _A = "(-1 - [COMPLICATION.RANGED_VALUE_MIN])"
 _B = "([COMPLICATION.RANGED_VALUE_MAX] - 1000)"
 FIELD = {}
@@ -86,7 +88,30 @@ GLUCOSE_COLORS = [
     ("#FFB34747", "#FF4F9E72", "#FFB38A3A", "#FF5A5A5A"),  # night, dimmed
     ("#FFFF3B5C", "#FF5CE1FF", "#FFFFD43B", "#FF6E6A8C"),  # cosmic fox: red / cyan / yellow (low and high differ in lightness)
 ]
-NEUTRAL = "#FFE0E0E0"  # icons / progress in the user's own complications (they can't read the style)
+NEUTRAL = "#FFE0E0E0"
+
+# Own colours (FaceStyle.palette): the glucose complication sends accent, second, third as its
+# RANGED_VALUE colour list (WFF 4). Layers write "@P0".."@P2" as a colour; finish() turns each
+# into a white colour with a Transform that picks the list entry. Without the list (watch app
+# older than 2.8, colors flag 0) the same layers are drawn in the fixed FALLBACK colours.
+PALETTE = "[COMPLICATION.RANGED_VALUE_COLORS]"
+PAL_POS = ("0", "0.5", "0.99")
+FALLBACK = {"@P0": "#FFE0B0FF", "@P1": "#FFEFD7FF", "@P2": "#FFFFFFFF"}
+OWN = f"{FIELD['colors']} == 1"
+
+def own_or_fixed(name, test, make):
+    """Two branches: own colours when the list is there, else the fixed fallback colours."""
+    return [(f"{name}P", all_of(test, OWN), make("@P0", "@P1", "@P2")),
+            (f"{name}F", test, make(FALLBACK["@P0"], FALLBACK["@P1"], FALLBACK["@P2"]))]
+
+def finish(xml_text):
+    def repl(m):
+        tag, before, token, after, close = m.group(1), m.group(2), m.group(3), m.group(4), m.group(5)
+        expr = f"extractColorFromColors({PALETTE}, false, {PAL_POS[int(token[2])]})"
+        transform = f'<Transform target="color" value="{expr}" />'
+        head = f'<{tag}{before} color="#FFFFFFFF"{after}'
+        return f"{head}>{transform}</{tag}>" if close else f"{head}>{transform}"
+    return re.sub(r'<(Fill|Stroke|Font)([^<>]*?) color="(@P[012])"([^<>]*?)\s*(/?)>', repl, xml_text)  # icons / progress in the user's own complications (they can't read the style)
 
 def ind(s, n):
     pad = " " * n
@@ -177,11 +202,9 @@ BACKGROUNDS = [
     </Fill>
   </Rectangle>
 </PartDraw>'''),
-    # 2: photo picked in the phone app; the GlucoFace complication carries it as its small image.
-    (2, f'''<PartImage x="0" y="0" width="{W}" height="{W}">
-  <Image resource="[COMPLICATION.SMALL_IMAGE]" />
-</PartImage>
-{scrim}'''),
+    # 2: photo picked in the phone app. The photo slot under this one draws it (a RANGED_VALUE
+    # can't carry an image a face can read); here we only darken it so text stays readable.
+    (2, scrim),
     # 3: bundled GIF (res/drawable/bg_anim.gif). Plays once on wake / tap, never loops.
     (3, f'''<PartAnimatedImage x="0" y="0" width="{W}" height="{W}">
   <AnimatedImage resource="bg_anim" format="AGIF" />
@@ -233,8 +256,7 @@ def ticks(major, color):
 DIAL_ON = all_of(f"{FIELD['clockStyle']} != 0", f"{FIELD['handStyle']} != {ORBIT_DOTS}")
 dial = "<!-- Hour markers for the analog styles (dimmed in always-on) -->\n" + flat_condition(
     "dialMinor", [("dialMinor", DIAL_ON, ticks(False, "#FFBDBDBD"))], ambient_alpha=110) + "\n" + flat_condition(
-    "dial", [(f"dial{a}", all_of(DIAL_ON, is_("accent", a)), ticks(True, col)) for a, col in enumerate(ACCENTS)],
-    ambient_alpha=110)
+    "dial", own_or_fixed("dial", DIAL_ON, lambda a, b, c: ticks(True, a)), ambient_alpha=110)
 
 # ------------------------------------------------------------------ glucose ring
 RING_R = 221            # outermost band; hour markers end at radius 217
@@ -510,29 +532,29 @@ cap = f'''<PartDraw x="{C-9}" y="{C-9}" width="18" height="18">
 </PartDraw>'''
 
 WHITE = "#FFFFFFFF"
-# Hand styles (FaceStyle.HAND_STYLES order), split in layers so the accent only multiplies what
-# it colours: (decor: hidden in always-on, hour hand: white, minute hand(accent), cap: on top).
+# Hand styles (FaceStyle.HAND_STYLES order), in layers: (decor: hidden in always-on,
+# hour hand(third colour), minute hand(accent), cap: on top).
 HAND_STYLES = [
-    ("", bar_hand("Hour", HOUR, 12, 120, WHITE), lambda a: bar_hand("Minute", MINUTE, 8, 180, a), cap),
-    ("", bar_hand("Hour", HOUR, 6, 115, WHITE, tail=24), lambda a: bar_hand("Minute", MINUTE, 4, 188, a, tail=24), cap),
-    ("", bar_hand("Hour", HOUR, 16, 118, WHITE, outline=True), lambda a: bar_hand("Minute", MINUTE, 12, 180, a, outline=True), cap),
-    ("", lollipop_hand("Hour", HOUR, 5, 112, 22, WHITE), lambda a: lollipop_hand("Minute", MINUTE, 4, 182, 18, a), cap),
-    ("", dot_hand("Hour", HOUR, 12, 18, 24, 114, WHITE), lambda a: dot_hand("Minute", MINUTE, 9, 15, 24, 189, a), ""),
-    ("", slab_hand("Hour", HOUR, 26, 112, 30, WHITE, 8), lambda a: slab_hand("Minute", MINUTE, 14, 186, 40, a, 4), square_cap),
-    ("", comet_hand("Hour", HOUR, 10, 112, 18, WHITE), lambda a: comet_hand("Minute", MINUTE, 8, 182, 16, a), ""),
-    (ORBIT_RING, planet("Hour", HOUR, 112, 22, WHITE),
+    ("", lambda c: bar_hand("Hour", HOUR, 12, 120, c), lambda a: bar_hand("Minute", MINUTE, 8, 180, a), cap),
+    ("", lambda c: bar_hand("Hour", HOUR, 6, 115, c, tail=24), lambda a: bar_hand("Minute", MINUTE, 4, 188, a, tail=24), cap),
+    ("", lambda c: bar_hand("Hour", HOUR, 16, 118, c, outline=True), lambda a: bar_hand("Minute", MINUTE, 12, 180, a, outline=True), cap),
+    ("", lambda c: lollipop_hand("Hour", HOUR, 5, 112, 22, c), lambda a: lollipop_hand("Minute", MINUTE, 4, 182, 18, a), cap),
+    ("", lambda c: dot_hand("Hour", HOUR, 12, 18, 24, 114, c), lambda a: dot_hand("Minute", MINUTE, 9, 15, 24, 189, a), ""),
+    ("", lambda c: slab_hand("Hour", HOUR, 26, 112, 30, c, 8), lambda a: slab_hand("Minute", MINUTE, 14, 186, 40, a, 4), square_cap),
+    ("", lambda c: comet_hand("Hour", HOUR, 10, 112, 18, c), lambda a: comet_hand("Minute", MINUTE, 8, 182, 16, a), ""),
+    (ORBIT_RING, lambda c: planet("Hour", HOUR, 112, 22, c),
      lambda a: planet("Minute", MINUTE, 178, 16, a, ring=True) + "\n" + orbit_centre(a), ""),
-    (ORBIT_DOT_RINGS, cluster("Hour", HOUR, 112, 7, 9, WHITE, 6),
+    (ORBIT_DOT_RINGS, lambda c: cluster("Hour", HOUR, 112, 7, 9, c, 6),
      lambda a: cluster("Minute", MINUTE, 178, 6, 7, a, 4) + "\n" + centre_grid(a), ""),
 ]
 ANALOG = f"{FIELD['clockStyle']} != 0"
-hands = "<!-- Analog hands (analog and analog + digital): decor, hour, minute x accent, cap -->\n" + "\n".join([
+hands = "<!-- Analog hands (analog and analog + digital): decor, hour, minute, cap -->\n" + "\n".join([
     flat_condition("handsDecor", [(f"decor{h}", all_of(ANALOG, is_("handStyle", h)), d)
                                   for h, (d, _, _, _) in enumerate(HAND_STYLES) if d], ambient_alpha=0),
-    flat_condition("hourHand", [(f"hour{h}", all_of(ANALOG, is_("handStyle", h)), hr)
-                                for h, (_, hr, _, _) in enumerate(HAND_STYLES)]),
-    flat_condition("minuteHand", [(f"minute{h}_{a}", all_of(ANALOG, are(handStyle=h, accent=a)), make(col))
-                                  for h, (_, _, make, _) in enumerate(HAND_STYLES) for a, col in enumerate(ACCENTS)]),
+    flat_condition("hourHand", [b for h, (_, hr, _, _) in enumerate(HAND_STYLES)
+                                for b in own_or_fixed(f"hour{h}", all_of(ANALOG, is_("handStyle", h)), lambda a, b, c, hr=hr: hr(c))]),
+    flat_condition("minuteHand", [b for h, (_, _, make, _) in enumerate(HAND_STYLES)
+                                  for b in own_or_fixed(f"minute{h}", all_of(ANALOG, is_("handStyle", h)), lambda a, b, c, make=make: make(a))]),
     flat_condition("handCap", [(f"cap{h}", all_of(ANALOG, is_("handStyle", h)), cp)
                                for h, (_, _, _, cp) in enumerate(HAND_STYLES) if cp]),
 ])
@@ -548,9 +570,10 @@ def time_text(y, h, family, size, color):
 
 # Default (also used before the first style arrives): digital, system font, mint.
 DEFAULT_TIME = time_text(200, 108, "SYNC_TO_DEVICE", 84, ACCENTS[0])
-time_layer = "<!-- Digital time: font x accent (digital) and font (analog + digital) -->\n" + flat_condition("time", [
-    (f"digital{f}_{a}", all_of(is_("clockStyle", 0), is_("timeFont", f), is_("accent", a)), time_text(200, 108, fam, big, col))
-    for f, (fam, big, _) in enumerate(TIME_FONTS) for a, col in enumerate(ACCENTS)
+time_layer = "<!-- Digital time: font, in the accent (digital) and font (analog + digital) -->\n" + flat_condition("time", [
+    b for f, (fam, big, _) in enumerate(TIME_FONTS)
+    for b in own_or_fixed(f"digital{f}", all_of(is_("clockStyle", 0), is_("timeFont", f)),
+                          lambda a, b_, c, fam=fam, big=big: time_text(200, 108, fam, big, a))
 ] + [
     (f"hybrid{f}", all_of(is_("clockStyle", 2), is_("timeFont", f)), time_text(222, 64, fam, small, "#FFE0E0E0"))
     for f, (fam, _, small) in enumerate(TIME_FONTS)
@@ -588,14 +611,14 @@ def ring_tip(color, radius, size):
 def seconds_trail(color):
     """Orbit · dots seconds: one dot lights up per second on a 60-dot ring, with a fading trail."""
     parts = []
-    for back, size, alpha in ((12, 4, "59"), (6, 6, "A6"), (0, 8, "FF")):
-        parts.append(f'''<PartDraw x="0" y="0" width="{W}" height="{W}" pivotX="0.5" pivotY="0.5">
+    for back, size, alpha in ((12, 4, 89), (6, 6, 166), (0, 8, 255)):
+        parts.append(f'''<PartDraw x="0" y="0" width="{W}" height="{W}" pivotX="0.5" pivotY="0.5" alpha="{alpha}">
   <Transform target="angle" value="{SECOND} - {back}" />
-{dot(C, C - 202, size, "#" + alpha + color[3:])}
+{dot(C, C - 202, size, color)}
 </PartDraw>''')
     return "\n".join(parts)
 
-# Seconds per hand style (HAND_STYLES order), in a light tint of the accent.
+# Seconds per hand style (HAND_STYLES order), in the second colour.
 SECOND_HANDS = [
     lambda c: needle(c, 3, 195, 30) + "\n" + centre_dot(c),
     lambda c: needle(c, 2, 200, 30) + "\n" + centre_dot(c, 6),
@@ -626,8 +649,8 @@ seconds = "<!-- Seconds (off by default: a redraw every second costs battery) --
     (f"digitalSeconds{f}", all_of(is_("seconds", 1), is_("clockStyle", 0), is_("timeFont", f)),
      digital_seconds(fam, round(24 * font_scale(f, 0.75, 1.15)))) for f, (fam, _, _) in enumerate(TIME_FONTS)
 ] + [
-    (f"sec{h}_{a}", all_of(is_("seconds", 1), ANALOG, are(handStyle=h, accent=a)), make(tint(col)))
-    for h, make in enumerate(SECOND_HANDS) for a, col in enumerate(ACCENTS)
+    b for h, make in enumerate(SECOND_HANDS)
+    for b in own_or_fixed(f"sec{h}", all_of(is_("seconds", 1), ANALOG, is_("handStyle", h)), lambda a, b_, c, make=make: make(b_))
 ], ambient_alpha=0)
 
 # ------------------------------------------------------------------ night mode
@@ -641,6 +664,28 @@ night = "<!-- Night mode: dark veil between the chosen hours (always-on is dim a
     (f"night{i}", all_of(is_("nightMode", i), f"([HOUR_0_23] &gt;= {a} || [HOUR_0_23] &lt; {b})"), veil) for i, a, b in NIGHT_HOURS
 ] + [("nightAlways", is_("nightMode", 4), veil)], ambient_alpha=0)
 
+# ------------------------------------------------------------------ photo slot
+PHOTO_PROVIDER = "com.g3rww.glucoface/com.g3rww.glucoface.complication.PhotoComplicationService"
+photo_slot = f'''<!--
+  Background photo from the phone app's face builder, under everything else. WFF lets a face
+  read an image only from SMALL_IMAGE / LONG_TEXT / PHOTO_IMAGE complications, not from the
+  glucose RANGED_VALUE, so the watch app serves the photo from its own data source. It is empty
+  unless "My photo" is the background; the main slot's other backgrounds are opaque and cover it.
+  Slot id 8 (not a reused id) so no complication picked earlier for another slot lands here.
+  Customisable only as a way out: if the watch ever drops the default, pick
+  "Background photo (GlucoFace)" for it in Customise.
+-->
+<ComplicationSlot slotId="8" x="0" y="0" width="{W}" height="{W}" supportedTypes="PHOTO_IMAGE" isCustomizable="TRUE">
+  <Variant mode="AMBIENT" target="alpha" value="0" />
+  <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="PHOTO_IMAGE" primaryProvider="{PHOTO_PROVIDER}" primaryProviderType="PHOTO_IMAGE" />
+  <BoundingBox x="0" y="0" width="{W}" height="{W}" />
+  <Complication type="PHOTO_IMAGE">
+    <PartImage x="0" y="0" width="{W}" height="{W}">
+      <Image resource="[COMPLICATION.PHOTO_IMAGE]" />
+    </PartImage>
+  </Complication>
+</ComplicationSlot>'''
+
 # ------------------------------------------------------------------ main slot
 main_slot = f'''<!--
   Main slot: the GlucoFace complication drives the whole face. It sends RANGED_VALUE where
@@ -648,7 +693,7 @@ main_slot = f'''<!--
             < 1 low, 1..2 in range, > 2 high, > 3 stale (no reading for 11+ min)
     TEXT = "7.4↗", TITLE = "+0.2 3m" (the age ticks on its own)
     min / max = the look chosen in the phone app's face builder (shared/FaceStyle.kt)
-    SMALL_IMAGE = your photo, when "My photo" is the background
+    colour list = accent, second, third colour (FaceStyle.palette, needs WFF 4)
   It covers the whole screen and sits at the bottom of the Scene; your other complications
   draw on top. Its BoundingBox must be the whole screen too: Samsung's renderer clips a slot's
   drawing to its BoundingBox, so a box around the glucose number alone left only that box
@@ -830,22 +875,22 @@ def compact_slot(slot_id, x, provider, ptype):
 extras = f'''<!--
   Your complications: battery, steps, next calendar event, weather (top left, pick your weather
   app in Customise: Wear OS has no built-in weather default), heart rate (top right), plus two
-  curved edge slots. Change or hide each one in Customise on the watch (tap the slot -> "Empty").
+  a curved edge slot. Change or hide each one in Customise on the watch (tap the slot -> "Empty").
   Hidden in always-on.
 -->
 {small_slot(1, 100, "WATCH_BATTERY", "RANGED_VALUE")}
 {small_slot(2, 230, "STEP_COUNT", "SHORT_TEXT")}
 {calendar_slot}
-<!-- Edge arcs on the lower left and right: empty by default -->
+<!-- Edge arc on the lower left: empty by default. (The right one made way for the photo slot:
+     a face may have 8 slots.) -->
 {arc_slot(4, "left")}
-{arc_slot(5, "right")}
 <!-- Upper sides: weather and heart rate -->
 {compact_slot(6, 24, "EMPTY", "SHORT_TEXT")}
 {compact_slot(7, 356, "HEART_RATE", "SHORT_TEXT")}'''
 
 xml = f'''<?xml version="1.0" encoding="utf-8"?>
 <!--
-  GlucoFace - Watch Face Format (WFF) v2.
+  GlucoFace - Watch Face Format (WFF) v4 (Wear OS 6: colours computed from data).
   The whole face is declarative: the system renders it, no app code runs on the watch
   to draw it. That is the most battery-efficient kind of watch face on Wear OS, and the
   only kind Wear OS 6 / Galaxy Watch8 installs.
@@ -854,20 +899,26 @@ xml = f'''<?xml version="1.0" encoding="utf-8"?>
   The look is set in the phone app (Watch face builder) and arrives with the glucose data.
 
   Slots:  0 glucose + whole look (GlucoFace app, full screen)   1 battery   2 steps
-          3 next calendar event   4 left edge arc (empty)   5 right edge arc (empty)
+          3 next calendar event   4 left edge arc (empty)
           6 top left (weather, you pick the app)   7 top right (heart rate)
+          8 background photo (GlucoFace app, under everything)
 -->
 <WatchFace width="{W}" height="{W}">
   <Metadata key="CLOCK_TYPE" value="DIGITAL" />
   <Metadata key="PREVIEW_TIME" value="10:08:32" />
 
   <Scene backgroundColor="#FF000000">
+{ind(photo_slot, 4)}
+
 {ind(main_slot, 4)}
 
 {ind(extras, 4)}
   </Scene>
 </WatchFace>
 '''
+xml = finish(xml)
+assert "@P" not in xml, "a palette colour token was not resolved"
+
 # Sanity checks for rules the watch enforces at load time (a violation makes the face
 # impossible to select: "Failed to add favorite").
 import xml.etree.ElementTree as ET

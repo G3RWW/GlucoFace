@@ -37,7 +37,7 @@ class DataLayerListenerService : WearableListenerService() {
                         map.getLong(DataPaths.KEY_CODE1, 0).toInt(),
                         map.getLong(DataPaths.KEY_CODE2, 0).toInt(),
                         map.getLong(DataPaths.KEY_STYLE_LAYOUT, 1).toInt(),
-                    )
+                    ).copy(colors = FaceStyle.parseColors(map.getString(DataPaths.KEY_STYLE_COLORS, "")))
                     PrefsStore(this).saveFaceStyle(style)
                     GlucoseUpdates.refreshComplications(this)
                 }

@@ -3,6 +3,7 @@ package com.g3rww.glucoface.ui
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.ColorFilter
 import android.graphics.Paint
 import android.graphics.PixelFormat
@@ -188,8 +189,19 @@ class Ui(val ctx: Context) {
         setPadding(dp(10), dp(3), dp(10), dp(3))
     }
 
+    /** Square switch: a square thumb in a square track, like the rest of the app. */
     fun switch(checked: Boolean, onChange: (Boolean) -> Unit): SwitchCompat = SwitchCompat(ctx).apply {
         isChecked = checked
+        thumbDrawable = GradientDrawable().apply {
+            setColor(Color.WHITE)
+            setStroke(dp(4), Color.TRANSPARENT)
+            setSize(dp(26), dp(26))
+        }
+        trackDrawable = GradientDrawable().apply {
+            setColor(Color.WHITE)
+            setSize(dp(48), dp(26))
+        }
+        showText = false
         thumbTintList = ColorStateList(
             arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
             intArrayOf(Pal.BG, Pal.MUTED),
