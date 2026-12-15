@@ -10,7 +10,15 @@ import kotlinx.coroutines.tasks.await
 /** Versions shown in the phone app's About section. */
 object VersionInfo {
 
-    data class Watch(val nodeId: String, val appVersionName: String, val appVersionCode: Long, val faceVersion: Long?, val hasPhoto: Boolean = false)
+    data class Watch(
+        val nodeId: String,
+        val appVersionName: String,
+        val appVersionCode: Long,
+        val faceVersion: Long?,
+        val hasPhoto: Boolean = false,
+        /** The face's photo slot uses GlucoFace's photo source; null = watch app too old to say. */
+        val photoSlot: Boolean? = null,
+    )
 
     fun phoneVersion(context: Context): Pair<String, Long> {
         val info = context.packageManager.getPackageInfo(context.packageName, 0)
@@ -30,6 +38,7 @@ object VersionInfo {
                     appVersionCode = map.getLong(DataPaths.KEY_APP_VERSION_CODE, 0L),
                     faceVersion = map.getLong(DataPaths.KEY_FACE_VERSION, -1L).takeIf { it >= 0 },
                     hasPhoto = map.getBoolean(DataPaths.KEY_HAS_PHOTO, false),
+                    photoSlot = map.getInt(DataPaths.KEY_PHOTO_SLOT, -1).let { if (it < 0) null else it == 1 },
                 )
             }
         } finally {

@@ -508,12 +508,14 @@ class FacePage(host: MainActivity) : Page(host) {
         anotherPhoto.visibility = if (usesPhoto && photoFile.exists()) View.VISIBLE else View.GONE
         photoColours.visibility = if (photoFile.exists()) View.VISIBLE else View.GONE
         val reporting = watches.filter { it.appVersionCode >= 21 }
-        photoOnWatch = photoFile.exists() && reporting.isNotEmpty() && reporting.all { it.hasPhoto }
+        photoOnWatch = photoFile.exists() && reporting.isNotEmpty() && reporting.all { it.hasPhoto && it.photoSlot != false }
+        val slotMissing = reporting.any { it.hasPhoto && it.photoSlot == false }
         photoBadge?.visibility = if (photoOnWatch) View.VISIBLE else View.GONE
         if (!usesPhoto) return
         photoInfo.text = when {
             !photoFile.exists() -> tr("No photo picked yet: tap Photo…")
             reporting.isEmpty() -> tr("Photo sent. The watch app confirms it once it is updated.")
+            slotMissing -> tr("The photo is on the watch, but the face's photo slot isn't set to GlucoFace, so the face can't show it. On the watch: long-press the face → Customise → Complications → the slot behind everything → Background photo (GlucoFace).")
             photoOnWatch -> tr("Photo is on your watch ✓")
             else -> tr("Photo not on the watch yet. It is sent again when the watch connects (or tap Sync on Home).")
         }
