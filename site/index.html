@@ -81,6 +81,13 @@
     code { font: 14px var(--mono); background: var(--raised); padding: 1px 6px; color: var(--text); }
 
     /* Screens gallery */
+    .pshots { display: grid; grid-template-columns: repeat(5, 1fr); gap: 22px 16px; list-style: none; padding: 0; margin: 0; }
+    .pshots figure { margin: 0; text-align: center; }
+    .pshots .frame { border-radius: 26px; padding: 7px; background: linear-gradient(145deg, #4A3556, #1A0F22); box-shadow: 0 14px 36px #0008; transition: transform .25s; }
+    .pshots img { display: block; width: 100%; height: auto; aspect-ratio: 540 / 1170; border-radius: 20px; background: #12041C; }
+    .pshots figure:hover .frame { transform: translateY(-4px) rotate(-1.5deg); }
+    .pshots figcaption { margin-top: 10px; font-size: 14px; color: var(--muted); }
+    .pshots figcaption b { display: block; color: var(--text); font-size: 15px; }
     .shots { display: grid; grid-template-columns: repeat(5, 1fr); gap: 22px 16px; list-style: none; padding: 0; margin: 0; }
     .shots figure { margin: 0; text-align: center; }
     .shots .ring { position: relative; border-radius: 50%; padding: 6px; background: linear-gradient(145deg, #4A3556, #1A0F22); box-shadow: 0 14px 36px #0008; transition: transform .25s; }
@@ -226,6 +233,7 @@
     @media (max-width: 900px) {
       .tut { grid-template-columns: 1fr; }
       .shots { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+      .pshots { grid-template-columns: repeat(3, 1fr); }
     }
     @media (max-width: 820px) {
       .hero { grid-template-columns: 1fr; padding-top: 8px; }
@@ -236,6 +244,8 @@
     @media (max-width: 520px) {
       .shots { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 14px; padding-bottom: 10px; margin-right: -16px; padding-right: 16px; }
       .shots li { flex: 0 0 62%; scroll-snap-align: center; }
+      .pshots { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 14px; padding-bottom: 10px; margin-right: -16px; padding-right: 16px; }
+      .pshots li { flex: 0 0 58%; scroll-snap-align: center; }
       .tab { padding: 8px 10px; font-size: 13px; }
       .tab .t { display: none; }
     }
@@ -331,6 +341,19 @@
         <li class="reveal"><figure><div class="ring"><img src="img/vibration.webp" width="450" height="450" loading="lazy" alt="Vibration screen showing your own recorded pattern and Feel it button"></div><figcaption><b>Your vibration</b>Feel a pattern before you pick it</figcaption></figure></li>
         <li class="reveal"><figure><div class="ring"><img src="img/snooze.webp" width="450" height="450" loading="lazy" alt="Snooze picker: 15 minutes, 30 minutes, 1 hour, 2 hours"></div><figcaption><b>Snooze</b>Turn the bezel to choose</figcaption></figure></li>
         <li class="reveal"><figure><div class="ring"><img src="img/battery.webp" width="450" height="450" loading="lazy" alt="Watch battery 62%, 2.4% per hour, about 26 hours left"></div><figcaption><b>Battery</b>How long the watch will last</figcaption></figure></li>
+      </ul>
+    </section>
+
+    <section id="phone" aria-labelledby="phone-h">
+      <div class="label">In your pocket</div>
+      <h2 id="phone-h">The phone app</h2>
+      <p class="sub">Style the face, set your alerts and see your day. Changes reach the watch in a few seconds.</p>
+      <ul class="pshots">
+        <li class="reveal"><figure><div class="frame"><img src="img/app-home.webp" width="540" height="1170" loading="lazy" alt="Phone home screen: glucose 7.4 mmol/L in range, last 3 hours, 86% time in range, watch battery 62%"></div><figcaption><b>Home</b>Reading, graph, watch battery</figcaption></figure></li>
+        <li class="reveal"><figure><div class="frame"><img src="img/app-face.webp" width="540" height="1170" loading="lazy" alt="Watch face builder: live preview, clock style and time font cards"></div><figcaption><b>Face builder</b>Live preview of your face</figcaption></figure></li>
+        <li class="reveal"><figure><div class="frame"><img src="img/app-colours.webp" width="540" height="1170" loading="lazy" alt="Colour wheel for the accent, seconds and hour hand colours, with brightness and hex"></div><figcaption><b>Any colour</b>RGB wheel for accent, seconds, hour hand</figcaption></figure></li>
+        <li class="reveal"><figure><div class="frame"><img src="img/app-palettes.webp" width="540" height="1170" loading="lazy" alt="Five colour palettes taken from your background photo"></div><figcaption><b>Colours from your photo</b>Pick one of up to 5 palettes</figcaption></figure></li>
+        <li class="reveal"><figure><div class="frame"><img src="img/app-dial.webp" width="540" height="1170" loading="lazy" alt="Turning dial to set the low alert to 3.9 mmol/L"></div><figcaption><b>Turn to set</b>Alert levels and targets on a dial</figcaption></figure></li>
       </ul>
     </section>
 
@@ -432,7 +455,7 @@
                   <div class="ahead"><span class="bk">←</span>WATCH FACE</div>
                   <div style="width:120px;height:120px;margin:10px auto 0;border-radius:50%;border:2px solid var(--text);overflow:hidden"><svg viewBox="0 0 450 450" style="width:100%;height:100%;display:block"><use href="#gfFace"/></svg></div>
                   <div class="seg" style="margin-top:14px"><span class="sel">DIGITAL</span><span>ANALOG</span><span>BOTH</span></div>
-                  <div class="abtn ol" id="p4upd" style="margin-top:14px">⟳ Update watch now</div>
+                  <div class="abtn ol" id="p4upd" style="margin-top:14px">⟳ Update</div>
                   <div class="abtn ol">Install watch app</div>
                   <div class="status" id="p4st"></div>
                   <div class="tabsbar"><span>HOME</span><span class="sel">FACE</span><span>ALERTS</span><span>DATA</span></div>
@@ -621,7 +644,7 @@ adb install GlucoFace-&lt;version&gt;-watch.apk</pre>
       const io = new IntersectionObserver(es => es.forEach(e => {
         if (e.isIntersecting) { e.target.style.transitionDelay = (e.target.dataset.d || 0) + "ms"; e.target.classList.add("seen"); io.unobserve(e.target); }
       }), { threshold: .15 });
-      document.querySelectorAll(".grid, .shots").forEach(g => [...g.children].forEach((c, k) => c.dataset.d = (k % 5) * 70));
+      document.querySelectorAll(".grid, .shots, .pshots").forEach(g => [...g.children].forEach((c, k) => c.dataset.d = (k % 5) * 70));
       els.forEach(e => io.observe(e));
     })();
 
@@ -678,7 +701,7 @@ adb install GlucoFace-&lt;version&gt;-watch.apk</pre>
           ["Tap <b>Install watch app</b> and wait a minute", 3600, () => { tap("p3inst"); later(() => { set("p3st", "Sending the watch app (this takes a minute)…"); on("#b3"); q("#p3bar").style.width = "100%"; away(); }, 700); later(() => { off("#b3"); watch("d"); set("p3st", "Installed. Turn Wireless debugging off on the watch."); }, 3400); }],
         ] },
         4: { title: "Put on the watch face", lead: "The phone sends the GlucoFace face to the watch; then you choose it like any other face.", note: "To change complications later, touch and hold the face on the watch and tap Customise, or use Face → Edit complications on watch.", beats: [
-          ["Phone: <b>Face → Update watch now</b>", 2600, () => { tap("p4upd"); later(() => { on("#b4"); set("p4st", "Sending the face to the watch…"); away(); }, 600); later(() => { off("#b4"); set("p4st", "Watch face sent."); }, 2300); }],
+          ["Phone: <b>Face → Update</b>", 2600, () => { tap("p4upd"); later(() => { on("#b4"); set("p4st", "Sending the face to the watch…"); away(); }, 600); later(() => { off("#b4"); set("p4st", "Watch face sent."); }, 2300); }],
           ["Watch: <b>touch and hold</b> the face", 1800, () => { move("w4face"); later(() => finger.classList.add("hold"), 450); later(() => { finger.classList.remove("hold"); watch("b"); away(); }, 1500); }],
           ["Swipe to <b>GlucoFace</b> and tap it", 2900, () => { later(() => { q("#w4car").style.transform = "translateX(-284px)"; }, 200); later(() => { set("w4name", "GlucoFace"); on("#w4gf", "pick"); }, 1500); later(() => tap("w4gf"), 1900); later(() => { watch("c"); away(); }, 2700); }],
         ] },

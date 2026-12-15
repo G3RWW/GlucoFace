@@ -35,6 +35,7 @@ object FaceCatchUp {
             buffer.maxByOrNull { DataMapItem.fromDataItem(it).dataMap.getLong(DataPaths.KEY_SENT_AT, 0) }?.let { item ->
                 val map = DataMapItem.fromDataItem(item).dataMap
                 val style = FaceStyle.fromCodes(map.getLong(DataPaths.KEY_CODE1, 0).toInt(), map.getLong(DataPaths.KEY_CODE2, 0).toInt(), map.getLong(DataPaths.KEY_STYLE_LAYOUT, 1L).toInt())
+                    .copy(colors = FaceStyle.parseColors(map.getString(DataPaths.KEY_STYLE_COLORS)))
                 val store = PrefsStore(context)
                 if (store.faceStyle() != style) { store.saveFaceStyle(style); changed = true }
             }

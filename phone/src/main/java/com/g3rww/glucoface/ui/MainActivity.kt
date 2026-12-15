@@ -57,6 +57,7 @@ class MainActivity : AppCompatActivity() {
     private val tabViews = mutableListOf<TabView>()
     private val pages = arrayOfNulls<Page>(4)
     private var current = -1
+    private var reveal: Animator? = null
     private var overlay: Page? = null
     private var insetTop = 0
     private var insetBottom = 0
@@ -101,6 +102,14 @@ class MainActivity : AppCompatActivity() {
 
         val start = savedInstanceState?.getInt(STATE_TAB) ?: intent.getIntExtra(EXTRA_TAB, TAB_HOME)
         selectTab(start, null)
+
+        // Opening animation on a fresh start (not after rotation, not with "Remove animations").
+        if (savedInstanceState == null && ValueAnimator.areAnimatorsEnabled()) {
+            lateinit var launch: LaunchView
+            launch = LaunchView(this, ui) { root.removeView(launch) }
+            root.addView(launch, FrameLayout.LayoutParams(MATCH, MATCH))
+            launch.start()
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -130,10 +139,16 @@ class MainActivity : AppCompatActivity() {
             pages[index]?.scrollToTop()
             return
         }
+        // A switch while the last one still plays cuts that one short: at most two screens
+        // (the one leaving and the one coming) are ever shown, so quick taps can't stack them.
+        reveal?.end()
+        reveal = null
         val old = if (current >= 0) pages[current] else null
         val next = page(index)
         current = index
         tabViews.forEachIndexed { i, t -> t.setSelected(i == index, animate = from != null) }
+        pages.forEach { p -> if (p != null && p !== next && p !== old) p.root.visibility = View.GONE }
+        old?.content?.let { Motion.settle(it) }
 
         next.root.visibility = View.VISIBLE
         next.root.bringToFront()
@@ -151,15 +166,17 @@ class MainActivity : AppCompatActivity() {
         val cx = loc[0] - frameLoc[0] + from.width / 2
         val cy = loc[1] - frameLoc[1] + from.height / 2
         val radius = hypot(pagesFrame.width.toDouble(), pagesFrame.height.toDouble()).toFloat()
-        ViewAnimationUtils.createCircularReveal(next.root, cx, cy, 0f, radius).apply {
+        reveal = ViewAnimationUtils.createCircularReveal(next.root, cx, cy, 0f, radius).apply {
             duration = 350L
             interpolator = DecelerateInterpolator(1.4f)
             addListener(object : AnimatorListenerAdapter() {
                 override fun onAnimationEnd(animation: Animator) {
-                    if (current == index) old?.root?.visibility = View.GONE
+                    if (old !== pages[current]) old?.root?.visibility = View.GONE
+                    if (reveal === animation) reveal = null
                 }
             })
-        }.start()
+            start()
+        }
         Motion.staggerIn(next.content, stepMs = 60L)
     }
 

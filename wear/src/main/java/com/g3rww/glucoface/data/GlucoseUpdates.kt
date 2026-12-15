@@ -14,6 +14,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.g3rww.glucoface.alert.GlucoseAlerts
 import com.g3rww.glucoface.complication.GlucoseComplicationService
+import com.g3rww.glucoface.complication.PhotoComplicationService
 import com.g3rww.glucoface.shared.GlucoseHistory
 import com.g3rww.glucoface.shared.GlucosePoint
 import com.g3rww.glucoface.shared.GlucoseReading
@@ -64,6 +65,9 @@ object GlucoseUpdates {
     fun refreshComplications(context: Context) {
         ComplicationDataSourceUpdateRequester
             .create(context, ComponentName(context, GlucoseComplicationService::class.java))
+            .requestUpdateAll()
+        ComplicationDataSourceUpdateRequester
+            .create(context, ComponentName(context, PhotoComplicationService::class.java))
             .requestUpdateAll()
         Tiles.refresh(context)
     }

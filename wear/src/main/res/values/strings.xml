@@ -10,6 +10,7 @@
     <string name="alert_snooze">Snooze %1$d min</string>
     <string name="customise_title">Edit complications</string>
     <string name="customise_text">Go to the watch face, long-press it and tap Customise. Then pick a slot to change.</string>
+    <string name="photo_complication_label">Background photo (GlucoFace)</string>
     <string name="tile_glucose">Glucose</string>
     <string name="tile_actions">GlucoFace actions</string>
 </resources>

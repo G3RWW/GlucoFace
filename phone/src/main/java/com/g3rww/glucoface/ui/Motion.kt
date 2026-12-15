@@ -29,6 +29,16 @@ object Motion {
         }
     }
 
+    /** Ends [staggerIn] at once: every child in place and fully shown. */
+    fun settle(group: ViewGroup) {
+        for (i in 0 until group.childCount) {
+            val v = group.getChildAt(i)
+            v.animate().cancel()
+            v.alpha = 1f
+            v.translationY = 0f
+        }
+    }
+
     /** Buttons shrink slightly while pressed and spring back. */
     fun pressable(vararg views: View) {
         for (v in views) {
