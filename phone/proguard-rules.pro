@@ -15,3 +15,11 @@
 -keep class com.google.android.wearable.watchface.validator.** { *; }
 -dontwarn com.android.apksig.**
 -dontwarn com.google.android.wearable.watchface.validator.**
+# The validator's XML schema checks use Xerces, found by name: keep it. Its dependencies also
+# bring an annotation processor (AutoValue) and an XPath 2 helper the app never runs.
+-keep class org.apache.xerces.** { *; }
+-dontwarn org.apache.xerces.**
+-dontwarn javax.lang.model.**
+-dontwarn org.eclipse.wst.xml.xpath2.**
+-dontwarn autovalue.shaded.**
+-dontwarn com.google.auto.value.**
