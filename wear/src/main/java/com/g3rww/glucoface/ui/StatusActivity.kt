@@ -29,6 +29,7 @@ import com.g3rww.glucoface.shared.GlucoseSettings
 import com.g3rww.glucoface.shared.GlucoseZone
 import com.g3rww.glucoface.shared.NightscoutClient
 import com.g3rww.glucoface.shared.PrefsStore
+import com.g3rww.glucoface.shared.i18n.tr
 import com.g3rww.glucoface.tile.Tiles
 import com.g3rww.glucoface.update.AppUpdater
 import kotlinx.coroutines.MainScope
@@ -120,7 +121,7 @@ class StatusActivity : Activity() {
     }
 
     private fun graphScreen(): View = ui.screen().apply {
-        addView(ui.label("Last 3 h"))
+        addView(ui.label(tr("Last 3 h")))
         graph = GlucoseGraphView(this@StatusActivity).apply { hours = 3 }
         addView(graph, LinearLayout.LayoutParams(ui.px(330), ui.px(170)))
         addView(ui.gap(8))
@@ -129,7 +130,7 @@ class StatusActivity : Activity() {
     }
 
     private fun batteryScreen(): View = ui.screen().apply {
-        addView(ui.label("Watch battery"))
+        addView(ui.label(tr("Watch battery")))
         battery = ui.text("—", 96, ui.dots)
         batteryRate = ui.text("", 16)
         batteryGraph = BatteryGraphView(this@StatusActivity).apply { hours = 24 }
@@ -144,13 +145,13 @@ class StatusActivity : Activity() {
 
     private fun actionsScreen(): View = ui.screen().apply {
         actionsSource = ui.text("", 13, color = W.MUTED)
-        syncButton = ui.button("Sync now", filled = true) { refresh() }
-        updateButton = ui.button("Update", filled = false) {
+        syncButton = ui.button(tr("Sync now"), filled = true) { refresh() }
+        updateButton = ui.button(tr("Update"), filled = false) {
             updateButton.isEnabled = false
             // In the foreground, so Android can show its "allow" / "install" prompts.
             runCatching { AppUpdater.install(this@StatusActivity) }
         }
-        val feel = ui.button("Feel vibrations", filled = false) {
+        val feel = ui.button(tr("Feel vibrations"), filled = false) {
             startActivity(Intent(this@StatusActivity, FeelActivity::class.java))
         }
         about = ui.text("", 13, color = W.MUTED)
@@ -173,7 +174,7 @@ class StatusActivity : Activity() {
         graph.setData(history, s)
         val dayAgo = System.currentTimeMillis() - GlucoseHistory.KEEP_MS
         val inRange = GlucoseHistory.timeInRange(history.filter { it.timestamp >= dayAgo }, s.lowMgdl, s.highMgdl)
-        tir.text = inRange?.let { "${(it * 100).roundToInt()}% IN RANGE TODAY" } ?: "NO READINGS TODAY"
+        tir.text = inRange?.let { tr("%1\$s%% IN RANGE TODAY", (it * 100).roundToInt()) } ?: tr("NO READINGS TODAY")
         renderBattery()
         renderActions()
     }
@@ -181,22 +182,22 @@ class StatusActivity : Activity() {
     private fun renderNow(s: GlucoseSettings) {
         val r = store.latestReading()
         if (r == null) {
-            source.text = "NO READING YET"
+            source.text = tr("NO READING YET")
             value.text = "---"
             value.setTextColor(W.LINE)
-            delta.text = "Set up xDrip+ or Nightscout\nin GlucoFace on your phone"
+            delta.text = tr("Set up xDrip+ or Nightscout\nin GlucoFace on your phone")
             state.visibility = View.GONE
             snoozed.text = ""
             return
         }
         val ageMin = (r.ageMillis() / 60_000L).toInt()
-        source.text = "${r.source} · ${if (ageMin < 1) "just now" else "$ageMin min ago"}"
+        source.text = "${r.source} · ${if (ageMin < 1) tr("just now") else tr("%1\$s min ago", ageMin)}"
         val zone = GlucoseZone.of(r, s)
         val (color, label) = when {
-            zone > 3f -> W.LINE to "STALE"
-            zone > 2f -> W.HIGH to "HIGH"
-            zone < 1f -> W.LOW to "LOW"
-            else -> W.IN_RANGE to "IN RANGE"
+            zone > 3f -> W.LINE to tr("STALE")
+            zone > 2f -> W.HIGH to tr("HIGH")
+            zone < 1f -> W.LOW to tr("LOW")
+            else -> W.IN_RANGE to tr("IN RANGE")
         }
         value.text = GlucoseFormat.value(r.mgdl, s.unit) + if (zone > 3f) "" else GlucoseFormat.arrow(r.direction)
         value.setTextColor(color)
@@ -206,7 +207,7 @@ class StatusActivity : Activity() {
         state.text = label
         state.setBackgroundColor(color)
         val until = GlucoseAlerts.snoozedUntil(this)
-        snoozed.text = if (s.alertsEnabled && until > 0) "Alerts snoozed until ${DateFormat.getTimeFormat(this).format(until)}" else ""
+        snoozed.text = if (s.alertsEnabled && until > 0) tr("Alerts snoozed until %1\$s", DateFormat.getTimeFormat(this).format(until)) else ""
     }
 
     private fun renderBattery() {
@@ -215,33 +216,33 @@ class StatusActivity : Activity() {
         val s = BatteryLog.summarize(samples)
         if (s == null) {
             battery.text = "—"
-            batteryRate.text = "Measuring…"
+            batteryRate.text = tr("Measuring…")
         } else {
             battery.text = "${s.level}%"
-            batteryRate.text = if (s.charging) "Charging" else listOfNotNull(
+            batteryRate.text = if (s.charging) tr("Charging") else listOfNotNull(
                 (s.drainLastHour ?: s.drainSinceCharge)?.let { String.format(Locale.US, "%.1f %%/h", it) },
-                s.hoursLeft?.let { "~${hours(it)} left" },
+                s.hoursLeft?.let { tr("~%1\$s left", hours(it)) },
             ).joinToString(" · ")
         }
-        wakes.text = "${BatteryTracker.wakesLast24h(this)} wakeups in 24 h"
+        wakes.text = tr("%1\$s wakeups in 24 h", BatteryTracker.wakesLast24h(this))
     }
 
     private fun renderActions() {
         val s = store.settings()
         val r = store.latestReading()
-        val via = if (s.source == DataSource.NIGHTSCOUT) "Nightscout" else "xDrip+ via phone"
-        actionsSource.text = via + (r?.let { " · ${(it.ageMillis() / 60_000L)} min ago" } ?: "")
+        val via = if (s.source == DataSource.NIGHTSCOUT) "Nightscout" else tr("xDrip+ via phone")
+        actionsSource.text = via + (r?.let { tr(" · %1\$s min ago", (it.ageMillis() / 60_000L)) } ?: "")
         val pending = AppUpdater.pendingVersion(this)
         updateButton.visibility = if (pending != null) View.VISIBLE else View.GONE
         updateButton.isEnabled = true
-        if (pending != null) updateButton.text = "UPDATE TO v$pending"
+        if (pending != null) updateButton.text = tr("UPDATE TO v%1\$s", pending)
         val info = WatchInfo.read(this)
-        about.text = "GlucoFace ${info.appVersionName} · face ${info.faceVersion ?: "—"}"
+        about.text = tr("GlucoFace %1\$s · face %2\$s", info.appVersionName, info.faceVersion ?: "—")
         runCatching { WatchInfo.publish(this) }
         FaceCatchUp.runInBackground(this)
     }
 
-    private fun hours(h: Double) = if (h >= 48) "${(h / 24).roundToInt()} d" else if (h >= 1) "${h.roundToInt()} h" else "${(h * 60).roundToInt()} min"
+    private fun hours(h: Double) = if (h >= 48) tr("%1\$s d", (h / 24).roundToInt()) else if (h >= 1) tr("%1\$s h", h.roundToInt()) else tr("%1\$s min", (h * 60).roundToInt())
 
     /** Manual refresh: re-renders, and fetches Nightscout directly if that is configured. */
     private fun refresh() {

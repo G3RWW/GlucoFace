@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import com.g3rww.glucoface.shared.DataPaths
 import com.g3rww.glucoface.shared.UpdatePlan
+import com.g3rww.glucoface.shared.i18n.tr
 import com.g3rww.glucoface.ui.VersionInfo
 import com.google.android.gms.wearable.CapabilityClient
 import com.google.android.gms.wearable.Wearable
@@ -30,7 +31,7 @@ object AutoUpdater {
         val nodes = Wearable.getCapabilityClient(context)
             .getCapability(DataPaths.WATCH_APP_CAPABILITY, CapabilityClient.FILTER_REACHABLE)
             .await().nodes
-        if (nodes.isEmpty()) return listOf("No watch with the GlucoFace watch app is connected.")
+        if (nodes.isEmpty()) return listOf(tr("No watch with the GlucoFace watch app is connected."))
         val reports = runCatching { VersionInfo.watches(context) }.getOrDefault(emptyList()).associateBy { it.nodeId }
 
         return nodes.map { node ->
@@ -42,37 +43,35 @@ object AutoUpdater {
                     UpdatePlan.Step.SEND_APP -> {
                         // A watch that never reported is also asked to report, so the next check knows.
                         if (report == null) askToReport(context, node.id)
-                        val has = report?.let { "has ${it.appVersionName}" } ?: "hasn't reported its version"
+                        val has = report?.let { tr("has %1\$s", it.appVersionName) } ?: tr("hasn't reported its version")
                         if (allowed(context, "app", node.id, bundledApp!!, manual)) {
                             WatchAppSender.sendTo(context, node.id)
-                            "$name: sending watch app v$bundledApp ($has)…" + if (report == null) {
-                                " If the watch still shows the old app after a minute, that app is too old to " +
-                                    "update itself: install the watch app once (README, \"First install\")."
+                            tr("%1\$s: sending watch app v%2\$s (%3\$s)…", name, bundledApp, has) + if (report == null) {
+                                tr(" If the watch still shows the old app after a minute, that app is too old to update itself: install the watch app once (README, \"First install\").")
                             } else ""
                         } else {
-                            "$name: watch app v$bundledApp already sent ($has), waiting for the watch."
+                            tr("%1\$s: watch app v%2\$s already sent (%3\$s), waiting for the watch.", name, bundledApp, has)
                         }
                     }
                     UpdatePlan.Step.SEND_FACE ->
                         if (allowed(context, "face", node.id, bundledFace!!, manual)) {
                             WatchFaceSender.sendTo(context, node.id)
-                            "$name: sending watch face v$bundledFace…"
+                            tr("%1\$s: sending watch face v%2\$s…", name, bundledFace)
                         } else {
-                            "$name: watch face v$bundledFace already sent, waiting for the watch."
+                            tr("%1\$s: watch face v%2\$s already sent, waiting for the watch.", name, bundledFace)
                         }
                     UpdatePlan.Step.WAIT_FOR_REPORT -> {
                         askToReport(context, node.id)
-                        "$name: asked the watch for its versions; try again in a minute."
+                        tr("%1\$s: asked the watch for its versions; try again in a minute.", name)
                     }
                     UpdatePlan.Step.NO_APP_BUNDLED ->
-                        "$name: watch face v${report?.faceVersion} is up to date, but this phone build carries no " +
-                            "watch app, so the watch app (${report?.appVersionName}) can't be updated."
+                        tr("%1\$s: watch face v%2\$s is up to date, but this phone build carries no watch app, so the watch app (%3\$s) can't be updated.", name, report?.faceVersion, report?.appVersionName)
                     UpdatePlan.Step.UP_TO_DATE ->
-                        "$name: up to date (watch app ${report?.appVersionName}, watch face v${report?.faceVersion})."
+                        tr("%1\$s: up to date (watch app %2\$s, watch face v%3\$s).", name, report?.appVersionName, report?.faceVersion)
                 }
             } catch (e: Exception) {
                 Log.w(TAG, "Updating $name failed", e)
-                "$name: sending failed: ${e.message ?: e.javaClass.simpleName}"
+                tr("%1\$s: sending failed: %2\$s", name, e.message ?: e.javaClass.simpleName)
             }
         }
     }

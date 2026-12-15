@@ -7,6 +7,7 @@ import android.util.Log
 import androidx.wear.watchfacepush.WatchFacePushManagerFactory
 import com.g3rww.glucoface.data.WatchInfo
 import com.g3rww.glucoface.shared.DataPaths
+import com.g3rww.glucoface.shared.i18n.tr
 import com.google.android.gms.wearable.ChannelClient
 import com.google.android.gms.wearable.Wearable
 import kotlinx.coroutines.tasks.await
@@ -42,7 +43,7 @@ object WatchFaceInstaller {
             install(context, apk, token, version)
         } catch (e: Exception) {
             Log.w(TAG, "Watch face install failed", e)
-            "Watch face install failed: ${describe(e)}"
+            tr("Watch face install failed: %1\$s", describe(e))
         } finally {
             apk.delete()
             runCatching { channelClient.close(channel).await() }
@@ -59,41 +60,41 @@ object WatchFaceInstaller {
         val code = runCatching { e.javaClass.getMethod("getErrorCode").invoke(e) }.getOrNull()
         return buildString {
             append(e.javaClass.simpleName)
-            if (code != null) append(" (error code ").append(code).append(')')
+            if (code != null) append(tr(" (error code ")).append(code).append(')')
             e.message?.let { append(": ").append(it) }
-            e.cause?.let { append(" | cause: ").append(it.javaClass.simpleName).append(": ").append(it.message) }
+            e.cause?.let { append(tr(" | cause: ")).append(it.javaClass.simpleName).append(": ").append(it.message) }
         }
     }
 
     private suspend fun install(context: Context, apk: File, token: String, version: Long): String {
-        if (Build.VERSION.SDK_INT < 36) return "This watch needs Wear OS 6 for watch face updates."
+        if (Build.VERSION.SDK_INT < 36) return tr("This watch needs Wear OS 6 for watch face updates.")
         val manager = WatchFacePushManagerFactory.createWatchFacePushManager(context)
         // Slot ids are not stable: always read the current state right before using one.
         val state = manager.listWatchFaces()
         val ours = state.installedWatchFaceDetails.firstOrNull { it.packageName == DataPaths.FACE_PACKAGE }
         Log.i(
             TAG,
-            "Installing v$version (${apk.length()} bytes). Free slots: ${state.remainingSlotCount}, installed: " +
+            tr("Installing v%1\$s (%2\$s bytes). Free slots: %3\$s, installed: ", version, apk.length(), state.remainingSlotCount) +
                 state.installedWatchFaceDetails.joinToString { "${it.packageName} v${it.versionCode}" },
         )
 
         ParcelFileDescriptor.open(apk, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
             return when {
                 ours != null && ours.versionCode.toLong() >= version ->
-                    "Watch face already up to date (version ${ours.versionCode})."
+                    tr("Watch face already up to date (version %1\$s).", ours.versionCode)
                 ours != null -> {
                     manager.updateWatchFace(ours.slotId, fd, token)
-                    "Watch face updated to version $version."
+                    tr("Watch face updated to version %1\$s.", version)
                 }
                 state.remainingSlotCount > 0 -> {
                     manager.addWatchFace(fd, token)
-                    "Watch face installed (version $version). Long-press the face → + → GlucoFace."
+                    tr("Watch face installed (version %1\$s). Long-press the face → + → GlucoFace.", version)
                 }
                 else -> {
                     // Wear OS 6 gives each app one slot; reuse it.
                     val slot = state.installedWatchFaceDetails.first()
                     manager.updateWatchFace(slot.slotId, fd, token)
-                    "Watch face installed (version $version), replacing ${slot.packageName}."
+                    tr("Watch face installed (version %1\$s), replacing %2\$s.", version, slot.packageName)
                 }
             }
         }

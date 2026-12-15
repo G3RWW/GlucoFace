@@ -25,6 +25,7 @@ import com.g3rww.glucoface.shared.GlucoseReading
 import com.g3rww.glucoface.shared.GlucoseSettings
 import com.g3rww.glucoface.shared.GlucoseZone
 import com.g3rww.glucoface.shared.PrefsStore
+import com.g3rww.glucoface.shared.i18n.tr
 import com.g3rww.glucoface.ui.StatusActivity
 import java.time.Instant
 import java.util.concurrent.TimeUnit
@@ -71,7 +72,7 @@ class GlucoseComplicationService : SuspendingComplicationDataSourceService() {
         val main = plain("$value$arrow")
         val ageWithDelta = age(reading.timestamp, if (delta.isEmpty()) "^1" else "$delta ^1")
         val description = plain(
-            "Glucose $value ${GlucoseFormat.unitLabel(settings.unit)} ${reading.direction ?: ""}".trim()
+            tr("Glucose %1\$s %2\$s %3\$s", value, GlucoseFormat.unitLabel(settings.unit), reading.direction ?: "").trim()
         )
 
         return when (type) {

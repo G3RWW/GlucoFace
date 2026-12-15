@@ -7,6 +7,7 @@ import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.util.Log
 import com.g3rww.glucoface.shared.DataPaths
+import com.g3rww.glucoface.shared.i18n.tr
 import com.google.android.gms.wearable.ChannelClient
 import com.google.android.gms.wearable.Wearable
 import kotlinx.coroutines.tasks.await
@@ -69,24 +70,23 @@ object AppUpdater {
             when {
                 version <= current -> {
                     file.delete()
-                    "Watch app already up to date (version $current)."
+                    tr("Watch app already up to date (version %1\$s).", current)
                 }
                 else -> {
                     context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                         .putLong(KEY_PENDING_VERSION, version).apply()
                     if (canUpdateSilently(context)) {
                         install(context)
-                        "Updating watch app to version $version…"
+                        tr("Updating watch app to version %1\$s…", version)
                     } else {
-                        "Watch app update (version $version) is on the watch. Open GlucoFace on the watch " +
-                            "and tap \"Install update\" (needed once)."
+                        tr("Watch app update (version %1\$s) is on the watch. Open GlucoFace on the watch and tap \"Install update\" (needed once).", version)
                     }
                 }
             }
         } catch (e: Exception) {
             Log.w(TAG, "Receiving watch app update failed", e)
             file.delete()
-            "Watch app update failed: ${e.message ?: e.javaClass.simpleName}"
+            tr("Watch app update failed: %1\$s", e.message ?: e.javaClass.simpleName)
         } finally {
             runCatching { channelClient.close(channel).await() }
         }

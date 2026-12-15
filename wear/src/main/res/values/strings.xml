@@ -1,16 +1,6 @@
 <resources>
     <string name="app_name">GlucoFace</string>
     <string name="complication_label">Glucose (GlucoFace)</string>
-    <string name="refresh">Refresh</string>
-    <string name="status_no_data">No reading yet.\nOpen GlucoFace on your phone and set up xDrip+ or Nightscout.</string>
-    <string name="status_detail">%1$s %2$s\n%3$s\nvia %4$s</string>
-    <string name="install_update">Install update (v%1$d)</string>
-    <string name="about_line">App %1$s (%2$d)\n%3$s</string>
-    <string name="about_face_version">Watch face v%1$d</string>
-    <string name="about_face_none">Watch face not installed</string>
-
-    <string name="tir_line">In range: %1$d%% of 24 h</string>
-
     <string name="alert_channel">Glucose alerts</string>
     <string name="alert_urgent_low">Urgent low</string>
     <string name="alert_low">Low glucose</string>
@@ -18,17 +8,6 @@
     <string name="alert_no_data">No glucose data</string>
     <string name="alert_no_data_text">Nothing received for %1$d min</string>
     <string name="alert_snooze">Snooze %1$d min</string>
-    <string name="alert_snoozed">Alerts snoozed until %1$s</string>
-    <string name="snooze_now">Snooze alerts 30 min</string>
-
-    <string name="battery_title">Battery</string>
-    <string name="battery_none">Collecting data… (a sample is taken with each reading)</string>
-    <string name="battery_charging">%1$d%% · charging</string>
-    <string name="battery_level">%1$d%%</string>
-    <string name="battery_rate">%1$.1f%%/h now · %2$.1f%%/h since charge</string>
-    <string name="battery_left">≈ %1$s left</string>
-    <string name="battery_wakes">GlucoFace woke the watch %1$d× in 24 h</string>
-
     <string name="customise_title">Edit complications</string>
     <string name="customise_text">Go to the watch face, long-press it and tap Customise. Then pick a slot to change.</string>
     <string name="tile_glucose">Glucose</string>
