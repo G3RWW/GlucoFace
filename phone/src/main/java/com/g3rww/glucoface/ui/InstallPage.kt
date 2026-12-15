@@ -123,7 +123,7 @@ class InstallPage(host: MainActivity) : Page(host) {
                 say(tr("Sending the watch app (this takes a minute)…"))
                 when (val r = WatchInstaller.installWatchApp(host)) {
                     WatchInstaller.Result.Installed -> {
-                        say(tr("Installed. Turn Wireless debugging off on the watch. Next: Face → Update watch now."))
+                        say(tr("Installed. Turn Wireless debugging off on the watch. Next: Face → Update."))
                         host.applySettings(store.settings(), quiet = true) // the new app gets the settings
                     }
                     WatchInstaller.Result.OtherKey -> askToReplace()

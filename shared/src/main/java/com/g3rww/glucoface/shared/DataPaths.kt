@@ -26,7 +26,8 @@ object DataPaths {
     const val KEY_APP_VERSION_CODE = "appVersionCode"
     const val KEY_FACE_VERSION = "faceVersion" // -1 = face not installed
     const val KEY_HAS_PHOTO = "hasPhoto"
-    const val KEY_STYLE_LAYOUT = "layout"       // the watch has the builder's background photo
+    const val KEY_STYLE_LAYOUT = "layout"
+    const val KEY_STYLE_COLORS = "colors"       // FaceStyle.colorsText: own accent / second / third colours
 
     /** Version of the face transfer stream format. */
     const val FACE_STREAM_FORMAT = 1

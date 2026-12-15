@@ -10,14 +10,14 @@ import com.google.android.gms.wearable.Wearable
 import java.io.File
 
 /**
- * Background photo picked in the phone app's face builder. The face shows it through the
- * glucose complication's small image, so it is kept small (the complication data, photo
- * included, crosses a binder call on every update).
+ * Background photo picked in the phone app's face builder. The face shows it through
+ * PhotoComplicationService; it is kept to 384 px RGB_565 (~290 KB) because complication
+ * data crosses a binder call.
  */
 object FacePhoto {
 
     private const val FILE = "face_photo.jpg"
-    private const val SIZE = 256
+    private const val SIZE = 384
 
     @Volatile private var cached: Pair<Long, Icon>? = null
 
