@@ -19,6 +19,7 @@ import androidx.wear.tiles.TileService
 import com.g3rww.glucoface.alert.GlucoseAlerts
 import com.g3rww.glucoface.shared.BatteryLog
 import com.g3rww.glucoface.shared.PrefsStore
+import com.g3rww.glucoface.shared.i18n.tr
 import com.g3rww.glucoface.ui.FeelActivity
 import com.g3rww.glucoface.ui.W
 import com.google.common.util.concurrent.ListenableFuture
@@ -55,12 +56,12 @@ class ActionsTileService : TileService() {
         val snooze = if (until > 0) {
             cell(ID_UNSNOOZE, "Snoozed", SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(until)), null)
         } else {
-            cell(ID_SNOOZE, "Snooze", "30 min", null)
+            cell(ID_SNOOZE, tr("Snooze"), tr("30 min"), null)
         }
         val level = BatteryLog.summarize(PrefsStore(context).batterySamples())?.level
-        val battery = cell("battery", "Battery", level?.let { "$it%" } ?: "—", Tiles.openApp(context))
-        val vibrate = cell("vibrate", "Vibrate", "try alerts", Tiles.openActivity(context, FeelActivity::class.java.name))
-        val sync = cell(ID_SYNC, "Sync", "now", null)
+        val battery = cell("battery", tr("Battery"), level?.let { "$it%" } ?: "—", Tiles.openApp(context))
+        val vibrate = cell("vibrate", tr("Vibrate"), tr("try alerts"), Tiles.openActivity(context, FeelActivity::class.java.name))
+        val sync = cell(ID_SYNC, tr("Sync"), "now", null)
 
         return Box.Builder()
             .setWidth(expand()).setHeight(expand())

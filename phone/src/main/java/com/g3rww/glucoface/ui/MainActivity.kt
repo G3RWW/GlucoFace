@@ -28,6 +28,7 @@ import com.g3rww.glucoface.shared.GlucoseHistory
 import com.g3rww.glucoface.shared.GlucoseSettings
 import com.g3rww.glucoface.shared.NightscoutClient
 import com.g3rww.glucoface.shared.PrefsStore
+import com.g3rww.glucoface.shared.i18n.tr
 import com.g3rww.glucoface.source.NightscoutPoller
 import com.g3rww.glucoface.source.ReadingPipeline
 import com.g3rww.glucoface.source.XDripWebService
@@ -174,7 +175,7 @@ class MainActivity : AppCompatActivity() {
         bar.orientation = LinearLayout.HORIZONTAL
         bar.setBackgroundColor(0xEB12041C.toInt())
         bar.isClickable = true // don't let taps fall through to the page
-        listOf("home" to "HOME", "face" to "FACE", "alerts" to "ALERTS", "data" to "DATA").forEachIndexed { i, (icon, label) ->
+        listOf("home" to tr("HOME"), "face" to tr("FACE"), "alerts" to tr("ALERTS"), "data" to tr("DATA")).forEachIndexed { i, (icon, label) ->
             val tab = TabView(icon, label)
             tab.setOnClickListener { closeOverlay(); selectTab(i, tab) }
             tabViews += tab
@@ -263,7 +264,7 @@ class MainActivity : AppCompatActivity() {
         messageDialog = AlertDialog.Builder(this)
             .setTitle("GlucoFace")
             .setMessage(text)
-            .setPositiveButton("OK", null)
+            .setPositiveButton(tr("OK"), null)
             .show()
     }
 
@@ -356,19 +357,19 @@ class MainActivity : AppCompatActivity() {
             val release = try {
                 PhoneUpdater.newerRelease(applicationContext, force = true)
             } catch (e: Exception) {
-                toast("Couldn't check for updates: ${e.message ?: e.javaClass.simpleName}")
+                toast(tr("Couldn't check for updates: %1\$s", e.message ?: e.javaClass.simpleName))
                 return@launch
             }
             availableUpdate = release
             home()?.showUpdate(release)
             if (release == null) {
-                toast("GlucoFace ${PhoneUpdater.installedVersion(this@MainActivity)} is the latest version.")
+                toast(tr("GlucoFace %1\$s is the latest version.", PhoneUpdater.installedVersion(this@MainActivity)))
             } else {
                 AlertDialog.Builder(this@MainActivity)
-                    .setTitle("GlucoFace ${release.version}")
-                    .setMessage("A new version is available. After the phone app updates, it updates the watch app and face by itself.")
-                    .setNegativeButton("Later", null)
-                    .setPositiveButton("Install") { _, _ -> installUpdate(release) }
+                    .setTitle(tr("GlucoFace %1\$s", release.version))
+                    .setMessage(tr("A new version is available. After the phone app updates, it updates the watch app and face by itself."))
+                    .setNegativeButton(tr("Later"), null)
+                    .setPositiveButton(tr("Install")) { _, _ -> installUpdate(release) }
                     .show()
             }
         }
@@ -377,7 +378,7 @@ class MainActivity : AppCompatActivity() {
     fun installUpdate(release: PhoneUpdater.Release) {
         if (downloading) return
         if (!PhoneUpdater.canInstall(this)) {
-            toast("Allow GlucoFace to install apps, then come back and tap Install again.")
+            toast(tr("Allow GlucoFace to install apps, then come back and tap Install again."))
             PhoneUpdater.openInstallPermission(this)
             return
         }
@@ -387,7 +388,7 @@ class MainActivity : AppCompatActivity() {
             try {
                 PhoneUpdater.downloadAndInstall(applicationContext, release) { p -> runOnUiThread { home()?.showProgress(p) } }
             } catch (e: Exception) {
-                toast("Update download failed: ${e.message ?: e.javaClass.simpleName}")
+                toast(tr("Update download failed: %1\$s", e.message ?: e.javaClass.simpleName))
             } finally {
                 downloading = false
                 home()?.showUpdate(availableUpdate)
@@ -454,7 +455,7 @@ abstract class Page(val host: MainActivity) {
         if (onBack != null) {
             row.addView(View(host).apply {
                 background = DotIcon("back", Pal.ACCENT, ui.dp(24))
-                contentDescription = "Back"
+                contentDescription = tr("Back")
                 isClickable = true
                 setOnClickListener { onBack() }
             }, LinearLayout.LayoutParams(ui.dp(28), ui.dp(28)))

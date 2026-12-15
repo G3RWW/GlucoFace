@@ -13,6 +13,7 @@ import com.g3rww.glucoface.shared.BatteryLog
 import com.g3rww.glucoface.shared.DataSource
 import com.g3rww.glucoface.shared.GlucoseFormat
 import com.g3rww.glucoface.shared.GlucoseUnit
+import com.g3rww.glucoface.shared.i18n.tr
 import com.g3rww.glucoface.sync.WearSync
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -51,16 +52,16 @@ class DataPage(host: MainActivity) : Page(host) {
     }
 
     init {
-        add(header("Data"))
+        add(header(tr("Data")))
 
         xdripHelp.setText(R.string.xdrip_help)
-        nsBox.addView(ui.field("Nightscout URL", nsUrl))
-        nsBox.addView(ui.field("Access token or API secret", nsToken))
-        nsBox.addView(ui.switchRow("Watch fetches by itself", "When the phone is out of reach (uses more watch battery)", false) {
+        nsBox.addView(ui.field(tr("Nightscout URL"), nsUrl))
+        nsBox.addView(ui.field(tr("Access token or API secret"), nsToken))
+        nsBox.addView(ui.switchRow(tr("Watch fetches by itself"), tr("When the phone is out of reach (uses more watch battery)"), false) {
             nsFallback = it
         })
         add(ui.column(10).apply {
-            addView(ui.h2("Source"))
+            addView(ui.h2(tr("Source")))
             addView(ui.row(8).apply { addView(xdripChip, ui.weight()); addView(nsChip, ui.weight()) })
             addView(sourceInfo)
             addView(xdripHelp)
@@ -70,25 +71,25 @@ class DataPage(host: MainActivity) : Page(host) {
         add(ui.column(10).apply {
             addView(rangeTitle)
             addView(ui.row(8).apply { addView(mmolChip, ui.weight()); addView(mgdlChip, ui.weight()) })
-            addView(ui.pair(ui.field("Low", low), ui.field("High", high)))
+            addView(ui.pair(ui.field(tr("Low"), low), ui.field(tr("High"), high)))
             addView(rangeBar())
         })
-        add(ui.primary("Save and send to watch", "out") { save() })
+        add(ui.primary(tr("Save and send to watch"), "out") { save() })
 
         add(ui.card().apply {
-            addView(ui.h2("Watch battery · 3 days"))
+            addView(ui.h2(tr("Watch battery · 3 days")))
             addView(batteryGraph, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ui.dp(100)))
             addView(batteryInfo)
         })
 
         add(ui.pair(
-            ui.outline("Export") { exportLauncher.launch("glucoface-settings.json") },
-            ui.outline("Import") { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
+            ui.outline(tr("Export")) { exportLauncher.launch("glucoface-settings.json") },
+            ui.outline(tr("Import")) { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
         ))
         add(ui.column(8).apply {
-            addView(ui.h2("About"))
+            addView(ui.h2(tr("About")))
             addView(about)
-            addView(ui.outline("Check for updates", "sync") { host.checkForUpdateNow() })
+            addView(ui.outline(tr("Check for updates"), "sync") { host.checkForUpdateNow() })
         })
         load()
     }
@@ -128,9 +129,9 @@ class DataPage(host: MainActivity) : Page(host) {
         nsBox.visibility = if (ns) View.VISIBLE else View.GONE
         xdripHelp.visibility = if (ns) View.GONE else View.VISIBLE
         val r = store.latestReading()
-        val last = r?.let { "last reading ${HomePage.ago(((System.currentTimeMillis() - it.timestamp) / 60_000L).toInt())}" }
-            ?: "no reading yet"
-        sourceInfo.text = (if (ns) "Polled every 5 min" else "Local broadcast") + " · " + last
+        val last = r?.let { tr("last reading %1\$s", HomePage.ago(((System.currentTimeMillis() - it.timestamp) / 60_000L).toInt())) }
+            ?: tr("no reading yet")
+        sourceInfo.text = (if (ns) tr("Polled every 5 min") else tr("Local broadcast")) + " · " + last
     }
 
     private fun setUnit(u: GlucoseUnit) {
@@ -149,7 +150,7 @@ class DataPage(host: MainActivity) : Page(host) {
     private fun renderUnit() {
         ui.setChip(mmolChip, shownUnit == GlucoseUnit.MMOL)
         ui.setChip(mgdlChip, shownUnit == GlucoseUnit.MGDL)
-        rangeTitle.text = "TARGET RANGE · ${GlucoseFormat.unitLabel(shownUnit).uppercase()}"
+        rangeTitle.text = tr("TARGET RANGE · %1\$s", GlucoseFormat.unitLabel(shownUnit).uppercase())
     }
 
     private fun save() {
@@ -184,10 +185,10 @@ class DataPage(host: MainActivity) : Page(host) {
             batteryGraph.animateIn()
             val summary = report?.let { BatteryLog.summarize(it.samples) }
             batteryInfo.text = if (report == null || summary == null) host.getString(R.string.battery_none) else listOfNotNull(
-                if (summary.charging) "Charging, ${summary.level}%" else "${summary.level}%",
+                if (summary.charging) tr("Charging, %1\$s%%", summary.level) else "${summary.level}%",
                 summary.drainSinceCharge?.let { String.format(Locale.US, "average %.1f %%/h", it) },
-                summary.hoursLeft?.let { "≈ ${HomePage.hoursText(it)} left" },
-                "${report.wakes24h} wakeups in 24 h",
+                summary.hoursLeft?.let { tr("≈ %1\$s left", HomePage.hoursText(it)) },
+                tr("%1\$s wakeups in 24 h", report.wakes24h),
             ).joinToString(" · ")
         }
     }
@@ -195,11 +196,11 @@ class DataPage(host: MainActivity) : Page(host) {
     private fun renderAbout() {
         host.lifecycleScope.launch {
             val (phoneName, phoneCode) = VersionInfo.phoneVersion(host)
-            val lines = mutableListOf("Phone app $phoneName ($phoneCode)")
+            val lines = mutableListOf(tr("Phone app %1\$s (%2\$s)", phoneName, phoneCode))
             val watches = runCatching { VersionInfo.watches(host) }.getOrDefault(emptyList())
-            if (watches.isEmpty()) lines += "Watch: not reported yet"
+            if (watches.isEmpty()) lines += tr("Watch: not reported yet")
             for (w in watches) {
-                lines += "Watch app ${w.appVersionName} (${w.appVersionCode}) · face " + (w.faceVersion?.toString() ?: "not installed")
+                lines += tr("Watch app %1\$s (%2\$s) · face ", w.appVersionName, w.appVersionCode) + (w.faceVersion?.toString() ?: tr("not installed"))
             }
             about.text = lines.joinToString("\n")
         }

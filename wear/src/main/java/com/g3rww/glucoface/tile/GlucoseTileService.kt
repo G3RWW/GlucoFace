@@ -28,6 +28,7 @@ import com.g3rww.glucoface.shared.GlucoseSettings
 import com.g3rww.glucoface.shared.GlucoseZone
 import com.g3rww.glucoface.shared.NightscoutClient
 import com.g3rww.glucoface.shared.PrefsStore
+import com.g3rww.glucoface.shared.i18n.tr
 import com.g3rww.glucoface.ui.W
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.CoroutineScope
@@ -72,7 +73,7 @@ class GlucoseTileService : TileService() {
         if (r == null) {
             col.addContent(Tiles.text("GLUCOFACE", 12f, W.MUTED, bold = true))
             col.addContent(Tiles.number("---", 40f, W.LINE))
-            col.addContent(Tiles.text("No reading yet", 12f, W.MUTED))
+            col.addContent(Tiles.text(tr("No reading yet"), 12f, W.MUTED))
             return frame(context, col.build(), s)
         }
         val zone = GlucoseZone.of(r, s)
@@ -87,20 +88,20 @@ class GlucoseTileService : TileService() {
 
         if (alert != null) {
             val title = when (alert) {
-                GlucoseAlerts.Kind.URGENT_LOW -> "URGENT LOW"
-                GlucoseAlerts.Kind.LOW -> "LOW"
-                GlucoseAlerts.Kind.HIGH -> "HIGH"
-                GlucoseAlerts.Kind.NO_DATA -> "NO DATA"
+                GlucoseAlerts.Kind.URGENT_LOW -> tr("URGENT LOW")
+                GlucoseAlerts.Kind.LOW -> tr("LOW")
+                GlucoseAlerts.Kind.HIGH -> tr("HIGH")
+                GlucoseAlerts.Kind.NO_DATA -> tr("NO DATA")
             }
             col.addContent(Tiles.text(title, 16f, color, bold = true))
             col.addContent(valueRow(if (alert == GlucoseAlerts.Kind.NO_DATA) "---" else value, r.direction, color, 46f))
-            col.addContent(Tiles.text(if (alert == GlucoseAlerts.Kind.NO_DATA) "Last $value at $time" else "${GlucoseFormat.delta(r.deltaMgdl, s.unit)} · $time", 12f))
+            col.addContent(Tiles.text(if (alert == GlucoseAlerts.Kind.NO_DATA) tr("Last %1\$s at %2\$s", value, time) else "${GlucoseFormat.delta(r.deltaMgdl, s.unit)} · $time", 12f))
             col.addContent(Spacer.Builder().setHeight(dp(8f)).build())
             col.addContent(
                 Row.Builder()
-                    .addContent(Tiles.button(ID_SNOOZE_30, "30 min", filled = true, width = 68f))
+                    .addContent(Tiles.button(ID_SNOOZE_30, tr("30 min"), filled = true, width = 68f))
                     .addContent(Spacer.Builder().setWidth(dp(6f)).build())
-                    .addContent(Tiles.button(ID_SNOOZE_60, "1 h", width = 56f))
+                    .addContent(Tiles.button(ID_SNOOZE_60, tr("1 h"), width = 56f))
                     .build(),
             )
             return frame(context, col.build(), s)
@@ -112,7 +113,7 @@ class GlucoseTileService : TileService() {
         col.addContent(Spacer.Builder().setHeight(dp(6f)).build())
         col.addContent(sparkline(store, s))
         col.addContent(Spacer.Builder().setHeight(dp(8f)).build())
-        col.addContent(Tiles.button(ID_SYNC, "Sync", width = 64f, height = 34f))
+        col.addContent(Tiles.button(ID_SYNC, tr("Sync"), width = 64f, height = 34f))
         return frame(context, col.build(), s)
     }
 
@@ -149,7 +150,7 @@ class GlucoseTileService : TileService() {
                     .build(),
             )
         }
-        if (pts.isEmpty()) row.addContent(Tiles.text("no graph yet", 11f, W.MUTED))
+        if (pts.isEmpty()) row.addContent(Tiles.text(tr("no graph yet"), 11f, W.MUTED))
         return row.build()
     }
 

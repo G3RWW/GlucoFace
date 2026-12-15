@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
+import com.g3rww.glucoface.shared.i18n.tr
 
 /** Result of an app self-update install session. */
 class AppInstallResultReceiver : BroadcastReceiver() {
@@ -16,22 +17,20 @@ class AppInstallResultReceiver : BroadcastReceiver() {
                     ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 val shown = confirm != null && runCatching { context.startActivity(confirm) }.isSuccess
                 if (!shown) {
-                    Status.send(context, "Open GlucoFace on the watch and tap \"Install update\" to confirm.")
+                    Status.send(context, tr("Open GlucoFace on the watch and tap \"Install update\" to confirm."))
                 }
             }
             PackageInstaller.STATUS_SUCCESS -> Unit // the new version reports itself (PackageReplacedReceiver)
             else -> {
-                val reason = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "unknown error"
+                val reason = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: tr("unknown error")
                 AppUpdater.clearPending(context)
                 val signedDifferently = "signature" in reason.lowercase() || "INCOMPATIBLE" in reason
                 Status.send(
                     context,
                     if (signedDifferently) {
-                        "Watch app update refused: it is signed with a different key than the GlucoFace app on the " +
-                            "watch (for example a build from another PC, or the switch to official releases). " +
-                            "Uninstall GlucoFace on the watch once, then install the watch app again."
+                        tr("Watch app update refused: it is signed with a different key than the GlucoFace app on the watch (for example a build from another PC, or the switch to official releases). Uninstall GlucoFace on the watch once, then install the watch app again.")
                     } else {
-                        "Watch app update failed: $reason"
+                        tr("Watch app update failed: %1\$s", reason)
                     },
                 )
             }
