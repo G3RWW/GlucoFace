@@ -69,10 +69,19 @@ class FacePreviewView @JvmOverloads constructor(
         isClickable = true
         contentDescription = "Watch face preview"
         setOnClickListener {
-            state = (state + 1) % samples.size
-            glideTo(samples[state].second)
+            showState((state + 1) % samples.size)
+            onStateChange?.invoke(state)
         }
     }
+
+    /** Shows a sample state: 0 low, 1 in range, 2 high, 3 no data (stale). */
+    fun showState(index: Int) {
+        state = index.coerceIn(0, samples.lastIndex)
+        glideTo(samples[state].second)
+    }
+
+    /** Called after a tap cycles the sample state. */
+    var onStateChange: ((Int) -> Unit)? = null
 
     /** The glucose marker glides like on the watch (Transform + Animation in the face). */
     private fun glideTo(target: Float) {
@@ -89,7 +98,7 @@ class FacePreviewView @JvmOverloads constructor(
     }
 
     private fun font(index: Int): Typeface {
-        val res = TIME_FONT_RES[index]
+        val res = TIME_FONT_RES.getOrElse(index) { 0 }
         if (res == 0) return Typeface.DEFAULT_BOLD
         return fonts.getOrPut(index) { ResourcesCompat.getFont(context, res) ?: Typeface.DEFAULT_BOLD }
     }
@@ -111,20 +120,21 @@ class FacePreviewView @JvmOverloads constructor(
         drawBackground(canvas, st)
         // date
         val now = LocalDateTime.now()
-        text.typeface = Typeface.DEFAULT_BOLD
-        text.textSize = 30f
+        val tf = textFont(st)
+        text.typeface = font(tf)
+        text.textSize = 30f * scale(tf, 0.8f, 1.1f)
         text.color = NEUTRAL
         canvas.drawText(
             "${now.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault())} ${now.dayOfMonth} " +
                 now.month.getDisplayName(TextStyle.SHORT, Locale.getDefault()),
             C, 84f, text,
         )
-        if (analog) drawTicks(canvas, accent)
+        if (analog && st.handStyle != FaceStyle.HAND_ORBIT_DOTS) drawTicks(canvas, accent)
         drawRing(canvas, st, pal, glucoseColor)
         drawGlucose(canvas, st, pal, glucoseColor)
         drawTime(canvas, st, accent, now)
         if (analog) drawHands(canvas, st.handStyle, accent, now)
-        if (st.seconds == 1) drawSeconds(canvas, analog, now)
+        if (st.seconds == 1) drawSeconds(canvas, st, analog, accent, now)
         drawComplications(canvas)
         if (nightVeil(st.nightMode, now.hour)) canvas.drawColor(0xA6000000.toInt())
         if (showSlots) drawSlots(canvas)
@@ -211,54 +221,52 @@ class FacePreviewView @JvmOverloads constructor(
         paint.style = Paint.Style.FILL
     }
 
+    /** Font for GlucoFace texts: the time font unless set to system (FaceStyle.glucoseFont). */
+    private fun textFont(st: FaceStyle) = if (st.glucoseFont == 0) st.timeFont.coerceIn(0, TIME_SIZES.lastIndex) else 0
+
+    /** Font size relative to the system font, as in the generator's font_scale. */
+    private fun scale(f: Int, lo: Float, hi: Float) = (TIME_SIZES[f].first / 84f).coerceIn(lo, hi)
+
     private fun drawGlucose(canvas: Canvas, st: FaceStyle, pal: List<Int>, color: Int) {
         val (value, _) = samples[state]
         val title = if (state == 3) "14m" else "+0.2 3m"
         val gx = 95f
         val gy = 96f
-        text.typeface = Typeface.DEFAULT_BOLD
-        when (st.glucoseStyle) {
-            2 -> {
-                text.textAlign = Paint.Align.RIGHT
-                text.textSize = 50f
-                text.color = color
-                canvas.drawText(value, gx + 150f, gy + 64f, text)
-                text.textAlign = Paint.Align.LEFT
-                text.textSize = 22f
-                text.typeface = Typeface.DEFAULT
-                text.color = 0xFFBDBDBD.toInt()
-                canvas.drawText(title, gx + 160f, gy + 56f, text)
-                text.textAlign = Paint.Align.CENTER
+        val f = textFont(st)
+        val g = st.glucoseStyle.coerceIn(0, 2)
+        // Number: drawn at the "Large" size, then scaled / moved per style like the face's group.
+        val k = 1f - 0.183f * g + 0.031f * g * g
+        canvas.save()
+        canvas.translate(-27.5f * g * (g - 1), 8f * g * (g - 1))
+        canvas.scale(k, k, gx + 130f, gy)
+        text.typeface = font(f)
+        text.textAlign = Paint.Align.CENTER
+        text.textSize = 66f * scale(f, 0.6f, 1.12f)
+        text.color = color
+        val fm = text.fontMetrics
+        canvas.drawText(value, C, gy + 37f - (fm.ascent + fm.descent) / 2, text)
+        canvas.restore()
+        if (g == 1) {
+            for (i in 0 until 3) {
+                paint.color = pal[i]
+                val x = gx + 40f + i * 61f
+                canvas.drawRoundRect(x, gy + 66f, x + 58f, gy + 72f, 3f, 3f, paint)
             }
-            1 -> {
-                text.textSize = 56f
-                text.color = color
-                canvas.drawText(value, C, gy + 52f, text)
-                for (k in 0 until 3) {
-                    paint.color = pal[k]
-                    val x = gx + 40f + k * 61f
-                    canvas.drawRoundRect(x, gy + 66f, x + 58f, gy + 72f, 3f, 3f, paint)
-                }
-                if (state != 3) {
-                    val x = gx + 34f + zone * 60f + 6f
-                    paint.color = Color.WHITE
-                    canvas.drawCircle(x, gy + 69f, 6f, paint)
-                }
-                text.textSize = 22f
-                text.typeface = Typeface.DEFAULT
-                text.color = 0xFFBDBDBD.toInt()
-                canvas.drawText(title, C, gy + 100f, text)
-            }
-            else -> {
-                text.textSize = 66f
-                text.color = color
-                canvas.drawText(value, C, gy + 62f, text)
-                text.textSize = 26f
-                text.typeface = Typeface.DEFAULT
-                text.color = 0xFFBDBDBD.toInt()
-                canvas.drawText(title, C, gy + 98f, text)
+            if (state != 3) {
+                paint.color = Color.WHITE
+                canvas.drawCircle(gx + 34f + zone * 60f + 6f, gy + 69f, 6f, paint)
             }
         }
+        // Title (grey): same spots as TITLE_SPOTS in the generator.
+        val t = scale(f, 0.8f, 1.1f)
+        text.typeface = if (f == 0) Typeface.DEFAULT else font(f)
+        text.color = 0xFFBDBDBD.toInt()
+        when (g) {
+            2 -> { text.textAlign = Paint.Align.LEFT; text.textSize = 22f * t; centreText(canvas, title, gy + 30f, 36f, gx + 160f) }
+            1 -> { text.textSize = 22f * t; centreText(canvas, title, gy + 76f, 30f) }
+            else -> { text.textSize = 26f * t; centreText(canvas, title, gy + 72f, 34f) }
+        }
+        text.textAlign = Paint.Align.CENTER
     }
 
     private fun drawTime(canvas: Canvas, st: FaceStyle, accent: Int, now: LocalDateTime) {
@@ -279,9 +287,9 @@ class FacePreviewView @JvmOverloads constructor(
         }
     }
 
-    private fun centreText(canvas: Canvas, s: String, top: Float, h: Float) {
+    private fun centreText(canvas: Canvas, s: String, top: Float, h: Float, x: Float = C) {
         val fm = text.fontMetrics
-        canvas.drawText(s, C, top + h / 2 - (fm.ascent + fm.descent) / 2, text)
+        canvas.drawText(s, x, top + h / 2 - (fm.ascent + fm.descent) / 2, text)
     }
 
     private fun drawHands(canvas: Canvas, hand: Int, accent: Int, now: LocalDateTime) {
@@ -298,6 +306,7 @@ class FacePreviewView @JvmOverloads constructor(
             5 -> { slab(canvas, hourAngle, 26f, 112f, 30f, white, 8f); slab(canvas, minuteAngle, 14f, 186f, 40f, accent, 4f); squareCap(canvas) }
             6 -> { comet(canvas, hourAngle, 10f, 112f, 18f, white); comet(canvas, minuteAngle, 8f, 182f, 16f, accent) }
             7 -> orbits(canvas, hourAngle, minuteAngle, accent)
+            FaceStyle.HAND_ORBIT_DOTS -> orbitDots(canvas, hourAngle, minuteAngle, accent)
             else -> { bar(canvas, hourAngle, 12f, 120f, 18f, white); bar(canvas, minuteAngle, 8f, 180f, 18f, accent); cap(canvas) }
         }
     }
@@ -370,6 +379,36 @@ class FacePreviewView @JvmOverloads constructor(
         }
     }
 
+    private fun dotRing(canvas: Canvas, r: Float, count: Int, size: Float, color: Int, bigEvery: Int = 0, big: Float = 0f, bigColor: Int = color) {
+        for (i in 0 until count) {
+            val a = Math.toRadians(i * 360.0 / count)
+            val isBig = bigEvery > 0 && i % bigEvery == 0
+            paint.color = if (isBig) bigColor else color
+            canvas.drawCircle(C + r * sin(a).toFloat(), C - r * cos(a).toFloat(), (if (isBig) big else size) / 2, paint)
+        }
+    }
+
+    private fun cluster(canvas: Canvas, angle: Float, r: Float, size: Float, gap: Float, color: Int, ring: Int) =
+        rotated(canvas, angle) {
+            paint.color = color
+            canvas.drawCircle(C, C - r, size / 2, paint)
+            for (k in 0 until ring) {
+                val a = Math.toRadians(k * 360.0 / ring)
+                canvas.drawCircle(C + gap * sin(a).toFloat(), C - r - gap * cos(a).toFloat(), size / 2, paint)
+            }
+        }
+
+    /** Orbit · dots: same as the generator (40 + 60 dot orbits, dot clusters, 3 x 3 centre). */
+    private fun orbitDots(canvas: Canvas, hourAngle: Float, minuteAngle: Float, accent: Int) {
+        paint.style = Paint.Style.FILL
+        dotRing(canvas, 112f, 40, 4f, 0x4DFFFFFF)
+        dotRing(canvas, 178f, 60, 4f, 0x4DFFFFFF, 5, 7f, 0x80FFFFFF.toInt())
+        cluster(canvas, hourAngle, 112f, 7f, 9f, Color.WHITE, 6)
+        cluster(canvas, minuteAngle, 178f, 6f, 7f, accent, 4)
+        paint.color = accent
+        for (dx in -1..1) for (dy in -1..1) canvas.drawCircle(C + dx * 7f, C + dy * 7f, 2f, paint)
+    }
+
     private fun cap(canvas: Canvas) {
         paint.style = Paint.Style.FILL
         paint.color = Color.WHITE
@@ -389,17 +428,59 @@ class FacePreviewView @JvmOverloads constructor(
         paint.style = Paint.Style.FILL
     }
 
-    private fun drawSeconds(canvas: Canvas, analog: Boolean, now: LocalDateTime) {
-        if (analog) {
-            bar(canvas, now.second * 6f, 3f, 195f, 30f, SECONDS)
-            paint.color = SECONDS
-            canvas.drawCircle(C, C, 5f, paint)
-        } else {
-            text.typeface = Typeface.DEFAULT
-            text.textSize = 24f
+    /** Seconds in the hand style, light tint of the accent (generator: SECOND_HANDS, tint). */
+    private fun drawSeconds(canvas: Canvas, st: FaceStyle, analog: Boolean, accent: Int, now: LocalDateTime) {
+        if (!analog) {
+            val f = st.timeFont.coerceIn(0, TIME_SIZES.lastIndex)
+            text.typeface = if (f == 0) Typeface.DEFAULT else font(f)
+            text.textSize = 24f * scale(f, 0.75f, 1.15f)
             text.color = 0xFFBDBDBD.toInt()
             centreText(canvas, String.format(Locale.ROOT, "%02d", now.second), 292f, 30f)
+            return
         }
+        val c = tint(accent)
+        val a = now.second * 6f
+        paint.style = Paint.Style.FILL
+        when (st.handStyle) {
+            1 -> { bar(canvas, a, 2f, 200f, 30f, c); dotAt(canvas, c, 3f) }
+            2 -> {
+                bar(canvas, a, 2f, 160f, 30f, c)
+                rotated(canvas, a) {
+                    paint.style = Paint.Style.STROKE; paint.strokeWidth = 2f; paint.color = c
+                    canvas.drawCircle(C, C - 176f, 8f, paint); paint.style = Paint.Style.FILL
+                }
+                dotAt(canvas, c, 4f)
+            }
+            3 -> { bar(canvas, a, 2f, 180f, 24f, c); lollipop(canvas, a, 2f, 200f, 14f, c); dotAt(canvas, c, 4f) }
+            4 -> dots(canvas, a, 5f, 12, 24, 198, c)
+            5 -> {
+                rotated(canvas, a) { paint.color = c; canvas.drawRect(C - 2f, C - 196f, C + 2f, C + 40f, paint) }
+                paint.color = c
+                canvas.drawRect(C - 6f, C - 6f, C + 6f, C + 6f, paint)
+            }
+            6 -> comet(canvas, a, 4f, 196f, 10f, c)
+            7 -> rotated(canvas, a) { paint.color = c; canvas.drawCircle(C, C - 200f, 5f, paint) }
+            FaceStyle.HAND_ORBIT_DOTS -> {
+                dotRing(canvas, 202f, 60, 3f, 0x33FFFFFF)
+                for ((back, size, alpha) in listOf(Triple(12f, 4f, 0x59), Triple(6f, 6f, 0xA6), Triple(0f, 8f, 0xFF))) {
+                    rotated(canvas, a - back) {
+                        paint.color = (c and 0xFFFFFF) or (alpha shl 24)
+                        canvas.drawCircle(C, C - 202f, size / 2, paint)
+                    }
+                }
+            }
+            else -> { bar(canvas, a, 3f, 195f, 30f, c); dotAt(canvas, c, 5f) }
+        }
+    }
+
+    private fun dotAt(canvas: Canvas, color: Int, r: Float) {
+        paint.color = color
+        canvas.drawCircle(C, C, r, paint)
+    }
+
+    private fun tint(color: Int, white: Float = 0.35f): Int {
+        fun mix(c: Int) = (c + (255 - c) * white).toInt().coerceIn(0, 255)
+        return Color.rgb(mix(Color.red(color)), mix(Color.green(color)), mix(Color.blue(color)))
     }
 
     /** Sample values in the other slots, so the preview shows the whole face. */
@@ -475,7 +556,6 @@ class FacePreviewView @JvmOverloads constructor(
         private const val W = 450f
         private const val C = 225f
         private const val NEUTRAL = 0xFFE0E0E0.toInt()
-        private const val SECONDS = 0xFFFF7043.toInt()
         private const val SLOT = 0xFFE0B0FF.toInt()
 
         /** Same order as FaceStyle.TIME_FONTS; 0 = system font. */

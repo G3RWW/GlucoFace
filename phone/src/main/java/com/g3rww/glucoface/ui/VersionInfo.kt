@@ -10,7 +10,7 @@ import kotlinx.coroutines.tasks.await
 /** Versions shown in the phone app's About section. */
 object VersionInfo {
 
-    data class Watch(val nodeId: String, val appVersionName: String, val appVersionCode: Long, val faceVersion: Long?)
+    data class Watch(val nodeId: String, val appVersionName: String, val appVersionCode: Long, val faceVersion: Long?, val hasPhoto: Boolean = false)
 
     fun phoneVersion(context: Context): Pair<String, Long> {
         val info = context.packageManager.getPackageInfo(context.packageName, 0)
@@ -29,6 +29,7 @@ object VersionInfo {
                     appVersionName = map.getString(DataPaths.KEY_APP_VERSION_NAME, "?"),
                     appVersionCode = map.getLong(DataPaths.KEY_APP_VERSION_CODE, 0L),
                     faceVersion = map.getLong(DataPaths.KEY_FACE_VERSION, -1L).takeIf { it >= 0 },
+                    hasPhoto = map.getBoolean(DataPaths.KEY_HAS_PHOTO, false),
                 )
             }
         } finally {

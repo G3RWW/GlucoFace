@@ -17,6 +17,7 @@ import androidx.wear.watchface.complications.data.TimeDifferenceComplicationText
 import androidx.wear.watchface.complications.data.TimeDifferenceStyle
 import androidx.wear.watchface.complications.datasource.ComplicationRequest
 import androidx.wear.watchface.complications.datasource.SuspendingComplicationDataSourceService
+import com.g3rww.glucoface.data.FaceCatchUp
 import com.g3rww.glucoface.data.FacePhoto
 import com.g3rww.glucoface.shared.FaceStyle
 import com.g3rww.glucoface.shared.GlucoseFormat
@@ -86,6 +87,7 @@ class GlucoseComplicationService : SuspendingComplicationDataSourceService() {
                     .setTapAction(openStatus())
                     .apply {
                         if (style.background == FaceStyle.BACKGROUND_PHOTO) {
+                            if (!FacePhoto.has(this@GlucoseComplicationService)) FaceCatchUp.runOnceInBackground(this@GlucoseComplicationService)
                             FacePhoto.icon(this@GlucoseComplicationService)?.let {
                                 setSmallImage(SmallImage.Builder(it, SmallImageType.PHOTO).build())
                             }

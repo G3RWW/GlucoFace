@@ -21,14 +21,20 @@ object FacePhoto {
 
     @Volatile private var cached: Pair<Long, Icon>? = null
 
+    fun has(context: Context): Boolean = File(context.filesDir, FILE).let { it.exists() && it.length() > 0 }
+
     /** Runs on the listener's background thread. */
     fun receive(context: Context, asset: Asset?) {
         val file = File(context.filesDir, FILE)
         if (asset == null) {
             file.delete()
         } else {
+            // Write to a temp file first so a failed transfer never leaves half a photo.
+            val tmp = File(context.filesDir, "$FILE.part")
             val response = Tasks.await(Wearable.getDataClient(context).getFdForAsset(asset))
-            response.inputStream.use { input -> file.outputStream().use { input.copyTo(it) } }
+            response.inputStream.use { input -> tmp.outputStream().use { input.copyTo(it) } }
+            check(tmp.length() > 0) { "empty photo" }
+            tmp.renameTo(file)
         }
         cached = null
     }

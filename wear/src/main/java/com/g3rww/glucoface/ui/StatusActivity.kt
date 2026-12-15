@@ -16,6 +16,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import com.g3rww.glucoface.alert.GlucoseAlerts
 import com.g3rww.glucoface.data.BatteryTracker
+import com.g3rww.glucoface.data.FaceCatchUp
 import com.g3rww.glucoface.data.GlucoseUpdates
 import com.g3rww.glucoface.data.WatchInfo
 import com.g3rww.glucoface.shared.BatteryGraphView
@@ -237,6 +238,7 @@ class StatusActivity : Activity() {
         val info = WatchInfo.read(this)
         about.text = "GlucoFace ${info.appVersionName} · face ${info.faceVersion ?: "—"}"
         runCatching { WatchInfo.publish(this) }
+        FaceCatchUp.runInBackground(this)
     }
 
     private fun hours(h: Double) = if (h >= 48) "${(h / 24).roundToInt()} d" else if (h >= 1) "${h.roundToInt()} h" else "${(h * 60).roundToInt()} min"
