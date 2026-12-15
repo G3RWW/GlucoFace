@@ -33,6 +33,21 @@ class UpdatePlanTest {
     @Test fun noBundledAppStillSendsAnOlderFace() =
         assertEquals(Step.SEND_FACE, next(null, 19, WatchVersions(app = 9, face = 14)))
 
+    @Test fun newPhotoResendsTheFace() =
+        assertEquals(Step.SEND_FACE, UpdatePlan.next(29, 29, WatchVersions(app = 29, face = 29, facePhoto = 0), photo = 77))
+
+    @Test fun samePhotoIsUpToDate() =
+        assertEquals(Step.UP_TO_DATE, UpdatePlan.next(29, 29, WatchVersions(app = 29, face = 29, facePhoto = 77), photo = 77))
+
+    @Test fun noPhotoWantedLeavesAPhotoFaceAlone() =
+        assertEquals(Step.UP_TO_DATE, UpdatePlan.next(29, 29, WatchVersions(app = 29, face = 29, facePhoto = 77), photo = 0))
+
+    @Test fun watchAppTooOldForPhotoGetsTheAppFirst() =
+        assertEquals(Step.SEND_APP, UpdatePlan.next(29, 29, WatchVersions(app = 28, face = 28, facePhoto = null), photo = 77))
+
+    @Test fun photoNeedsAWatchAppThatReportsIt() =
+        assertEquals(Step.NO_APP_BUNDLED, UpdatePlan.next(null, 29, WatchVersions(app = 28, face = 29, facePhoto = null), photo = 77))
+
     @Test fun silentWatchWithoutBundledAppIsAskedToReport() =
         assertEquals(Step.WAIT_FOR_REPORT, next(null, 19, null))
 }

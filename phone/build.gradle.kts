@@ -103,6 +103,9 @@ dependencies {
     implementation(libs.conscrypt.android)
     implementation(libs.bouncycastle.pkix)
     implementation(libs.bouncycastle.prov)
+    // Watch face with your photo (sync/FacePhotoBuilder): sign it and get its install token here.
+    implementation(libs.apksig)
+    implementation(libs.wff.validator.push.android)
 }
 
 kotlin {

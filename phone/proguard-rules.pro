@@ -8,3 +8,10 @@
 -dontwarn org.apache.harmony.xnet.provider.jsse.**
 -dontwarn org.bouncycastle.**
 -dontwarn javax.naming.**
+
+# Watch face with your photo (sync/FacePhotoBuilder): apksig and Google's Watch Face Push
+# validator (schemas and checks loaded by name). Keep them whole.
+-keep class com.android.apksig.** { *; }
+-keep class com.google.android.wearable.watchface.validator.** { *; }
+-dontwarn com.android.apksig.**
+-dontwarn com.google.android.wearable.watchface.validator.**

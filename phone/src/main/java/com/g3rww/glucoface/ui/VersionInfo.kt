@@ -15,6 +15,8 @@ object VersionInfo {
         val appVersionName: String,
         val appVersionCode: Long,
         val faceVersion: Long?,
+        /** Stamp of the photo built into its face (0 = stock), null = watch app too old for photo faces. */
+        val facePhoto: Long? = null,
     )
 
     fun phoneVersion(context: Context): Pair<String, Long> {
@@ -34,6 +36,7 @@ object VersionInfo {
                     appVersionName = map.getString(DataPaths.KEY_APP_VERSION_NAME, "?"),
                     appVersionCode = map.getLong(DataPaths.KEY_APP_VERSION_CODE, 0L),
                     faceVersion = map.getLong(DataPaths.KEY_FACE_VERSION, -1L).takeIf { it >= 0 },
+                    facePhoto = map.getLong(DataPaths.KEY_FACE_PHOTO, -1L).takeIf { it >= 0 },
                 )
             }
         } finally {
