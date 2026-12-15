@@ -60,6 +60,11 @@ class FacePage(host: MainActivity) : Page(host) {
     private var glucoseFontSwitch: androidx.appcompat.widget.SwitchCompat? = null
     private var photoOnWatch = false
     private var photoBadge: TextView? = null
+    /**
+     * What the watches last reported (photo on the watch?). Declared before init: init already
+     * reads it, and a property declared below init is still null at that point.
+     */
+    private var lastWatches = emptyList<VersionInfo.Watch>()
 
     private class Option(
         val labels: List<String>,
@@ -456,9 +461,6 @@ class FacePage(host: MainActivity) : Page(host) {
     }
 
     override fun onShow() = renderUpdates()
-
-    /** Whether the background photo made it to the watch (watch app 2.6+ reports it). */
-    private var lastWatches = emptyList<VersionInfo.Watch>()
 
     private fun renderPhoto(watches: List<VersionInfo.Watch>) {
         lastWatches = watches
