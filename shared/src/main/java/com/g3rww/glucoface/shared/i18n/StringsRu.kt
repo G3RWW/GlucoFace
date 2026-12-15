@@ -397,5 +397,8 @@ object StringsRu {
         "Up to date. Changes here reach the watch in a few seconds." to "Всё актуально. Изменения попадают на часы за несколько секунд.",
         "Watch app %1\$s · face %2\$s" to "Приложение для часов %1\$s · циферблат %2\$s",
         "• Slots stay where they are; styles can't move them.\n• Other apps' complications keep their own colours and the watch's font. GlucoFace's own texts follow your font (Glucose tab).\n• Slot 6 starts empty: Wear OS has no built-in weather, so pick your weather app there.\n• Slot P is your background photo; leave it on GlucoFace." to "• Слоты остаются на месте; стили их не двигают.\n• Усложнения других приложений сохраняют свои цвета и шрифт часов. Тексты GlucoFace используют ваш шрифт (вкладка «Глюкоза»).\n• Слот 6 сначала пуст: в Wear OS нет встроенной погоды, выберите там своё приложение погоды.\n• Слот P — ваше фоновое фото; оставьте в нём GlucoFace.",
+        "This phone app has no watch app inside, so the watch app can't be updated. Install the phone app from the GitHub release." to "В этом приложении для телефона нет приложения для часов, поэтому его нельзя обновить. Установите приложение для телефона из релиза на GitHub.",
+        "Language" to "Язык",
+        "Auto" to "Авто",
     )
 }
