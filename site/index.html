@@ -96,7 +96,7 @@
         <h1>Glucose,<br>at a glance.</h1>
         <p class="lead">A <b>battery-friendly watch face</b> for your CGM, with alerts that buzz the way you choose and tiles for everything else. Free and open source.</p>
         <div class="actions">
-          <a class="btn primary" id="download" href="https://github.com/G3RWW/DiabetsWatchface/releases/latest">Download for Android</a>
+          <a class="btn primary" id="download" href="https://github.com/G3RWW/GlucoFace/releases/latest">Download for Android</a>
           <a class="btn" href="#install">How to install</a>
         </div>
         <div class="meta" id="version">Phone app + watch app · APKs from GitHub</div>
@@ -145,8 +145,8 @@
       <div class="label">Install</div>
       <h2 id="install-h">Four steps, once</h2>
       <ol class="steps">
-        <li><div><h3>Phone app</h3><p>On your phone, download <code>GlucoFace-…-phone.apk</code> from the <a href="https://github.com/G3RWW/DiabetsWatchface/releases/latest">latest release</a> and open it. Android asks once to allow installs from your browser.</p></div></li>
-        <li><div><h3>Watch app</h3><p>Turn on <b>Wireless debugging</b> on the watch, then in the phone app tap <b>Face → Install watch app</b> and type the pairing code the watch shows. It's needed once: after that the phone keeps the watch app up to date. <a href="https://github.com/G3RWW/DiabetsWatchface#install">Step-by-step guide</a>.</p></div></li>
+        <li><div><h3>Phone app</h3><p>On your phone, download <code>GlucoFace-…-phone.apk</code> from the <a href="https://github.com/G3RWW/GlucoFace/releases/latest">latest release</a> and open it. Android asks once to allow installs from your browser.</p></div></li>
+        <li><div><h3>Watch app</h3><p>Turn on <b>Wireless debugging</b> on the watch, then in the phone app tap <b>Face → Install watch app</b> and type the pairing code the watch shows. It's needed once: after that the phone keeps the watch app up to date. <a href="https://github.com/G3RWW/GlucoFace#install">Step-by-step guide</a>.</p></div></li>
         <li><div><h3>Watch face</h3><p>Phone app → <b>Face</b> → <b>Update watch now</b>. Then long-press your watch face and choose GlucoFace.</p></div></li>
         <li><div><h3>Your glucose</h3><p>Phone app → <b>Data</b>: choose xDrip+ or Nightscout, set your range, and send it to the watch.</p></div></li>
       </ol>
@@ -162,17 +162,17 @@
     <section aria-labelledby="privacy-h">
       <div class="label">Privacy</div>
       <h2 id="privacy-h">Your readings stay yours</h2>
-      <p style="color:var(--muted);max-width:62ch">No accounts and no analytics. The apps only talk to xDrip+ on your phone, your own Nightscout site if you set one, and GitHub to check for updates. The code is <a href="https://github.com/G3RWW/DiabetsWatchface">open source</a> under GPL-3.0, so anyone can check.</p>
+      <p style="color:var(--muted);max-width:62ch">No accounts and no analytics. The apps only talk to xDrip+ on your phone, your own Nightscout site if you set one, and GitHub to check for updates. The code is <a href="https://github.com/G3RWW/GlucoFace">open source</a> under GPL-3.0, so anyone can check.</p>
     </section>
   </main>
 
   <footer class="wrap">
-    GlucoFace · <a href="https://github.com/G3RWW/DiabetsWatchface">Source on GitHub</a> · <a href="https://github.com/G3RWW/DiabetsWatchface/issues">Report a problem</a> · GPL-3.0
+    GlucoFace · <a href="https://github.com/G3RWW/GlucoFace">Source on GitHub</a> · <a href="https://github.com/G3RWW/GlucoFace/issues">Report a problem</a> · GPL-3.0
   </footer>
 
   <script>
     // Show the latest version and link the phone APK directly; the plain releases link stays if this fails.
-    fetch("https://api.github.com/repos/G3RWW/DiabetsWatchface/releases/latest")
+    fetch("https://api.github.com/repos/G3RWW/GlucoFace/releases/latest")
       .then(r => r.ok ? r.json() : Promise.reject(r.status))
       .then(rel => {
         const apk = (rel.assets || []).find(a => a.name.endsWith("-phone.apk"));
