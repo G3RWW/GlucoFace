@@ -672,13 +672,20 @@ photo_slot = f'''<!--
   glucose RANGED_VALUE, so the watch app serves the photo from its own data source. It is empty
   unless "My photo" is the background; the main slot's other backgrounds are opaque and cover it.
   Slot id 8 (not a reused id) so no complication picked earlier for another slot lands here.
-  Customisable only as a way out: if the watch ever drops the default, pick
-  "Background photo (GlucoFace)" for it in Customise.
+  Customisable as a way out: if the watch drops the default, pick "Background photo (GlucoFace)"
+  for it in Customise. SMALL_IMAGE comes first: Samsung's editor doesn't list third-party
+  PHOTO_IMAGE sources (only its own, e.g. the media controller), so the photo travels as a
+  full-size SMALL_IMAGE of type PHOTO. PHOTO_IMAGE stays for editors that do list it.
 -->
-<ComplicationSlot slotId="8" x="0" y="0" width="{W}" height="{W}" supportedTypes="PHOTO_IMAGE" isCustomizable="TRUE">
+<ComplicationSlot slotId="8" x="0" y="0" width="{W}" height="{W}" supportedTypes="SMALL_IMAGE PHOTO_IMAGE" isCustomizable="TRUE">
   <Variant mode="AMBIENT" target="alpha" value="0" />
-  <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="PHOTO_IMAGE" primaryProvider="{PHOTO_PROVIDER}" primaryProviderType="PHOTO_IMAGE" />
+  <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SMALL_IMAGE" primaryProvider="{PHOTO_PROVIDER}" primaryProviderType="SMALL_IMAGE" />
   <BoundingBox x="0" y="0" width="{W}" height="{W}" />
+  <Complication type="SMALL_IMAGE">
+    <PartImage x="0" y="0" width="{W}" height="{W}">
+      <Image resource="[COMPLICATION.SMALL_IMAGE]" />
+    </PartImage>
+  </Complication>
   <Complication type="PHOTO_IMAGE">
     <PartImage x="0" y="0" width="{W}" height="{W}">
       <Image resource="[COMPLICATION.PHOTO_IMAGE]" />

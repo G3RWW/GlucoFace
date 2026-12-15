@@ -427,7 +427,7 @@ draws background, clock, hands and ring from them. The three face colours ride i
 complication's colour list (`RANGED_VALUE_COLORS`, read with `extractColorFromColors`, Watch Face
 Format 4 / Wear OS 6); a flag in *max* tells the face they are there, so an older watch app still
 gets the old fixed colours. Your photo has its own hidden complication (*Background photo
-(GlucoFace)*, slot P, a 384×384 `PHOTO_IMAGE`): a RANGED_VALUE complication can't carry an image the
+(GlucoFace)*, slot P, a 384×384 photo sent as `SMALL_IMAGE` because Samsung's editor doesn't list other apps' `PHOTO_IMAGE` sources): a RANGED_VALUE complication can't carry an image the
 face can read, which is why the photo stayed black before 2.8. So:
 - keep the **glucose slot** set to *Glucose (GlucoFace)*. With another source in that slot the
   face falls back to a plain digital look;
