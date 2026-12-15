@@ -39,8 +39,8 @@ import java.util.concurrent.TimeUnit
  *               the GlucoFace face decodes it, so the look needs no watch editor
  *   colour list = accent, second, third colour (FaceStyle.palette); max also carries the
  *               "colours sent" flag so the face knows it can use them
- * The background photo has its own complication (PhotoComplicationService): a RANGED_VALUE
- * can't carry an image the watch face can read.
+ * The background photo is not sent from here: the face picks it itself (PhotosConfiguration,
+ * set in the watch face editor).
  */
 class GlucoseComplicationService : SuspendingComplicationDataSourceService() {
 

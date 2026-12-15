@@ -1,6 +1,7 @@
 package com.g3rww.glucoface.sync
 
 import android.content.Context
+import android.net.Uri
 import com.g3rww.glucoface.shared.DataMapCodec
 import com.g3rww.glucoface.shared.DataPaths
 import com.g3rww.glucoface.shared.FaceStyle
@@ -10,12 +11,9 @@ import com.g3rww.glucoface.shared.GlucoseReading
 import com.g3rww.glucoface.shared.GlucoseSettings
 import com.g3rww.glucoface.shared.PrefsStore
 import com.g3rww.glucoface.shared.asWriter
-import com.google.android.gms.wearable.Asset
 import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.tasks.await
-import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
@@ -62,28 +60,18 @@ object WearSync {
         Wearable.getDataClient(context).putDataItem(request).await()
     }
 
-    /** Background photo (small JPEG) from the builder; null removes it. */
-    suspend fun sendFacePhoto(context: Context, jpeg: ByteArray?) {
-        val request = PutDataMapRequest.create(DataPaths.FACE_PHOTO).apply {
-            jpeg?.let { dataMap.putAsset(DataPaths.KEY_PHOTO, Asset.createFromBytes(it)) }
-            dataMap.putLong(DataPaths.KEY_SENT_AT, System.currentTimeMillis())
-        }.asPutDataRequest().setUrgent()
-        Wearable.getDataClient(context).putDataItem(request).await()
-    }
-
-    /** The photo picked in the builder, kept on the phone so it can be sent again. */
+    /** The photo picked in the builder: only for the phone's preview and photo colours. */
     fun photoFile(context: Context): File = File(context.filesDir, "face_photo.jpg")
 
     /**
-     * Sends the face style, and the photo when the style uses it, even if unchanged. Covers a
-     * watch app that was reinstalled or never got them (the photo used to stay on the phone).
+     * Sends the face style even if unchanged (covers a watch app that was reinstalled), and
+     * removes the photo older versions sent: the face now takes photos from its own editor.
      */
     suspend fun resendFace(context: Context) {
-        val style = PrefsStore(context).faceStyle()
-        sendFaceStyle(context, style, force = true)
-        val file = photoFile(context)
-        if (style.background == FaceStyle.BACKGROUND_PHOTO && file.length() > 0) {
-            sendFacePhoto(context, withContext(Dispatchers.IO) { file.readBytes() })
+        sendFaceStyle(context, PrefsStore(context).faceStyle(), force = true)
+        runCatching {
+            Wearable.getDataClient(context)
+                .deleteDataItems(Uri.Builder().scheme("wear").authority("*").path(DataPaths.FACE_PHOTO).build()).await()
         }
     }
 

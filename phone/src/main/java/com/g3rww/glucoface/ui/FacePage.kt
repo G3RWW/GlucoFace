@@ -58,13 +58,6 @@ class FacePage(host: MainActivity) : Page(host) {
     private val tabs = mutableListOf<Pair<TextView, View>>()
     private var secondsSwitch: androidx.appcompat.widget.SwitchCompat? = null
     private var glucoseFontSwitch: androidx.appcompat.widget.SwitchCompat? = null
-    private var photoOnWatch = false
-    private var photoBadge: TextView? = null
-    /**
-     * What the watches last reported (photo on the watch?). Declared before init: init already
-     * reads it, and a property declared below init is still null at that point.
-     */
-    private var lastWatches = emptyList<VersionInfo.Watch>()
 
     private class Option(
         val labels: List<String>,
@@ -356,19 +349,7 @@ class FacePage(host: MainActivity) : Page(host) {
             else -> GradientDrawable(GradientDrawable.Orientation.BL_TR, intArrayOf(0xFF12041C.toInt(), 0xFF5A2A7A.toInt(), 0xFFFF8A4D.toInt()))
         }
         art.layoutParams = LinearLayout.LayoutParams(ui.dp(44), ui.dp(44))
-        if (i != FaceStyle.BACKGROUND_PHOTO) return art
-        // The photo card says when the photo is on the watch.
-        return android.widget.FrameLayout(host).apply {
-            addView(art)
-            photoBadge = ui.label(tr("ON WATCH ✓"), 8f, Pal.BG, bold = true).apply {
-                setBackgroundColor(Pal.ACCENT)
-                setPadding(ui.dp(3), ui.dp(1), ui.dp(3), ui.dp(1))
-            }
-            addView(photoBadge, android.widget.FrameLayout.LayoutParams(
-                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT, android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
-                Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
-            layoutParams = LinearLayout.LayoutParams(ui.dp(64), ui.dp(44))
-        }
+        return art
     }
 
     private fun photoThumb(): android.graphics.drawable.Drawable? {
@@ -408,7 +389,7 @@ class FacePage(host: MainActivity) : Page(host) {
         }
         addView(list)
         addView(ui.text(
-            tr("• Slots stay where they are; styles can't move them.\n• Other apps' complications keep their own colours and the watch's font. GlucoFace's own texts follow your font (Glucose tab).\n• Slot 6 starts empty: Wear OS has no built-in weather, so pick your weather app there.\n• Slot P is your background photo; leave it on GlucoFace."),
+            tr("• Slots stay where they are; styles can't move them.\n• Other apps' complications keep their own colours and the watch's font. GlucoFace's own texts follow your font (Glucose tab).\n• Slot 6 starts empty: Wear OS has no built-in weather, so pick your weather app there."),
             13f, color = Pal.MUTED,
         ))
         addView(ui.primary(tr("Change complications on the watch"), "face") { editOnWatch() })
@@ -494,31 +475,22 @@ class FacePage(host: MainActivity) : Page(host) {
             updateNote.text = if (app == null) tr("This phone app has no watch app inside, so the watch app can't be updated. Install the phone app from the GitHub release.")
             else if (w != null && !behind) tr("Up to date. Changes here reach the watch in a few seconds.")
             else tr("Phone carries watch app v%1\$s and face v%2\$s. The watch updates itself; Update does it now.", app ?: "—", face ?: "—")
-            renderPhoto(watches)
             updateButton.isEnabled = app != null || face != null
         }
     }
 
     override fun onShow() = renderUpdates()
 
-    private fun renderPhoto(watches: List<VersionInfo.Watch>) {
-        lastWatches = watches
+    /**
+     * The face shows photos picked in the watch face editor (PhotosConfiguration): a pushed face
+     * can't get a photo from an app. The photo here is for the preview and "Colours from my photo".
+     */
+    private fun renderPhoto() {
         val usesPhoto = style.background == FaceStyle.BACKGROUND_PHOTO
         photoInfo.visibility = if (usesPhoto) View.VISIBLE else View.GONE
         anotherPhoto.visibility = if (usesPhoto && photoFile.exists()) View.VISIBLE else View.GONE
         photoColours.visibility = if (photoFile.exists()) View.VISIBLE else View.GONE
-        val reporting = watches.filter { it.appVersionCode >= 21 }
-        photoOnWatch = photoFile.exists() && reporting.isNotEmpty() && reporting.all { it.hasPhoto && it.photoSlot != false }
-        val slotMissing = reporting.any { it.hasPhoto && it.photoSlot == false }
-        photoBadge?.visibility = if (photoOnWatch) View.VISIBLE else View.GONE
-        if (!usesPhoto) return
-        photoInfo.text = when {
-            !photoFile.exists() -> tr("No photo picked yet: tap Photo…")
-            reporting.isEmpty() -> tr("Photo sent. The watch app confirms it once it is updated.")
-            slotMissing -> tr("The photo is on the watch, but the face's photo slot isn't set to GlucoFace, so the face can't show it. On the watch: long-press the face → Customise → Complications → the slot behind everything → Background photo (GlucoFace).")
-            photoOnWatch -> tr("Photo is on your watch ✓")
-            else -> tr("Photo not on the watch yet. It is sent again when the watch connects (or tap Sync on Home).")
-        }
+        photoInfo.text = tr("Pick the photos on the watch: long-press the face → Customise → Background photos. Or in Galaxy Wearable: Watch faces → GlucoFace → Customise. Tap the face to show the next photo. The photo you pick here is only for this preview and \"Colours from my photo\".")
     }
 
     /** Palettes from the photo (any colour, not just the presets): pick one of 3 to 5. */
@@ -568,7 +540,6 @@ class FacePage(host: MainActivity) : Page(host) {
         // Debounce: tapping through options sends only the last one.
         sendJob?.cancel()
         sendJob = host.lifecycleScope.launch {
-            setStatus(tr("SENDING…"), Pal.TEXT)
             delay(600)
             val ok = runCatching { WearSync.sendFaceStyle(host, newStyle) }.isSuccess
             if (ok) setStatus(tr("ON WATCH ✓"), Pal.ACCENT) else setStatus(tr("SENDS LATER"), Pal.MUTED)
@@ -592,13 +563,12 @@ class FacePage(host: MainActivity) : Page(host) {
         }
         secondsSwitch?.let { if (it.isChecked != (style.seconds == 1)) it.isChecked = style.seconds == 1 }
         glucoseFontSwitch?.let { if (it.isChecked != (style.glucoseFont == 0)) it.isChecked = style.glucoseFont == 0 }
-        if (::photoColours.isInitialized) renderPhoto(lastWatches)
+        if (::photoColours.isInitialized) renderPhoto()
     }
 
-    /** Centre-crop to a square, shrink to 256 px, JPEG: small enough to ride along with each glucose update. */
+    /** Centre-crop to a square, shrink to 384 px, JPEG: kept on the phone for the preview and photo colours. */
     private fun usePhoto(uri: Uri) {
         host.lifecycleScope.launch {
-            setStatus(tr("SENDING…"), Pal.TEXT)
             val jpeg = withContext(Dispatchers.Default) { runCatching { squareJpeg(uri) }.getOrNull() }
             if (jpeg == null) {
                 setStatus(tr("COULDN'T READ THAT PHOTO"), Pal.LOW)
@@ -606,8 +576,6 @@ class FacePage(host: MainActivity) : Page(host) {
             }
             withContext(Dispatchers.IO) { photoFile.writeBytes(jpeg) }
             preview.photo = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size)
-            val ok = runCatching { WearSync.sendFacePhoto(host, jpeg) }.isSuccess
-            if (!ok) setStatus(tr("SENDS LATER"), Pal.MUTED)
             rebuildPhotoCard()
             update(style.copy(background = FaceStyle.BACKGROUND_PHOTO))
         }
@@ -637,7 +605,7 @@ class FacePage(host: MainActivity) : Page(host) {
         val cell = g.cells[FaceStyle.BACKGROUND_PHOTO] as LinearLayout
         cell.removeViewAt(0)
         cell.addView(backgroundArt(FaceStyle.BACKGROUND_PHOTO), 0)
-        renderPhoto(lastWatches)
+        renderPhoto()
     }
 
     private class Slot(val id: String, val name: String, val where: String, val default: String)
@@ -652,9 +620,9 @@ class FacePage(host: MainActivity) : Page(host) {
             Slot("2", tr("Bottom right"), tr("Small · text or gauge"), tr("STEPS")),
             Slot("3", tr("Bottom line"), tr("Long text"), tr("NEXT EVENT")),
             Slot("4", tr("Left edge"), tr("Curved along the bezel"), tr("EMPTY")),
+            Slot("5", tr("Right edge"), tr("Curved along the bezel"), tr("EMPTY")),
             Slot("6", tr("Top left"), tr("Small · icon + value"), tr("WEATHER APP")),
             Slot("7", tr("Top right"), tr("Small · icon + value"), tr("HEART RATE")),
-            Slot("P", tr("Background photo"), tr("Under everything · keep on GlucoFace"), "GLUCOFACE"),
         )
     }
 }
