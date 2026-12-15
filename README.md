@@ -21,7 +21,7 @@ You need:
   Galaxy Watch8 Classic; other Wear OS 6 watches should work but are untested.
 
 1. **Phone app.** Download `GlucoFace-<version>-phone.apk` from the
-   [latest release](https://github.com/G3RWW/DiabetsWatchface/releases/latest) on your phone and
+   [latest release](https://github.com/G3RWW/GlucoFace/releases/latest) on your phone and
    open it. Android asks once to allow installs from your browser.
 2. **Watch app (once).** Wear OS can't install an app from the phone without the Play Store,
    so the first install goes over the watch's *Wireless debugging*, and the phone app does it:

@@ -29,7 +29,7 @@ import java.net.URL
 object PhoneUpdater {
 
     private const val TAG = "GlucoFacePhoneUpdate"
-    const val REPO = "G3RWW/DiabetsWatchface"
+    const val REPO = "G3RWW/GlucoFace"
     const val RELEASES_PAGE = "https://github.com/$REPO/releases"
     private const val LATEST = "https://api.github.com/repos/$REPO/releases/latest"
     private const val CHECK_EVERY_MS = 12 * 60 * 60 * 1000L
