@@ -120,10 +120,12 @@ class FacePage(host: MainActivity) : Page(host) {
                 markState()
             }
             chip.tag = state
+            fitOneLine(chip)
             stateChips += chip
             tryRow.addView(chip, ui.weight())
         }
         slotsButton = ui.chip(tr("Slots").uppercase()) { toggleSlots() }
+        fitOneLine(slotsButton)
         tryRow.addView(slotsButton, ui.weight())
         add(tryRow)
         markState()
@@ -138,6 +140,7 @@ class FacePage(host: MainActivity) : Page(host) {
         )
         for ((name, view) in pages) {
             val chip = ui.chip(name.uppercase()) { showTab(name) }
+            fitOneLine(chip)
             tabRow.addView(chip, ui.weight())
             tabs += chip to view
         }
@@ -225,7 +228,34 @@ class FacePage(host: MainActivity) : Page(host) {
     }
 
     private fun bigText(s: String, sp: Float, face: android.graphics.Typeface = ui.dots, color: Int = Pal.TEXT) =
-        ui.text(s, sp, face, color).apply { gravity = Gravity.CENTER; maxLines = 1 }
+        ui.text(s, sp, face, color).apply {
+            gravity = Gravity.CENTER
+            fitOneLine(this)
+        }
+
+    /**
+     * One line that shrinks to fit its width instead of wrapping or cutting off ("GLUCOS/E",
+     * "10:0" in a wide font). Chips and cards share a row equally, so the width is known only
+     * after layout.
+     */
+    private fun fitOneLine(view: TextView) {
+        view.isSingleLine = true
+        view.ellipsize = null
+        val full = view.textSize
+        view.addOnLayoutChangeListener { v, l, _, r, _, ol, _, or, _ ->
+            if (r - l == or - ol) return@addOnLayoutChangeListener
+            val tv = v as TextView
+            val room = (r - l - tv.paddingLeft - tv.paddingRight).toFloat()
+            if (room <= 0f) return@addOnLayoutChangeListener
+            var size = full
+            tv.paint.textSize = size
+            while (size > full * 0.5f && tv.paint.measureText(tv.text.toString()) > room) {
+                size *= 0.92f
+                tv.paint.textSize = size
+            }
+            if (size != tv.textSize) tv.post { tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size) }
+        }
+    }
 
     private fun timeFace(i: Int): android.graphics.Typeface {
         val res = FacePreviewView.TIME_FONT_RES[i]
@@ -242,7 +272,15 @@ class FacePage(host: MainActivity) : Page(host) {
 
     private fun clockTab(): View = ui.column(18).apply {
         addView(grid(clockOption, null, 3, art = { i ->
-            bigText(listOf("10:08", "◷", "◷ 10:08")[i], 18f, if (i == 0) ui.dots else ui.sansBold)
+            when (i) {
+                0 -> bigText("10:08", 20f)
+                1 -> HandIcon(host, ui, 0, dial = true)
+                else -> ui.row(4).apply {
+                    gravity = Gravity.CENTER
+                    addView(HandIcon(host, ui, 0, dial = true, sizeDp = 28))
+                    addView(bigText("10:08", 14f))
+                }
+            }
         }))
         addView(grid(fontOption, tr("Font"), 3, art = { i -> bigText("10:08", 22f, timeFace(i)) }))
         addView(grid(handOption, tr("Hands"), 3, art = { i -> HandIcon(host, ui, i) }))
@@ -453,7 +491,8 @@ class FacePage(host: MainActivity) : Page(host) {
             else tr("Watch app %1\$s · face %2\$s", w.appVersionName,
                 w.faceVersion?.let { if (it == w.appVersionCode) w.appVersionName else "v$it" } ?: tr("not installed"))
             val behind = w == null || (app != null && w.appVersionCode < app) || (face != null && (w.faceVersion ?: 0L) < face)
-            updateNote.text = if (w != null && !behind) tr("Up to date. Changes here reach the watch in a few seconds.")
+            updateNote.text = if (app == null) tr("This phone app has no watch app inside, so the watch app can't be updated. Install the phone app from the GitHub release.")
+            else if (w != null && !behind) tr("Up to date. Changes here reach the watch in a few seconds.")
             else tr("Phone carries watch app v%1\$s and face v%2\$s. The watch updates itself; Update does it now.", app ?: "—", face ?: "—")
             renderPhoto(watches)
             updateButton.isEnabled = app != null || face != null

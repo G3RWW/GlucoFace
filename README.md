@@ -261,7 +261,8 @@ Four tabs at the bottom (dot-matrix icons, an orbit marks the open tab):
   pick each alert's vibration, snooze all alerts (30 min / 1 h / 2 h) and see the last alerts
   with what you did about them (snoozed, dismissed, back in range).
 - **Data**: source (xDrip+ or Nightscout), units, target range (tap a field for the dial), the watch battery over 3 days,
-  export / import of all settings, and versions.
+  export / import of all settings, the app language (Auto · English · Lietuvių · Русский) and
+  versions.
 
 Tabs open with a circle growing from the tab you tapped; with Android's *Remove animations* on,
 screens switch at once. Fonts: Space Grotesk, Space Mono and Doto (SIL Open Font License).

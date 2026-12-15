@@ -19,6 +19,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
+import com.g3rww.glucoface.shared.i18n.I18n
 
 /** Data tab: where readings come from, units and target range, watch battery, backup, versions. */
 class DataPage(host: MainActivity) : Page(host) {
@@ -86,12 +89,32 @@ class DataPage(host: MainActivity) : Page(host) {
             ui.outline(tr("Export")) { exportLauncher.launch("glucoface-settings.json") },
             ui.outline(tr("Import")) { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
         ))
+        add(ui.column(10).apply {
+            addView(ui.h2(tr("Language")))
+            val current = AppCompatDelegate.getApplicationLocales()[0]?.language ?: ""
+            val row = ui.row(8)
+            // Language names in their own language, so anyone can find theirs.
+            for ((tag, name) in listOf("" to tr("Auto"), "en" to "English", "lt" to "Lietuvių", "ru" to "Русский")) {
+                val chip = ui.chip(name) { setLanguage(tag) }
+                ui.setChip(chip, tag == current)
+                row.addView(chip, ui.weight())
+            }
+            addView(row)
+        })
         add(ui.column(8).apply {
             addView(ui.h2(tr("About")))
             addView(about)
             addView(ui.outline(tr("Check for updates"), "sync") { host.checkForUpdateNow() })
         })
         load()
+    }
+
+    /** Per-app language (AppCompat stores it and restarts the screen in the new language). */
+    private fun setLanguage(tag: String) {
+        I18n.override = tag.ifEmpty { null }
+        AppCompatDelegate.setApplicationLocales(
+            if (tag.isEmpty()) LocaleListCompat.getEmptyLocaleList() else LocaleListCompat.forLanguageTags(tag),
+        )
     }
 
     /** Low / in range / high as three blocks. */

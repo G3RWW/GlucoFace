@@ -10,12 +10,18 @@ import java.util.Locale
  * Arguments use String.format positions (%1$s, %2$d…), so a translation can reorder them.
  * I18nTest fails when a tr("…") in the code has no translation, so add both when adding text.
  *
- * The language follows the device (or the app's own language setting on Android 13+).
+ * The language follows the device, unless the app's language setting ([override]) picks one.
  */
 object I18n {
 
+    /**
+     * Language picked in the phone app (Data → Language): "en", "lt", "ru", or null to follow
+     * the device. Set at start-up from AppCompat's per-app locale.
+     */
+    @Volatile var override: String? = null
+
     /** "lt", "ru" or anything else for English. Read on each call: the user can switch language. */
-    val language: String get() = Locale.getDefault().language
+    val language: String get() = override ?: Locale.getDefault().language
 
     fun table(lang: String): Map<String, String>? = when (lang) {
         "lt" -> StringsLt.map
