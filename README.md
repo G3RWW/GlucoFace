@@ -20,9 +20,10 @@ You need:
 - a **Wear OS 6** watch (Watch Face Push needs Wear OS 6). Built and tested on the
   Galaxy Watch8 Classic; other Wear OS 6 watches should work but are untested.
 
-1. **Phone app.** Download `GlucoFace-<version>-phone.apk` from the
-   [latest release](https://github.com/G3RWW/GlucoFace/releases/latest) on your phone and
-   open it. Android asks once to allow installs from your browser.
+1. **Phone app.** On your phone, open **https://g3rww.github.io/GlucoFace/** and tap
+   *Download for Android*, then open the file. Android asks once to allow installs from your
+   browser. (The same `GlucoFace-<version>-phone.apk` is on the
+   [latest release](https://github.com/G3RWW/GlucoFace/releases/latest) page.)
 2. **Watch app (once).** Wear OS can't install an app from the phone without the Play Store,
    so the first install goes over the watch's *Wireless debugging*, and the phone app does it:
    - On the watch: Settings → About watch → Software → tap *Software version* 5 times
