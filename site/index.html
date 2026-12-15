@@ -40,6 +40,10 @@
     header nav { display: flex; gap: 18px; font: 700 13px var(--mono); letter-spacing: .1em; text-transform: uppercase; }
     header nav a { color: var(--muted); text-decoration: none; }
     header nav a:hover { color: var(--text); }
+    .langs { display: flex; gap: 4px; font: 700 12px var(--mono); letter-spacing: .08em; }
+    .langs a { color: var(--muted); text-decoration: none; padding: 4px 6px; border: 1px solid transparent; }
+    .langs a[aria-current="true"] { color: var(--text); border-color: var(--muted); }
+    .langs a:hover { color: var(--text); }
     .brand { font: 900 22px var(--dots); letter-spacing: .08em; color: var(--text); text-decoration: none; }
     .label { font: 700 12px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
 
@@ -252,6 +256,7 @@
   <header class="wrap">
     <a class="brand" href="#">GLUCOFACE</a>
     <nav aria-label="Sections"><a href="#features">Features</a><a href="#screens">Screens</a><a href="#install">Install</a><a href="https://github.com/G3RWW/GlucoFace">GitHub</a></nav>
+    <div class="langs" aria-label="Language"><a href="?lang=en" hreflang="en" lang="en">EN</a><a href="?lang=lt" hreflang="lt" lang="lt">LT</a><a href="?lang=ru" hreflang="ru" lang="ru">RU</a></div>
   </header>
 
   <main class="wrap">
@@ -353,9 +358,9 @@
                   <div class="bar-top"><span>14:32</span><span>▾ ▮</span></div>
                   <div class="url">g3rww.github.io/GlucoFace</div>
                   <div class="gh"><div style="font-size:10.5px;color:var(--sysmuted)">Wear OS 6 · xDrip+ · Nightscout</div>
-                    <h4 style="font-size:20px;line-height:1.1;margin:6px 0 12px">Glucose,<br>at a glance.</h4>
-                    <div id="p1apk" style="display:inline-block;background:var(--sysaccent);color:#05030A;font-weight:700;font-size:11.5px;padding:8px 14px;border-radius:18px">Download for Android</div>
-                    <div style="font-size:10px;color:var(--sysmuted);margin-top:10px">One download: the phone app carries the watch app</div>
+                    <h4 data-t style="font-size:20px;line-height:1.1;margin:6px 0 12px">Glucose,<br>at a glance.</h4>
+                    <div id="p1apk" data-t style="display:inline-block;background:var(--sysaccent);color:#05030A;font-weight:700;font-size:11.5px;padding:8px 14px;border-radius:18px">Download for Android</div>
+                    <div data-t style="font-size:10px;color:var(--sysmuted);margin-top:10px">One download: the phone app carries the watch app</div>
                   </div>
                   <div class="dl" id="p1dl">Downloading GlucoFace-phone.apk<div class="prog"><i id="p1bar"></i></div></div>
                 </div></div>
@@ -543,7 +548,33 @@ adb install GlucoFace-&lt;version&gt;-watch.apk</pre>
     </defs>
   </svg>
 
+  <script src="i18n.js"></script>
   <script>
+    // Language: ?lang=, then the last choice, then the browser's language (Lithuanian / Russian), else English.
+    const LANGS = ["en", "lt", "ru"];
+    const store = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch (e) { return null; } };
+    let lang = new URLSearchParams(location.search).get("lang");
+    if (LANGS.includes(lang)) store("gf-lang", lang); else lang = store("gf-lang");
+    if (!LANGS.includes(lang)) lang = ((navigator.languages || [navigator.language || "en"]).map(l => l.slice(0, 2)).find(l => LANGS.includes(l))) || "en";
+    const dict = (window.GF_I18N || {})[lang] || {};
+    const L = s => dict[s] || s;
+    document.documentElement.lang = lang;
+    document.querySelectorAll(".langs a").forEach(a => a.setAttribute("aria-current", String(a.lang === lang)));
+    if (lang !== "en") {
+      const sel = "main h1, main h2, main h3, main p, main .label, main .meta, figcaption, header nav a, .btn, .tab .t, summary, footer, .ctrl button, [data-t]";
+      document.querySelectorAll(sel).forEach(e => {
+        if (e.closest(".stage") && !e.hasAttribute("data-t")) return;
+        const key = e.innerHTML.replace(/\s+/g, " ").trim();
+        if (dict[key]) e.innerHTML = dict[key];
+      });
+      document.querySelectorAll("main img[alt], svg[aria-label]").forEach(e => {
+        const attr = e.hasAttribute("alt") ? "alt" : "aria-label";
+        const t = dict[e.getAttribute(attr)];
+        if (t) e.setAttribute(attr, t);
+      });
+    }
+    const LOCALE = { en: "en-GB", lt: "lt-LT", ru: "ru-RU" }[lang];
+
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     // Latest release: link the phone APK directly and show the version. The plain releases link stays if this fails.
@@ -552,9 +583,9 @@ adb install GlucoFace-&lt;version&gt;-watch.apk</pre>
       .then(rel => {
         const apk = (rel.assets || []).find(a => a.name.endsWith("-phone.apk"));
         if (apk) document.getElementById("download").href = apk.browser_download_url;
-        const date = rel.published_at ? new Date(rel.published_at).toLocaleDateString() : "";
+        const date = rel.published_at ? new Date(rel.published_at).toLocaleDateString(LOCALE) : "";
         document.getElementById("version").textContent =
-          "Version " + rel.tag_name.replace(/^v/, "") + (date ? " · " + date : "") + " · phone app (carries the watch app)";
+          L("Version") + " " + rel.tag_name.replace(/^v/, "") + (date ? " · " + date : "") + " · " + L("phone app (carries the watch app)");
       })
       .catch(() => {});
 
@@ -565,7 +596,9 @@ adb install GlucoFace-&lt;version&gt;-watch.apk</pre>
       const clock = () => {
         const d = new Date();
         $("hTime").textContent = pad(d.getHours()) + ":" + pad(d.getMinutes());
-        $("hDate").textContent = d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(",", "").toUpperCase();
+        $("hDate").textContent = [d.toLocaleDateString(LOCALE, { weekday: "short" }), d.getDate(),
+          lang === "lt" ? ["saus", "vas", "kov", "bal", "geg", "birž", "liep", "rugp", "rugs", "spal", "lapkr", "gruod"][d.getMonth()]
+            : d.toLocaleDateString(LOCALE, { month: "short" })].join(" ").replace(/[.,]/g, "").toUpperCase();
       };
       clock(); setInterval(clock, 10000);
       if (reduce) return;
@@ -675,12 +708,12 @@ adb install GlucoFace-&lt;version&gt;-watch.apk</pre>
         if (focusTab) tabs[n - 1].focus();
         document.getElementById("tp").setAttribute("aria-labelledby", "tab" + n);
         const st = steps[n];
-        document.getElementById("tTitle").textContent = st.title;
-        document.getElementById("tLead").textContent = st.lead;
-        document.getElementById("tNote").textContent = st.note;
-        beatsEl.innerHTML = st.beats.map(b => `<li><span>${b[0]}</span></li>`).join("");
+        document.getElementById("tTitle").textContent = L(st.title);
+        document.getElementById("tLead").textContent = L(st.lead);
+        document.getElementById("tNote").textContent = L(st.note);
+        beatsEl.innerHTML = st.beats.map(b => `<li><span>${L(b[0])}</span></li>`).join("");
         document.getElementById("bPrev").disabled = n === 1;
-        document.getElementById("bNext").textContent = n === 5 ? "Start again ↺" : "Next step →";
+        document.getElementById("bNext").textContent = L(n === 5 ? "Start again ↺" : "Next step →");
         if (playing) run(); else finalFrame();
       }
 
@@ -732,7 +765,7 @@ adb install GlucoFace-&lt;version&gt;-watch.apk</pre>
       });
       document.getElementById("bPrev").onclick = () => step > 1 && load(step - 1);
       document.getElementById("bNext").onclick = () => load(step === 5 ? 1 : step + 1);
-      const setPlaying = p => { playing = p; bPlay.textContent = p ? "Pause" : "Play"; bPlay.setAttribute("aria-pressed", String(!p)); };
+      const setPlaying = p => { playing = p; bPlay.textContent = L(p ? "Pause" : "Play"); bPlay.setAttribute("aria-pressed", String(!p)); };
       bPlay.onclick = () => {
         if (playing) {
           timers.forEach(clearTimeout); timers = [];
