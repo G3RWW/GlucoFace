@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">GlucoFace</string>
+    <string name="xdrip_help">xDrip+ programoje: Settings → Inter-app settings → įjunkite „Broadcast locally“ ir „Identify receiver“ nustatykite com.g3rww.glucoface. Matavimai siunčiami į laikrodį vos xDrip+ juos gauna, be periodinio tikrinimo.\n\nMygtukui „Sinchronizuoti dabar“ tame pačiame ekrane įjunkite ir „xDrip Web Service“.</string>
+    <string name="invalid_thresholds">Patikrinkite intervalą: žema turi būti mažesnė už aukštą (2,2–22,2 mmol/L, 40–400 mg/dL).</string>
+    <string name="saved">Išsaugota ir išsiųsta į laikrodį</string>
+    <string name="saved_watch_offline">Išsaugota. Laikrodis atsinaujins, kai vėl prisijungs.</string>
+    <string name="sync_new_reading">Gautas naujas matavimas</string>
+    <string name="sync_no_new_reading">Naujesnio matavimo nėra</string>
+    <string name="sync_xdrip_unreachable">Nepavyksta pasiekti xDrip+. xDrip+ programoje įjunkite Settings → Inter-app settings → xDrip Web Service.</string>
+    <string name="sync_source_failed">Nepavyko gauti matavimo: %1$s</string>
+    <string name="sync_sent">išsiųsta į %1$s</string>
+    <string name="sync_no_watch">laikrodis neprijungtas (sinchronizuos, kai prisijungs)</string>
+    <string name="sync_watch_failed">nepavyko išsiųsti į laikrodį: %1$s</string>
+    <string name="face_send_failed">Nepavyko atnaujinti laikrodžio: %1$s</string>
+    <string name="battery_none">Iš laikrodžio dar nėra baterijos duomenų. Laikrodžio programa įrašo lygį su kiekvienu matavimu ir siunčia jį kas 30 min.</string>
+    <string name="exported">Nustatymai eksportuoti</string>
+    <string name="imported">Nustatymai importuoti ir išsiųsti į laikrodį</string>
+    <string name="backup_failed">Nepavyko perskaityti ar įrašyti failo: %1$s</string>
+</resources>

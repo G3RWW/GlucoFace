@@ -19,6 +19,7 @@ import android.view.animation.DecelerateInterpolator
 import androidx.core.content.res.ResourcesCompat
 import com.g3rww.glucoface.R
 import com.g3rww.glucoface.shared.FaceStyle
+import com.g3rww.glucoface.shared.i18n.tr
 import java.time.LocalDateTime
 import java.time.format.TextStyle
 import java.util.Locale
@@ -67,7 +68,7 @@ class FacePreviewView @JvmOverloads constructor(
 
     init {
         isClickable = true
-        contentDescription = "Watch face preview"
+        contentDescription = tr("Watch face preview")
         setOnClickListener {
             showState((state + 1) % samples.size)
             onStateChange?.invoke(state)
@@ -125,7 +126,7 @@ class FacePreviewView @JvmOverloads constructor(
         text.textSize = 30f * scale(tf, 0.8f, 1.1f)
         text.color = NEUTRAL
         canvas.drawText(
-            "${now.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault())} ${now.dayOfMonth} " +
+            tr("%1\$s %2\$s ", now.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()), now.dayOfMonth) +
                 now.month.getDisplayName(TextStyle.SHORT, Locale.getDefault()),
             C, 84f, text,
         )
@@ -499,7 +500,7 @@ class FacePreviewView @JvmOverloads constructor(
         text.typeface = Typeface.DEFAULT
         text.textSize = 24f
         text.color = NEUTRAL
-        canvas.drawText("14:00 Team call", C, 400f, text)
+        canvas.drawText(tr("14:00 Team call"), C, 400f, text)
         text.typeface = Typeface.DEFAULT_BOLD
         canvas.drawText("☁", 59f, 156f, text)
         canvas.drawText("♥", 391f, 156f, text)

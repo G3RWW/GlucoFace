@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">GlucoFace</string>
+    <string name="xdrip_help">В xDrip+: Settings → Inter-app settings → включите «Broadcast locally» и в «Identify receiver» укажите com.g3rww.glucoface. Измерения отправляются на часы сразу, как только xDrip+ их получает, без опроса.\n\nДля кнопки «Синхронизировать сейчас» на том же экране включите также «xDrip Web Service».</string>
+    <string name="invalid_thresholds">Проверьте диапазон: низкий порог должен быть ниже высокого (2,2–22,2 ммоль/л, 40–400 мг/дл).</string>
+    <string name="saved">Сохранено и отправлено на часы</string>
+    <string name="saved_watch_offline">Сохранено. Часы обновятся, когда снова подключатся.</string>
+    <string name="sync_new_reading">Получено новое измерение</string>
+    <string name="sync_no_new_reading">Нового измерения нет</string>
+    <string name="sync_xdrip_unreachable">Не удаётся связаться с xDrip+. В xDrip+ включите Settings → Inter-app settings → xDrip Web Service.</string>
+    <string name="sync_source_failed">Не удалось получить измерение: %1$s</string>
+    <string name="sync_sent">отправлено на %1$s</string>
+    <string name="sync_no_watch">часы не подключены (синхронизируются при подключении)</string>
+    <string name="sync_watch_failed">не удалось отправить на часы: %1$s</string>
+    <string name="face_send_failed">Не удалось обновить часы: %1$s</string>
+    <string name="battery_none">Данных о батарее с часов пока нет. Приложение для часов записывает уровень с каждым измерением и отправляет его каждые 30 мин.</string>
+    <string name="exported">Настройки экспортированы</string>
+    <string name="imported">Настройки импортированы и отправлены на часы</string>
+    <string name="backup_failed">Не удалось прочитать или записать файл: %1$s</string>
+</resources>

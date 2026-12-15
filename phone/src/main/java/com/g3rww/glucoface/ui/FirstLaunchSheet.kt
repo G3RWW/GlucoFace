@@ -5,6 +5,7 @@ import android.view.View
 import android.widget.LinearLayout
 import androidx.lifecycle.lifecycleScope
 import com.g3rww.glucoface.shared.DataPaths
+import com.g3rww.glucoface.shared.i18n.tr
 import com.g3rww.glucoface.sync.WatchCommands
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import kotlinx.coroutines.delay
@@ -38,27 +39,26 @@ object FirstLaunchSheet {
             background = ui.box(Pal.LINE, Pal.BG)
             addView(View(host).apply { background = DotIcon("face", Pal.ACCENT, ui.dp(36)) },
                 LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)).apply { gravity = Gravity.CENTER_HORIZONTAL })
-            addView(ui.title("Pair your watch"))
+            addView(ui.title(tr("Pair your watch")))
             addView(ui.text(
-                "GlucoFace needs its small watch app on your Galaxy Watch. Install it once over Wi-Fi; " +
-                    "after that this phone keeps the watch app and face up to date by itself.",
+                tr("GlucoFace needs its small watch app on your Galaxy Watch. Install it once over Wi-Fi; after that this phone keeps the watch app and face up to date by itself."),
                 15f, color = Pal.MUTED,
             ))
-            addView(ui.primary("Set up my watch", "face") {
+            addView(ui.primary(tr("Set up my watch"), "face") {
                 sheet.dismiss()
                 host.openOverlay(InstallPage(host))
             })
-            addView(ui.outline("It's already on my watch") {
+            addView(ui.outline(tr("It's already on my watch")) {
                 sheet.dismiss()
                 host.lifecycleScope.launch {
                     val n = runCatching { WatchCommands.send(host, DataPaths.CMD_SYNC) }.getOrDefault(0)
                     host.toast(
-                        if (n > 0) "Found it. Your watch is reporting in."
-                        else "No watch with GlucoFace answered. Check Bluetooth, or tap Set up my watch.",
+                        if (n > 0) tr("Found it. Your watch is reporting in.")
+                        else tr("No watch with GlucoFace answered. Check Bluetooth, or tap Set up my watch."),
                     )
                 }
             })
-            addView(ui.text("Later", 14f, ui.sansBold, Pal.MUTED).apply {
+            addView(ui.text(tr("Later"), 14f, ui.sansBold, Pal.MUTED).apply {
                 gravity = Gravity.CENTER
                 setPadding(0, ui.dp(8), 0, ui.dp(8))
                 isClickable = true

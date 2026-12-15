@@ -13,6 +13,7 @@ import com.g3rww.glucoface.shared.GlucoseGraphView
 import com.g3rww.glucoface.shared.GlucoseHistory
 import com.g3rww.glucoface.shared.GlucoseSettings
 import com.g3rww.glucoface.shared.GlucoseUnit
+import com.g3rww.glucoface.shared.i18n.tr
 import com.g3rww.glucoface.sync.WatchCommands
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -39,47 +40,47 @@ class HomePage(host: MainActivity) : Page(host) {
 
     private val battery = ui.text("—", 40f, ui.dots)
     private val batterySub = ui.text("", 13f, color = Pal.MUTED)
-    private val watchName = ui.text("Watch", 18f, ui.sansBold)
+    private val watchName = ui.text(tr("Watch"), 18f, ui.sansBold)
     private val watchSub = ui.text("", 13f, color = Pal.MUTED)
     private lateinit var syncButton: TextView
     private val logo = ImageView(host)
 
     // Shown when a newer GlucoFace release is on GitHub (MainActivity checks twice a day).
     private val updateTitle = ui.text("", 18f, ui.sansBold)
-    private val updateButton = ui.primary("Install update") { host.availableUpdate?.let(host::installUpdate) }
+    private val updateButton = ui.primary(tr("Install update")) { host.availableUpdate?.let(host::installUpdate) }
     private val updateBanner = ui.card(stroke = Pal.TEXT).apply {
         visibility = View.GONE
         addView(updateTitle)
-        addView(ui.label("The watch app and face update themselves afterwards.", 13f))
+        addView(ui.label(tr("The watch app and face update themselves afterwards."), 13f))
         addView(updateButton)
     }
 
     fun showUpdate(release: com.g3rww.glucoface.update.PhoneUpdater.Release?) {
         updateBanner.visibility = if (release != null) View.VISIBLE else View.GONE
         if (release == null) return
-        updateTitle.text = "GlucoFace ${release.version} is available"
-        updateButton.text = "Install update"
+        updateTitle.text = tr("GlucoFace %1\$s is available", release.version)
+        updateButton.text = tr("Install update")
         updateButton.isEnabled = true
     }
 
     fun showProgress(p: Float) {
         updateBanner.visibility = View.VISIBLE
         updateButton.isEnabled = false
-        updateButton.text = if (p < 0f) "Downloading…" else "Downloading ${(p * 100).roundToInt()}%"
+        updateButton.text = if (p < 0f) tr("Downloading…") else tr("Downloading %1\$s%%", (p * 100).roundToInt())
     }
 
     init {
         add(ui.row(10).apply {
             setPadding(0, ui.dp(8), 0, 0)
             logo.setImageResource(R.mipmap.ic_launcher)
-            logo.contentDescription = "GlucoFace logo"
+            logo.contentDescription = tr("GlucoFace logo")
             addView(logo, LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)))
             addView(ui.text("GLUCOFACE", 24f, ui.dots).apply { letterSpacing = 0.06f })
         })
         add(updateBanner)
 
         add(ui.heroCard().apply {
-            contentDescription = "Current glucose"
+            contentDescription = tr("Current glucose")
             addView(ui.row().apply { addView(source, ui.weight()); addView(unit) })
             addView(ui.row(12).apply {
                 gravity = Gravity.BOTTOM
@@ -95,7 +96,7 @@ class HomePage(host: MainActivity) : Page(host) {
             val head = ui.row(4)
             head.addView(graphTitle, ui.weight())
             for (h in intArrayOf(3, 6, 12, 24)) {
-                val chip = ui.chip("${h}H") { setHours(h) }
+                val chip = ui.chip(tr("%1\$sH", h)) { setHours(h) }
                 spanChips += h to chip
                 head.addView(chip)
             }
@@ -104,31 +105,31 @@ class HomePage(host: MainActivity) : Page(host) {
         })
 
         add(ui.column(8).apply {
-            addView(ui.row().apply { addView(ui.label("Time in range · 24h"), ui.weight()); addView(tirValue) })
+            addView(ui.row().apply { addView(ui.label(tr("Time in range · 24h")), ui.weight()); addView(tirValue) })
             addView(tirDots)
             addView(tirLegend)
         })
 
         add(ui.pair(
             ui.card(padDp = 14, gapDp = 6).apply {
-                addView(ui.label("Watch battery", 11f)); addView(battery); addView(batterySub)
+                addView(ui.label(tr("Watch battery"), 11f)); addView(battery); addView(batterySub)
             },
             ui.card(padDp = 14, gapDp = 6).apply {
-                addView(ui.label("Watch", 11f)); addView(watchName); addView(watchSub)
+                addView(ui.label(tr("Watch"), 11f)); addView(watchName); addView(watchSub)
             },
         ))
 
-        syncButton = ui.outline("Sync now", "sync") { sync() }
-        add(ui.pair(ui.primary("Style watch face", "out") { host.selectTab(MainActivity.TAB_FACE, null) }, syncButton))
+        syncButton = ui.outline(tr("Sync now"), "sync") { sync() }
+        add(ui.pair(ui.primary(tr("Style watch face"), "out") { host.selectTab(MainActivity.TAB_FACE, null) }, syncButton))
         setHours(hours, animate = false)
     }
 
     private fun setHours(h: Int, animate: Boolean = true) {
         hours = h
         for ((v, chip) in spanChips) ui.setChip(chip, v == h)
-        graphTitle.text = "Last $h hours"
+        graphTitle.text = tr("Last %1\$s hours", h)
         graph.hours = h
-        graph.contentDescription = "Glucose over the last $h hours"
+        graph.contentDescription = tr("Glucose over the last %1\$s hours", h)
         if (animate) graph.animateIn(600L)
     }
 
@@ -147,12 +148,12 @@ class HomePage(host: MainActivity) : Page(host) {
         tags.removeAllViews()
         val r = store.latestReading()
         if (r == null) {
-            source.text = "NO READING YET"
+            source.text = tr("NO READING YET")
             value.text = "—"
             value.setTextColor(Pal.LINE)
             arrow.text = ""
             delta.text = ""
-            tags.addView(ui.outlineTag("Target ${range(s)}"))
+            tags.addView(ui.outlineTag(tr("Target %1\$s", range(s))))
             return
         }
         val now = System.currentTimeMillis()
@@ -160,10 +161,10 @@ class HomePage(host: MainActivity) : Page(host) {
         val stale = ageMin >= STALE_MIN
         source.text = "${r.source} · ${ago(ageMin)}".uppercase()
         val (color, state) = when {
-            stale -> Pal.LINE to "STALE"
-            r.mgdl < s.lowMgdl -> Pal.LOW to "LOW"
-            r.mgdl > s.highMgdl -> Pal.HIGH to "HIGH"
-            else -> Pal.IN_RANGE to "IN RANGE"
+            stale -> Pal.LINE to tr("STALE")
+            r.mgdl < s.lowMgdl -> Pal.LOW to tr("LOW")
+            r.mgdl > s.highMgdl -> Pal.HIGH to tr("HIGH")
+            else -> Pal.IN_RANGE to tr("IN RANGE")
         }
         Motion.setTextFading(value, GlucoseFormat.value(r.mgdl, s.unit))
         value.setTextColor(color)
@@ -171,7 +172,7 @@ class HomePage(host: MainActivity) : Page(host) {
         arrow.setTextColor(color)
         delta.text = if (stale) "" else GlucoseFormat.delta(r.deltaMgdl, s.unit)
         tags.addView(ui.tag(state, color))
-        tags.addView(ui.outlineTag("Target ${range(s)}"))
+        tags.addView(ui.outlineTag(tr("Target %1\$s", range(s))))
         value.contentDescription = "${GlucoseFormat.value(r.mgdl, s.unit)} ${GlucoseFormat.unitLabel(s.unit)}, $state"
     }
 
@@ -181,7 +182,7 @@ class HomePage(host: MainActivity) : Page(host) {
         if (pts.isEmpty()) {
             tirValue.text = "—"
             tirDots.clear()
-            tirLegend.text = "No readings in the last 24 h"
+            tirLegend.text = tr("No readings in the last 24 h")
             return
         }
         val low = pts.count { it.mgdl < s.lowMgdl }.toDouble() / pts.size
@@ -190,8 +191,8 @@ class HomePage(host: MainActivity) : Page(host) {
         fun pct(x: Double) = "${(x * 100).roundToInt()}%"
         tirValue.text = pct(inRange)
         tirDots.set(low, high)
-        tirDots.contentDescription = "Low ${pct(low)}, in range ${pct(inRange)}, high ${pct(high)}"
-        tirLegend.text = "● LOW ${pct(low)}   ● IN ${pct(inRange)}   ● HIGH ${pct(high)}"
+        tirDots.contentDescription = tr("Low %1\$s, in range %2\$s, high %3\$s", pct(low), pct(inRange), pct(high))
+        tirLegend.text = tr("● LOW %1\$s   ● IN %2\$s   ● HIGH %3\$s", pct(low), pct(inRange), pct(high))
     }
 
     private fun renderWatch() {
@@ -200,24 +201,24 @@ class HomePage(host: MainActivity) : Page(host) {
             val summary = report?.let { BatteryLog.summarize(it.samples) }
             if (summary == null) {
                 battery.text = "—"
-                batterySub.text = "No report yet"
+                batterySub.text = tr("No report yet")
             } else {
                 battery.text = "${summary.level}%"
                 batterySub.text = when {
-                    summary.charging -> "Charging"
+                    summary.charging -> tr("Charging")
                     else -> listOfNotNull(
-                        summary.hoursLeft?.let { "≈ ${hoursText(it)} left" },
+                        summary.hoursLeft?.let { tr("≈ %1\$s left", hoursText(it)) },
                         (summary.drainLastHour ?: summary.drainSinceCharge)?.let { String.format(Locale.US, "%.1f %%/h", it) },
-                    ).joinToString(" · ").ifEmpty { "Measuring…" }
+                    ).joinToString(" · ").ifEmpty { tr("Measuring…") }
                 }
             }
             val name = runCatching { WatchCommands.connectedWatch(host) }.getOrNull()
             val face = runCatching { VersionInfo.watches(host) }.getOrDefault(emptyList()).firstOrNull()?.faceVersion
-            watchName.text = name ?: "Watch"
+            watchName.text = name ?: tr("Watch")
             watchSub.text = when {
-                name == null -> "Not connected"
-                face != null -> "Connected · face v$face"
-                else -> "Connected"
+                name == null -> tr("Not connected")
+                face != null -> tr("Connected · face v%1\$s", face)
+                else -> tr("Connected")
             }
             watchSub.setTextColor(if (name != null) Pal.IN_RANGE else Pal.MUTED)
         }
@@ -243,15 +244,15 @@ class HomePage(host: MainActivity) : Page(host) {
         const val STALE_MIN = 15
 
         fun ago(min: Int) = when {
-            min < 1 -> "just now"
-            min < 60 -> "$min min ago"
-            else -> "${min / 60} h ago"
+            min < 1 -> tr("just now")
+            min < 60 -> tr("%1\$s min ago", min)
+            else -> tr("%1\$s h ago", min / 60)
         }
 
         fun hoursText(h: Double): String = when {
             h >= 48 -> String.format(Locale.US, "%.1f days", h / 24)
-            h >= 1 -> "${h.roundToInt()} h"
-            else -> "${(h * 60).roundToInt()} min"
+            h >= 1 -> tr("%1\$s h", h.roundToInt())
+            else -> tr("%1\$s min", (h * 60).roundToInt())
         }
     }
 }
