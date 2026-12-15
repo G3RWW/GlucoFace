@@ -12,18 +12,33 @@ import android.widget.LinearLayout
 
 /** Small picture of a hand style (FaceStyle.HAND_STYLES order) for the hand cards. */
 @SuppressLint("ViewConstructor")
-class HandIcon(context: Context, private val ui: Ui, private val style: Int) : View(context) {
+class HandIcon(
+    context: Context,
+    private val ui: Ui,
+    private val style: Int,
+    /** Also draw a dial ring with 12 ticks (the "Analog" clock card). */
+    private val dial: Boolean = false,
+    sizeDp: Int = 40,
+) : View(context) {
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Pal.TEXT }
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Pal.TEXT; style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
 
     init {
-        layoutParams = LinearLayout.LayoutParams(ui.dp(40), ui.dp(40))
+        layoutParams = LinearLayout.LayoutParams(ui.dp(sizeDp), ui.dp(sizeDp))
     }
 
     override fun onDraw(canvas: Canvas) {
         val c = width / 2f
         val cy = height / 2f
         val u = width / 40f
+        if (dial) {
+            stroke.strokeWidth = 1.5f * u
+            canvas.drawCircle(c, cy, 18f * u, stroke)
+            for (k in 0 until 12) {
+                val a = Math.toRadians(k * 30.0)
+                canvas.drawCircle(c + (Math.sin(a) * 14.5f * u).toFloat(), cy - (Math.cos(a) * 14.5f * u).toFloat(), (if (k % 3 == 0) 1.3f else 0.7f) * u, fill)
+            }
+        }
         // Hour hand to 10 o'clock and minute hand to 2 o'clock, both as a hand of this style.
         hand(canvas, c, cy, -60f, 11f * u, u)
         hand(canvas, c, cy, 60f, 16f * u, u)

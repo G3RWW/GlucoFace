@@ -397,5 +397,8 @@ object StringsLt {
         "Up to date. Changes here reach the watch in a few seconds." to "Viskas naujausia. Pakeitimai laikrodį pasiekia per kelias sekundes.",
         "Watch app %1\$s · face %2\$s" to "Laikrodžio programa %1\$s · ciferblatas %2\$s",
         "• Slots stay where they are; styles can't move them.\n• Other apps' complications keep their own colours and the watch's font. GlucoFace's own texts follow your font (Glucose tab).\n• Slot 6 starts empty: Wear OS has no built-in weather, so pick your weather app there.\n• Slot P is your background photo; leave it on GlucoFace." to "• Vietos lieka savo vietose; stiliai jų nepajudina.\n• Kitų programų komplikacijos išlaiko savo spalvas ir laikrodžio šriftą. GlucoFace tekstai naudoja jūsų šriftą (skirtukas „Gliukozė“).\n• Vieta 6 iš pradžių tuščia: Wear OS neturi integruotų orų, todėl ten pasirinkite savo orų programą.\n• Vieta P yra jūsų fono nuotrauka; palikite ją GlucoFace.",
+        "This phone app has no watch app inside, so the watch app can't be updated. Install the phone app from the GitHub release." to "Šioje telefono programoje nėra laikrodžio programos, todėl laikrodžio programos atnaujinti negalima. Įdiekite telefono programą iš GitHub leidimo.",
+        "Language" to "Kalba",
+        "Auto" to "Auto",
     )
 }

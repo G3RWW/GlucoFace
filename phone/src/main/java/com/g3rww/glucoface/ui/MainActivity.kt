@@ -17,6 +17,8 @@ import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
+import com.g3rww.glucoface.shared.i18n.I18n
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -68,6 +70,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Language picked in the app (Data → Language); null follows the phone.
+        I18n.override = AppCompatDelegate.getApplicationLocales()[0]?.language
         WindowCompat.setDecorFitsSystemWindows(window, false)
         ui = Ui(this)
         store = PrefsStore(this)
