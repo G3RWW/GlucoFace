@@ -426,9 +426,9 @@ app, and the GlucoFace complication packs it into its RANGED_VALUE *min* / *max*
 draws background, clock, hands and ring from them. The three face colours ride in the same
 complication's colour list (`RANGED_VALUE_COLORS`, read with `extractColorFromColors`, Watch Face
 Format 4 / Wear OS 6); a flag in *max* tells the face they are there, so an older watch app still
-gets the old fixed colours. Your photo has its own hidden complication (*Background photo
-(GlucoFace)*, slot P, a 384×384 photo sent as `SMALL_IMAGE` because Samsung's editor doesn't list other apps' `PHOTO_IMAGE` sources): a RANGED_VALUE complication can't carry an image the
-face can read, which is why the photo stayed black before 2.8. So:
+gets the old fixed colours. Your photos are not sent from the phone: the face picks them itself
+with Watch Face Format's `<Photos>` and a `PhotosConfiguration`, set in the watch face editor
+(2.6–2.8.4 tried to send the photo through a complication; Samsung never drew it). So:
 - keep the **glucose slot** set to *Glucose (GlucoFace)*. With another source in that slot the
   face falls back to a plain digital look;
 - the look changes only while the watch app runs normally (no extra wakeups: it is sent once,
@@ -438,8 +438,8 @@ face can read, which is why the photo stayed black before 2.8. So:
 
 ## Customising on the watch
 
-On the watch (long-press the face → **Customise**) you now only pick **complications**: tap any
-slot to change its data source, or set it to *Empty* to hide it.
+On the watch (long-press the face → **Customise**) you pick **complications** (tap any slot to
+change its data source, or set it to *Empty* to hide it) and your **background photos**.
 
 Complication slots:
 
@@ -448,19 +448,18 @@ Complication slots:
 | G Glucose | covers the whole screen (the face is drawn inside it, see below) | Glucose (GlucoFace) | value + trend, delta + age, colour by range, optional ring |
 | 1 / 2 Bottom left / right | below the time | watch battery / steps | short text or a value with a bar |
 | 3 Bottom | lowest line | next calendar event | long text |
-| 4 Left edge | curved along the lower left bezel | empty | curved, readable text (value + label, e.g. "82% Battery"); ranged values also get a progress band along the edge |
+| 4 / 5 Left / right edge | curved along the lower bezel | empty | curved, readable text (value + label, e.g. "82% Battery"); ranged values also get a progress band along the edge |
 | 6 Top left | beside the glucose number | empty: pick your **weather** app | icon + short value |
 | 7 Top right | beside the glucose number | heart rate | icon + short value |
-| P Background photo | under everything | Background photo (GlucoFace) | your photo, when the background is *My photo*; keep it on GlucoFace |
 
-That is 8 slots, the most a watch face can have (2.8 gave the right edge slot to the photo). Wear OS has no built-in weather source, so
+That is 8 slots, the most a watch face can have. Wear OS has no built-in weather source, so
 slot 6 starts empty: Customise → tap the top-left slot → pick your weather app (Samsung
 Weather, for example). The phone app's Face tab shows the slots on its preview (**Slots**).
 
 Tapping the face anywhere outside the other slots opens GlucoFace: the glucose slot has to cover
 the whole screen, because Samsung's renderer only draws a slot inside its tap area.
 
-To use the edge slot: Customise → Complications → tap the left edge → pick a data
+To use an edge slot: Customise → Complications → tap the left or right edge → pick a data
 source. Any complication works there, including Glucose (GlucoFace), e.g. as a
 second, compact glucose readout.
 
@@ -470,15 +469,20 @@ friendly* uses vermillion / sky blue / yellow (Okabe–Ito based). *White in ran
 out-of-range values. *Night* is dimmed. Under the value you see the delta and the reading's age,
 e.g. `+0.2 3m`.
 
-### Your own background photo
-In the builder, tap **Background → My photo** (or *Choose photo…*). The phone crops it to a
-square, shrinks it to 384×384 and sends it to the watch, where it fills slot P. A darkening layer keeps the numbers
-readable. Pick another photo any time. The Look tab says whether the photo is on the watch.
+### Your own background photos
+In the phone app's Face tab pick **Background → My photo**. Then choose the photos where the
+watch face keeps them:
+- on the watch: long-press the face → **Customise** → **Background photos** → add photos;
+- or in **Galaxy Wearable**: Watch faces → GlucoFace → **Customise** → background photos.
 
-If the background stays black: check that slot P (Customise → the slot under everything) is
-*Background photo (GlucoFace)*, then tap **Sync** on Home. Since 2.6 the phone sends the photo again on
-Sync, after the watch app updates, and whenever the watch reports it has none; the watch app also
-fetches it itself when it starts (before 2.6 a reinstalled watch app never got the photo).
+You can add several; a tap on the face (or waking the watch) shows the next one, every third
+time. A darkening layer keeps the numbers readable. The photo you pick in the phone app is only
+for the app's preview and **Colours from my photo**.
+
+Why not straight from the app? A face installed by another app can only show photos picked in
+the watch face editor. 2.6–2.8.4 sent the photo through a hidden complication instead, and
+Samsung's renderer never drew it; 2.8.5 went back to the editor, which is how photos worked
+before 2.6.
 
 ### Fonts
 The time fonts are Google Fonts under the SIL Open Font License: Orbitron, Bebas Neue, Space

@@ -12,11 +12,11 @@ import com.google.android.gms.wearable.Wearable
 import java.util.concurrent.TimeUnit
 
 /**
- * Reads the face style and photo the phone already put in the Data Layer.
+ * Reads the face style the phone already put in the Data Layer.
  *
  * The listener only hears about an item when it changes. After the watch app is reinstalled
  * (new signing key, cleared data) the phone's items are still there unchanged, so the new app
- * never got them: the photo background stayed empty. This fetches them directly, no phone needed.
+ * never got them. This fetches them directly, no phone needed.
  */
 object FaceCatchUp {
 
@@ -38,15 +38,6 @@ object FaceCatchUp {
                     .copy(colors = FaceStyle.parseColors(map.getString(DataPaths.KEY_STYLE_COLORS)))
                 val store = PrefsStore(context)
                 if (store.faceStyle() != style) { store.saveFaceStyle(style); changed = true }
-            }
-        }
-        if (!FacePhoto.has(context)) {
-            items(DataPaths.FACE_PHOTO)?.use { buffer ->
-                val asset = buffer.firstNotNullOfOrNull { DataMapItem.fromDataItem(it).dataMap.getAsset(DataPaths.KEY_PHOTO) }
-                if (asset != null) {
-                    runCatching { FacePhoto.receive(context, asset); changed = true }
-                        .onFailure { Log.w(TAG, "Couldn't restore the face photo", it) }
-                }
             }
         }
         if (changed) GlucoseUpdates.refreshComplications(context)

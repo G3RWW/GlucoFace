@@ -518,9 +518,9 @@ class FacePreviewView @JvmOverloads constructor(
             "7" to RectF(356f, 136f, 426f, 194f),
         )
         for ((_, r) in boxes) canvas.drawRect(r, paint)
-        // Edge arc (slot 4): centred at 252 degrees from 12 o'clock, 46 degrees wide.
+        // Edge arcs: centred at 252 (left) and 108 (right) degrees from 12 o'clock, 46 degrees wide.
         val arc = RectF(C - 200f, C - 200f, C + 200f, C + 200f)
-        for (centre in intArrayOf(252)) canvas.drawArc(arc, centre - 23f - 90f, 46f, false, paint)
+        for (centre in intArrayOf(252, 108)) canvas.drawArc(arc, centre - 23f - 90f, 46f, false, paint)
         paint.pathEffect = null
         paint.style = Paint.Style.FILL
         text.typeface = Typeface.DEFAULT_BOLD
@@ -533,7 +533,7 @@ class FacePreviewView @JvmOverloads constructor(
             canvas.drawText(label, x, y + 8f, text)
         }
         for ((label, r) in boxes) badge(label, r.left + 4f, r.top + 4f)
-        for ((label, centre) in listOf("4" to 252.0)) {
+        for ((label, centre) in listOf("4" to 252.0, "5" to 108.0)) {
             val a = Math.toRadians(centre)
             badge(label, C + 200f * sin(a).toFloat(), C - 200f * cos(a).toFloat())
         }
