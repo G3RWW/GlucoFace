@@ -11,7 +11,7 @@
  Slots:  0 glucose + whole look (GlucoFace app, full screen)   1 battery   2 steps
      3 next calendar event   4 / 5 left / right edge arcs (empty)
      6 top left (weather, you pick the app)   7 top right (heart rate)
- Background photos: picked in the watch face editor (PhotosConfiguration "bgPhotos").
+ Background photo: picked in the watch face editor (PhotosConfiguration "bgPhotos"), else bg_photo (set by the phone app).
 -->
 <WatchFace width="450" height="450">
  <Metadata key="CLOCK_TYPE" value="DIGITAL" />
@@ -22,11 +22,11 @@
  </UserConfigurations>
 
  <Scene backgroundColor="#FF000000">
-  <!-- Background photos from the watch face editor (shown with the "My photo" background) -->
+  <!-- Background photo: from the editor, else the one baked in by the phone app (shown with the "My photo" background) -->
   <Group name="photos" x="0" y="0" width="450" height="450">
    <Variant mode="AMBIENT" target="alpha" value="0" />
    <PartImage x="0" y="0" width="450" height="450">
-    <Photos source="[CONFIGURATION.bgPhotos]" defaultImageResource="bg_default" change="TAP ON_VISIBLE" changeAfterEvery="3" />
+    <Photos source="[CONFIGURATION.bgPhotos]" defaultImageResource="bg_photo" change="TAP ON_VISIBLE" changeAfterEvery="3" />
    </PartImage>
   </Group>
 

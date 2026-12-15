@@ -666,17 +666,19 @@ night = "<!-- Night mode: dark veil between the chosen hours (always-on is dim a
 ] + [("nightAlways", is_("nightMode", 4), veil)], ambient_alpha=0)
 
 # ------------------------------------------------------------------ photo layer
-# How the background photo worked from the start (and works again since 2.8.5): WFF's own
-# Photos element with a PhotosConfiguration. The user picks photos in the watch face editor;
-# the system keeps them. 2.6-2.8.4 sent the photo from the phone app through a complication
-# instead (SMALL_IMAGE on the glucose slot, then a PHOTO_IMAGE / SMALL_IMAGE slot): Samsung's
-# watch never drew it, so that route is gone. This layer sits under the main slot, whose other
-# backgrounds are opaque and cover it; with "My photo" the main slot only darkens it.
-photo_layer = f'''<!-- Background photos from the watch face editor (shown with the "My photo" background) -->
+# Two ways to a photo, both through WFF's own Photos element:
+# - photos picked in the watch face editor (PhotosConfiguration "bgPhotos"), and
+# - when none are picked, its default image bg_photo: the phone app swaps your photo into that
+#   resource of the face APK, re-signs and validates it on the phone, and pushes it (2.8.6+;
+#   phone/sync/FacePhotoBuilder.kt). bg_photo is 449x449 so the build can find it in the APK.
+# 2.6-2.8.4 sent the photo through a complication instead; Samsung's watch never drew it.
+# This layer sits under the main slot, whose other backgrounds are opaque and cover it; with
+# "My photo" the main slot only darkens it.
+photo_layer = f'''<!-- Background photo: from the editor, else the one baked in by the phone app (shown with the "My photo" background) -->
 <Group name="photos" x="0" y="0" width="{W}" height="{W}">
   <Variant mode="AMBIENT" target="alpha" value="0" />
   <PartImage x="0" y="0" width="{W}" height="{W}">
-    <Photos source="[CONFIGURATION.bgPhotos]" defaultImageResource="bg_default" change="TAP ON_VISIBLE" changeAfterEvery="3" />
+    <Photos source="[CONFIGURATION.bgPhotos]" defaultImageResource="bg_photo" change="TAP ON_VISIBLE" changeAfterEvery="3" />
   </PartImage>
 </Group>'''
 
@@ -895,7 +897,7 @@ xml = f'''<?xml version="1.0" encoding="utf-8"?>
   Slots:  0 glucose + whole look (GlucoFace app, full screen)   1 battery   2 steps
           3 next calendar event   4 / 5 left / right edge arcs (empty)
           6 top left (weather, you pick the app)   7 top right (heart rate)
-  Background photos: picked in the watch face editor (PhotosConfiguration "bgPhotos").
+  Background photo: picked in the watch face editor (PhotosConfiguration "bgPhotos"), else bg_photo (set by the phone app).
 -->
 <WatchFace width="{W}" height="{W}">
   <Metadata key="CLOCK_TYPE" value="DIGITAL" />
