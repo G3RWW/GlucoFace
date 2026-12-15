@@ -14,6 +14,7 @@ import com.g3rww.glucoface.shared.Buzz
 import com.g3rww.glucoface.shared.GlucoseSettings
 import com.g3rww.glucoface.shared.VibrationPattern
 import com.g3rww.glucoface.shared.VibrationPattern.Preset
+import com.g3rww.glucoface.shared.i18n.tr
 import com.g3rww.glucoface.sync.WatchCommands
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -38,10 +39,10 @@ class VibrationPage(host: MainActivity, private val kind: AlertsPage.Kind) : Pag
 
     init {
         val s = store.settings()
-        add(header("Vibration", "${kind.title} alert · ${thresholdText(s)}") { host.closeOverlay() })
+        add(header(tr("Vibration"), tr("%1\$s alert · %2\$s", kind.title, thresholdText(s))) { host.closeOverlay() })
 
         add(ui.column(10).apply {
-            addView(ui.h2("Pattern"))
+            addView(ui.h2(tr("Pattern")))
             val list = ui.card(padDp = 0, gapDp = 0)
             Preset.entries.forEachIndexed { i, p ->
                 if (i > 0) list.addView(ui.dottedRule())
@@ -53,10 +54,10 @@ class VibrationPage(host: MainActivity, private val kind: AlertsPage.Kind) : Pag
         })
 
         add(ui.column(10).apply {
-            addView(ui.h2("Strength"))
+            addView(ui.h2(tr("Strength")))
             addView(ui.row(8).apply {
                 AlertsPage.STRENGTHS.forEachIndexed { i, label ->
-                    val chip = ui.chip(label) { pick(current().copy(strength = i)) }
+                    val chip = ui.chip(tr(label)) { pick(current().copy(strength = i)) }
                     strengthChips += chip
                     addView(chip, ui.weight())
                 }
@@ -64,28 +65,27 @@ class VibrationPage(host: MainActivity, private val kind: AlertsPage.Kind) : Pag
         })
 
         add(ui.card(stroke = Pal.TEXT, gapDp = 12).apply {
-            addView(ui.row().apply { addView(ui.h2("Record your own"), ui.weight()); addView(lengthText) })
+            addView(ui.row().apply { addView(ui.h2(tr("Record your own")), ui.weight()); addView(lengthText) })
             addView(pattern)
-            addView(ui.row().apply { addView(ui.label("Battery budget", 11f), ui.weight()); addView(budgetText) })
+            addView(ui.row().apply { addView(ui.label(tr("Battery budget"), 11f), ui.weight()); addView(budgetText) })
             addView(meter)
             addView(ui.row(8).apply {
-                for ((level, label) in listOf(0 to "Soft", 1 to "Medium", 2 to "Strong")) {
+                for ((level, label) in listOf(0 to tr("Soft"), 1 to tr("Medium"), 2 to tr("Strong"))) {
                     val zone = zone(level, label)
                     zones += zone
                     addView(zone, LinearLayout.LayoutParams(0, ui.dp(96), 1f))
                 }
             })
             addView(ui.text(
-                "Tap a zone to add a buzz; hold it for a longer one. Recording stops when the budget " +
-                    "is full, so every pattern stays battery-safe.",
+                tr("Tap a zone to add a buzz; hold it for a longer one. Recording stops when the budget is full, so every pattern stays battery-safe."),
                 13f, color = Pal.MUTED,
             ))
-            saveButton = ui.primary("Save pattern") { saveDraft() }
-            addView(ui.pair(ui.outline("Clear") { draft = emptyList(); renderDraft() }, saveButton, 8))
+            saveButton = ui.primary(tr("Save pattern")) { saveDraft() }
+            addView(ui.pair(ui.outline(tr("Clear")) { draft = emptyList(); renderDraft() }, saveButton, 8))
         })
 
-        add(ui.outline("Feel it on watch", "wave") { feel() })
-        add(ui.text("Urgent low always plays at full strength, whatever you pick here.", 13f, color = Pal.MUTED))
+        add(ui.outline(tr("Feel it on watch"), "wave") { feel() })
+        add(ui.text(tr("Urgent low always plays at full strength, whatever you pick here."), 13f, color = Pal.MUTED))
         render()
         renderDraft()
     }
@@ -103,12 +103,12 @@ class VibrationPage(host: MainActivity, private val kind: AlertsPage.Kind) : Pag
         isClickable = true
         setOnClickListener {
             if (p == Preset.CUSTOM && store.settings().customPattern.isEmpty()) {
-                host.toast("Record your pattern below first, then save it")
+                host.toast(tr("Record your pattern below first, then save it"))
             } else pick(current().copy(preset = p))
         }
         addView(View(host), LinearLayout.LayoutParams(ui.dp(14), ui.dp(14))) // radio dot
         val texts = ui.column(2)
-        texts.addView(ui.text(p.label, 15f, ui.sansBold))
+        texts.addView(ui.text(tr(p.label), 15f, ui.sansBold))
         texts.addView(ui.label("", 11f))
         addView(texts, ui.weight())
         addView(View(host).apply { background = DotIcon("wave", Pal.MUTED, ui.dp(18)) }, LinearLayout.LayoutParams(ui.dp(18), ui.dp(18)))
@@ -127,8 +127,8 @@ class VibrationPage(host: MainActivity, private val kind: AlertsPage.Kind) : Pag
             }
             val buzzes = VibrationPattern.buzzes(p, if (urgent) 2 else v.strength, s.customPattern)
             val sub = ((row.getChildAt(1) as LinearLayout).getChildAt(1) as TextView)
-            sub.text = if (p == Preset.CUSTOM && s.customPattern.isEmpty()) "NOT RECORDED YET" else seconds(VibrationPattern.lengthMs(buzzes))
-            row.contentDescription = "${p.label}${if (on) ", selected" else ""}"
+            sub.text = if (p == Preset.CUSTOM && s.customPattern.isEmpty()) tr("NOT RECORDED YET") else seconds(VibrationPattern.lengthMs(buzzes))
+            row.contentDescription = if (on) tr("%1\$s, selected", tr(p.label)) else tr(p.label)
         }
         strengthChips.forEachIndexed { i, chip ->
             ui.setChip(chip, i == (if (urgent) 2 else v.strength))
@@ -139,7 +139,7 @@ class VibrationPage(host: MainActivity, private val kind: AlertsPage.Kind) : Pag
 
     private fun renderDraft() {
         pattern.buzzes = draft
-        pattern.contentDescription = "Recorded pattern, ${draft.size} buzzes"
+        pattern.contentDescription = tr("Recorded pattern, %1\$s buzzes", draft.size)
         lengthText.text = "${seconds(VibrationPattern.lengthMs(draft))} / ${seconds(VibrationPattern.MAX_MS)}"
         val used = VibrationPattern.budgetUsed(draft)
         val lengthUsed = VibrationPattern.lengthMs(draft).toDouble() / VibrationPattern.MAX_MS
@@ -151,19 +151,19 @@ class VibrationPage(host: MainActivity, private val kind: AlertsPage.Kind) : Pag
             val canAdd = VibrationPattern.canAdd(draft, level, VibrationPattern.MIN_BUZZ_MS)
             zone.isEnabled = canAdd
             zone.alpha = if (canAdd) 1f else 0.45f
-            zone.text = if (canAdd) zoneLabel(level) else "FULL ·\nBATTERY-SAFE"
+            zone.text = if (canAdd) zoneLabel(level) else tr("FULL ·\nBATTERY-SAFE")
         }
         saveButton.isEnabled = draft.isNotEmpty()
         saveButton.alpha = if (draft.isNotEmpty()) 1f else 0.5f
     }
 
-    private fun zoneLabel(level: Int) = "·".repeat(level + 1) + "\n" + listOf("SOFT", "MEDIUM", "STRONG")[level]
+    private fun zoneLabel(level: Int) = "·".repeat(level + 1) + "\n" + listOf(tr("SOFT"), tr("MEDIUM"), tr("STRONG"))[level]
 
     @SuppressLint("ClickableViewAccessibility")
     private fun zone(level: Int, label: String): TextView = ui.label(zoneLabel(level), 12f, Pal.TEXT, bold = true).apply {
         gravity = Gravity.CENTER
         background = ui.box(Pal.TEXT, listOf(Pal.CARD, Pal.RAISED, 0xFF3A1A4E.toInt())[level])
-        contentDescription = "Add a ${label.lowercase()} buzz"
+        contentDescription = tr("Add a %1\$s buzz", label.lowercase())
         isClickable = true
         var downAt = 0L
         setOnTouchListener { v, e ->
@@ -206,7 +206,7 @@ class VibrationPage(host: MainActivity, private val kind: AlertsPage.Kind) : Pag
         else VibrationPattern.buzzes(v.preset, if (kind == AlertsPage.Kind.URGENT_LOW) 2 else v.strength, s.customPattern)
         host.lifecycleScope.launch {
             val n = runCatching { WatchCommands.vibrate(host, buzzes) }.getOrDefault(0)
-            host.toast(if (n > 0) "Playing on your watch" else "Watch not reachable")
+            host.toast(if (n > 0) tr("Playing on your watch") else tr("Watch not reachable"))
         }
     }
 
@@ -214,7 +214,7 @@ class VibrationPage(host: MainActivity, private val kind: AlertsPage.Kind) : Pag
         AlertsPage.Kind.URGENT_LOW -> "< ${AlertsPage.fmt(AlertsPage.URGENT_LOW_MGDL, s.unit)}"
         AlertsPage.Kind.LOW -> "< ${AlertsPage.fmt(s.alertLowMgdl, s.unit)}"
         AlertsPage.Kind.HIGH -> "> ${AlertsPage.fmt(s.alertHighMgdl, s.unit)}"
-        AlertsPage.Kind.NO_DATA -> "${s.alertNoDataMin} min"
+        AlertsPage.Kind.NO_DATA -> tr("%1\$s min", s.alertNoDataMin)
     }
 
     private fun seconds(ms: Int) = String.format(Locale.US, "%.1f s", ms / 1000.0)

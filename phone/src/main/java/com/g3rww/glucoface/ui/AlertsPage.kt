@@ -13,6 +13,7 @@ import com.g3rww.glucoface.shared.GlucoseFormat
 import com.g3rww.glucoface.shared.GlucoseSettings
 import com.g3rww.glucoface.shared.GlucoseUnit
 import com.g3rww.glucoface.shared.VibrationPattern
+import com.g3rww.glucoface.shared.i18n.tr
 import com.g3rww.glucoface.sync.WatchCommands
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -27,14 +28,14 @@ import kotlin.math.roundToInt
 class AlertsPage(host: MainActivity) : Page(host) {
 
     enum class Kind(val title: String, val color: Int) {
-        URGENT_LOW("Urgent low", Pal.LOW),
-        LOW("Low", Pal.LOW),
-        HIGH("High", Pal.HIGH),
-        NO_DATA("No data", Pal.LINE),
+        URGENT_LOW(tr("Urgent low"), Pal.LOW),
+        LOW(tr("Low"), Pal.LOW),
+        HIGH(tr("High"), Pal.HIGH),
+        NO_DATA(tr("No data"), Pal.LINE),
     }
 
     private val rowsBox = ui.card(padDp = 0, gapDp = 0)
-    private val enabledSwitch = ui.switchRow("Watch alerts", "Vibrate on the watch when glucose leaves your range", true) { on ->
+    private val enabledSwitch = ui.switchRow(tr("Watch alerts"), tr("Vibrate on the watch when glucose leaves your range"), true) { on ->
         host.applySettings(store.settings().copy(alertsEnabled = on), quiet = true)
         render()
     }
@@ -43,25 +44,25 @@ class AlertsPage(host: MainActivity) : Page(host) {
     private val logBox = ui.column(0)
 
     init {
-        add(header("Alerts"))
+        add(header(tr("Alerts")))
         add(ui.column(12).apply {
             addView(enabledSwitch)
             addView(rowsBox)
         })
         add(ui.column(10).apply {
-            addView(ui.h2("Snooze all alerts"))
+            addView(ui.h2(tr("Snooze all alerts")))
             addView(ui.row(8).apply {
-                for ((min, label) in listOf(30 to "30 min", 60 to "1 h", 120 to "2 h")) {
+                for ((min, label) in listOf(30 to tr("30 min"), 60 to tr("1 h"), 120 to tr("2 h"))) {
                     val chip = ui.chip(label) { snooze(min) }
                     snoozeChips += min to chip
                     addView(chip, ui.weight())
                 }
             })
             addView(snoozeState)
-            addView(ui.text("Urgent low always comes through, even when snoozed.", 13f, color = Pal.MUTED))
+            addView(ui.text(tr("Urgent low always comes through, even when snoozed."), 13f, color = Pal.MUTED))
         })
         add(ui.column(10).apply {
-            addView(ui.h2("Recent alerts"))
+            addView(ui.h2(tr("Recent alerts")))
             addView(logBox)
         })
     }
@@ -91,14 +92,14 @@ class AlertsPage(host: MainActivity) : Page(host) {
         val texts = ui.column(4)
         texts.addView(ui.row(8).apply {
             addView(ui.text(kind.title, 16f, ui.sansBold))
-            if (kind == Kind.URGENT_LOW) addView(ui.label("always on", 10f, Pal.LOW))
+            if (kind == Kind.URGENT_LOW) addView(ui.label(tr("always on"), 10f, Pal.LOW))
         })
         val vib = vibrationOf(s, kind)
-        val strength = if (vib.preset == VibrationPattern.Preset.CUSTOM) "" else " · ${STRENGTHS[if (kind == Kind.URGENT_LOW) 2 else vib.strength]}"
-        texts.addView(ui.text("≋ ${vib.preset.label}$strength ›", 13f, ui.sans, Pal.ACCENT))
+        val strength = if (vib.preset == VibrationPattern.Preset.CUSTOM) "" else " · ${tr(STRENGTHS[if (kind == Kind.URGENT_LOW) 2 else vib.strength])}"
+        texts.addView(ui.text("≋ ${tr(vib.preset.label)}$strength ›", 13f, ui.sans, Pal.ACCENT))
         texts.isClickable = true
         texts.setOnClickListener { host.openOverlay(VibrationPage(host, kind)) }
-        texts.contentDescription = "${kind.title} vibration: ${vib.preset.label}. Change"
+        texts.contentDescription = tr("%1\$s vibration: %2\$s. Change", kind.title, vib.preset.label)
         addView(texts, ui.weight())
         val value = ui.text(threshold(kind, s), 18f, ui.monoBold).apply {
             gravity = Gravity.END
@@ -106,7 +107,7 @@ class AlertsPage(host: MainActivity) : Page(host) {
                 background = ui.box(Pal.LINE, 0, 1.5f)
                 setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8))
                 isClickable = true
-                contentDescription = "${kind.title} threshold ${text}. Change"
+                contentDescription = tr("%1\$s threshold %2\$s. Change", kind.title, text)
                 setOnClickListener { editThreshold(kind) }
             }
         }
@@ -117,7 +118,7 @@ class AlertsPage(host: MainActivity) : Page(host) {
         Kind.URGENT_LOW -> "< ${fmt(URGENT_LOW_MGDL, s.unit)}"
         Kind.LOW -> "< ${fmt(s.alertLowMgdl, s.unit)}"
         Kind.HIGH -> "> ${fmt(s.alertHighMgdl, s.unit)}"
-        Kind.NO_DATA -> if (s.alertNoDataMin <= 0) "OFF" else "${s.alertNoDataMin} MIN"
+        Kind.NO_DATA -> if (s.alertNoDataMin <= 0) tr("OFF") else tr("%1\$s MIN", s.alertNoDataMin)
     }
 
     private fun editThreshold(kind: Kind) {
@@ -128,17 +129,17 @@ class AlertsPage(host: MainActivity) : Page(host) {
             else -> s.alertNoDataMin.toString()
         }
         val input = ui.input(start, number = true)
-        val unitText = if (kind == Kind.NO_DATA) "minutes, 0 = off" else GlucoseFormat.unitLabel(s.unit)
+        val unitText = if (kind == Kind.NO_DATA) tr("minutes, 0 = off") else GlucoseFormat.unitLabel(s.unit)
         val box = ui.column(8).apply {
             setPadding(ui.dp(24), ui.dp(8), ui.dp(24), 0)
             addView(input)
             addView(ui.label(unitText, 11f))
         }
         AlertDialog.Builder(host)
-            .setTitle("${kind.title} alert")
+            .setTitle(tr("%1\$s alert", kind.title))
             .setView(box)
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Save") { _, _ ->
+            .setNegativeButton(tr("Cancel"), null)
+            .setPositiveButton(tr("Save")) { _, _ ->
                 val v = input.text.toString().replace(',', '.').toDoubleOrNull() ?: return@setPositiveButton
                 val next = when (kind) {
                     Kind.LOW -> s.copy(alertLowMgdl = GlucoseFormat.fromUnit(v, s.unit))
@@ -146,7 +147,7 @@ class AlertsPage(host: MainActivity) : Page(host) {
                     else -> s.copy(alertNoDataMin = v.roundToInt().coerceIn(0, 240))
                 }
                 if (next.alertLowMgdl < 40 || next.alertHighMgdl > 400 || next.alertLowMgdl >= next.alertHighMgdl) {
-                    host.toast("Check the alert levels: low must be below high (2.2–22.2 mmol/L).")
+                    host.toast(tr("Check the alert levels: low must be below high (2.2–22.2 mmol/L)."))
                     return@setPositiveButton
                 }
                 host.applySettings(next)
@@ -159,11 +160,11 @@ class AlertsPage(host: MainActivity) : Page(host) {
         host.lifecycleScope.launch {
             val n = runCatching { WatchCommands.snooze(host, minutes) }.getOrDefault(0)
             if (n == 0) {
-                host.toast("Watch not reachable, so alerts are not snoozed")
+                host.toast(tr("Watch not reachable, so alerts are not snoozed"))
                 return@launch
             }
             snoozeChips.forEach { (m, chip) -> ui.setChip(chip, m == minutes) }
-            snoozeState.text = "Snoozed until ${clock(System.currentTimeMillis() + minutes * 60_000L)}"
+            snoozeState.text = tr("Snoozed until %1\$s", clock(System.currentTimeMillis() + minutes * 60_000L))
         }
     }
 
@@ -173,11 +174,11 @@ class AlertsPage(host: MainActivity) : Page(host) {
             val now = System.currentTimeMillis()
             val until = state?.snoozedUntil ?: 0L
             snoozeChips.forEach { (_, chip) -> ui.setChip(chip, false) }
-            snoozeState.text = if (until > now) "Snoozed until ${clock(until)}" else "Not snoozed"
+            snoozeState.text = if (until > now) tr("Snoozed until %1\$s", clock(until)) else tr("Not snoozed")
             logBox.removeAllViews()
             val entries = state?.log.orEmpty().takeLast(5).reversed()
             if (entries.isEmpty()) {
-                logBox.addView(ui.text("No alerts yet.", 14f, color = Pal.MUTED))
+                logBox.addView(ui.text(tr("No alerts yet."), 14f, color = Pal.MUTED))
                 return@launch
             }
             val unit = store.settings().unit
@@ -209,10 +210,10 @@ class AlertsPage(host: MainActivity) : Page(host) {
     }
 
     private fun outcome(o: String) = when {
-        o.startsWith("snoozed:") -> "Snoozed ${o.removePrefix("snoozed:")} min"
-        o == "dismissed" -> "Dismissed"
-        o == "cleared" -> "Back in range"
-        else -> "No action"
+        o.startsWith("snoozed:") -> tr("Snoozed %1\$s min", o.removePrefix("snoozed:"))
+        o == "dismissed" -> tr("Dismissed")
+        o == "cleared" -> tr("Back in range")
+        else -> tr("No action")
     }
 
     companion object {

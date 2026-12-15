@@ -1,6 +1,7 @@
 package com.g3rww.glucoface.install
 
 import android.content.Context
+import com.g3rww.glucoface.shared.i18n.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -43,14 +44,14 @@ object WatchInstaller {
         try {
             context.assets.open(APK_ASSET).use { input -> apk.outputStream().use { input.copyTo(it) } }
         } catch (e: IOException) {
-            return@withContext Result.Failed("This phone app carries no watch app")
+            return@withContext Result.Failed(tr("This phone app carries no watch app"))
         }
         try {
             val output = install(context, apk)
             when {
                 "Success" in output -> Result.Installed
                 "INSTALL_FAILED_UPDATE_INCOMPATIBLE" in output || "signatures do not match" in output -> Result.OtherKey
-                else -> Result.Failed(output.trim().ifEmpty { "No answer from the watch" })
+                else -> Result.Failed(output.trim().ifEmpty { tr("No answer from the watch") })
             }
         } finally {
             apk.delete()

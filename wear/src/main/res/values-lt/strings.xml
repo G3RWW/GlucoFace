@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">GlucoFace</string>
+    <string name="complication_label">Gliukozė (GlucoFace)</string>
+    <string name="alert_channel">Gliukozės įspėjimai</string>
+    <string name="alert_urgent_low">Labai žema</string>
+    <string name="alert_low">Žema gliukozė</string>
+    <string name="alert_high">Aukšta gliukozė</string>
+    <string name="alert_no_data">Nėra gliukozės duomenų</string>
+    <string name="alert_no_data_text">Nieko negauta %1$d min.</string>
+    <string name="alert_snooze">Atidėti %1$d min.</string>
+    <string name="customise_title">Redaguoti komplikacijas</string>
+    <string name="customise_text">Eikite į ciferblatą, ilgai jį palaikykite ir bakstelėkite Tinkinti. Tada pasirinkite vietą, kurią norite pakeisti.</string>
+    <string name="tile_glucose">Gliukozė</string>
+    <string name="tile_actions">GlucoFace veiksmai</string>
+</resources>

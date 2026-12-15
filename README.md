@@ -264,6 +264,18 @@ Four tabs at the bottom (dot-matrix icons, an orbit marks the open tab):
 Tabs open with a circle growing from the tab you tapped; with Android's *Remove animations* on,
 screens switch at once. Fonts: Space Grotesk, Space Mono and Doto (SIL Open Font License).
 
+### Languages
+
+The phone app, the watch app and its tiles speak English, Lithuanian and Russian. They follow
+the phone's and the watch's language; on Android 13+ you can also pick the language for
+GlucoFace alone (Settings → Apps → GlucoFace → Language). The watch face itself shows only
+numbers, arrows and the date, which comes from the watch in its own language.
+
+For developers: code writes English and wraps it in `tr("…")` (`shared/.../i18n/I18n.kt`); the
+translations are in `StringsLt.kt` and `StringsRu.kt`, keyed by the English text. `I18nTest`
+fails when a `tr("…")` in the phone or watch code has no Lithuanian or Russian text, so add
+both when you add a text.
+
 ### Alert vibrations
 Tap an alert's pattern (Alerts tab) to open **Vibration**:
 - presets: Long pulses, Heartbeat, Rising, Double tap, SOS pulses, Flutter, each at **soft /

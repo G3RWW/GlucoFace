@@ -10,6 +10,7 @@ import com.g3rww.glucoface.alert.GlucoseAlerts
 import com.g3rww.glucoface.alert.GlucoseAlerts.Kind
 import com.g3rww.glucoface.shared.PrefsStore
 import com.g3rww.glucoface.shared.VibrationPattern
+import com.g3rww.glucoface.shared.i18n.tr
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -35,11 +36,11 @@ class FeelActivity : Activity() {
             addView(name)
             addView(info)
             addView(ui.gap(16))
-            addView(ui.button("Feel it", filled = true, width = 230) { feel() }, LinearLayout.LayoutParams(
+            addView(ui.button(tr("Feel it"), filled = true, width = 230) { feel() }, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT,
             ))
             addView(ui.gap(12))
-            addView(ui.text("Turn the bezel for the next alert", 12, color = W.MUTED))
+            addView(ui.text(tr("Turn the bezel for the next alert"), 12, color = W.MUTED))
             isFocusable = true
             isFocusableInTouchMode = true
         }
@@ -60,10 +61,10 @@ class FeelActivity : Activity() {
             Kind.NO_DATA -> s.vibNoData
         }
         val buzzes = GlucoseAlerts.patternFor(k, s)
-        heading.text = "VIBRATION · ${k.name.replace('_', ' ')}"
-        name.text = v.preset.label
+        heading.text = tr("VIBRATION · %1\$s", k.name.replace('_', ' '))
+        name.text = tr(v.preset.label)
         info.text = String.format(
-            Locale.US, "%.1f s · %d%% of budget",
+            Locale.US, tr("%.1f s · %d%% of budget"),
             VibrationPattern.lengthMs(buzzes) / 1000.0, (VibrationPattern.budgetUsed(buzzes) * 100).roundToInt(),
         )
     }

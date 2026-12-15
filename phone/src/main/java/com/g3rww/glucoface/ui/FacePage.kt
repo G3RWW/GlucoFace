@@ -17,6 +17,7 @@ import androidx.lifecycle.lifecycleScope
 import com.g3rww.glucoface.R
 import com.g3rww.glucoface.shared.DataPaths
 import com.g3rww.glucoface.shared.FaceStyle
+import com.g3rww.glucoface.shared.i18n.tr
 import com.g3rww.glucoface.sync.AutoUpdater
 import com.g3rww.glucoface.sync.WatchAppSender
 import com.g3rww.glucoface.sync.WatchCommands
@@ -64,29 +65,29 @@ class FacePage(host: MainActivity) : Page(host) {
     )
 
     private val clockOptions = listOf(
-        Option("Clock", FaceStyle.CLOCK_STYLES, { it.clockStyle }, { s, v -> s.copy(clockStyle = v) }),
-        Option("Font", FaceStyle.TIME_FONTS, { it.timeFont }, { s, v -> s.copy(timeFont = v) }),
-        Option("Hands", FaceStyle.HAND_STYLES, { it.handStyle }, { s, v -> s.copy(handStyle = v) }, { it.clockStyle != 0 }),
+        Option(tr("Clock"), FaceStyle.CLOCK_STYLES, { it.clockStyle }, { s, v -> s.copy(clockStyle = v) }),
+        Option(tr("Font"), FaceStyle.TIME_FONTS, { it.timeFont }, { s, v -> s.copy(timeFont = v) }),
+        Option(tr("Hands"), FaceStyle.HAND_STYLES, { it.handStyle }, { s, v -> s.copy(handStyle = v) }, { it.clockStyle != 0 }),
     )
     private val glucoseOptions = listOf(
-        Option("Glucose", FaceStyle.GLUCOSE_STYLES, { it.glucoseStyle }, { s, v -> s.copy(glucoseStyle = v) }),
-        Option("Glucose colours", FaceStyle.GLUCOSE_COLORS, { it.glucoseColors }, { s, v -> s.copy(glucoseColors = v) },
+        Option(tr("Glucose"), FaceStyle.GLUCOSE_STYLES, { it.glucoseStyle }, { s, v -> s.copy(glucoseStyle = v) }),
+        Option(tr("Glucose colours"), FaceStyle.GLUCOSE_COLORS, { it.glucoseColors }, { s, v -> s.copy(glucoseColors = v) },
             swatches = FaceStyle.GLUCOSE_PALETTES.map { it[1] }),
-        Option("Glucose ring", FaceStyle.RINGS, { it.ring }, { s, v -> s.copy(ring = v) }),
+        Option(tr("Glucose ring"), FaceStyle.RINGS, { it.ring }, { s, v -> s.copy(ring = v) }),
     )
     private val backgroundOption =
-        Option("Background", FaceStyle.BACKGROUNDS, { it.background }, { s, v -> s.copy(background = v) })
+        Option(tr("Background"), FaceStyle.BACKGROUNDS, { it.background }, { s, v -> s.copy(background = v) })
     private val accentOption =
-        Option("Accent", FaceStyle.ACCENTS, { it.accent }, { s, v -> s.copy(accent = v) }, swatches = FaceStyle.ACCENT_COLORS)
+        Option(tr("Accent"), FaceStyle.ACCENTS, { it.accent }, { s, v -> s.copy(accent = v) }, swatches = FaceStyle.ACCENT_COLORS)
     private val nightOption =
-        Option("Night dimming", FaceStyle.NIGHT_MODES, { it.nightMode }, { s, v -> s.copy(nightMode = v) })
+        Option(tr("Night dimming"), FaceStyle.NIGHT_MODES, { it.nightMode }, { s, v -> s.copy(nightMode = v) })
 
     private val pickPhoto = host.registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) usePhoto(uri)
     }
 
     init {
-        add(header("Watch face"))
+        add(header(tr("Watch face")))
 
         preview.style = style
         if (photoFile.exists()) preview.photo = BitmapFactory.decodeFile(photoFile.path)
@@ -98,12 +99,12 @@ class FacePage(host: MainActivity) : Page(host) {
         })
         // Try the states the face can show, and where the slots are.
         val tryRow = ui.row(8)
-        listOf("Low", "In range", "High", "No data").forEachIndexed { i, name ->
+        listOf(tr("Low"), tr("In range"), tr("High"), tr("No data")).forEachIndexed { i, name ->
             val chip = ui.chip(name) { preview.showState(i); markState(i) }
             stateChips += chip
             tryRow.addView(chip)
         }
-        slotsButton = ui.chip("Slots") { toggleSlots() }
+        slotsButton = ui.chip(tr("Slots")) { toggleSlots() }
         tryRow.addView(slotsButton)
         add(HorizontalScrollView(host).apply { isHorizontalScrollBarEnabled = false; addView(tryRow) })
         markState(1)
@@ -112,10 +113,10 @@ class FacePage(host: MainActivity) : Page(host) {
         // Tabs
         val tabRow = ui.row(8)
         val pages = listOf(
-            "Clock" to clockTab(),
-            "Glucose" to glucoseTab(),
-            "Look" to lookTab(),
-            "Slots" to complications(),
+            tr("Clock") to clockTab(),
+            tr("Glucose") to glucoseTab(),
+            tr("Look") to lookTab(),
+            tr("Slots") to complications(),
         )
         for ((name, view) in pages) {
             val chip = ui.chip(name) { showTab(name) }
@@ -124,7 +125,7 @@ class FacePage(host: MainActivity) : Page(host) {
         }
         add(tabRow)
         for ((_, view) in tabs) add(view)
-        showTab("Clock")
+        showTab(tr("Clock"))
 
         add(updates())
         refreshRows()
@@ -148,7 +149,7 @@ class FacePage(host: MainActivity) : Page(host) {
         val section = ui.column(8)
         section.addView(ui.h2(option.title))
         val pills = ui.row(8)
-        option.labels.forEachIndexed { i, label -> pills.addView(pill(label, option.swatches?.getOrNull(i)) { choose(option, i) }) }
+        option.labels.forEachIndexed { i, label -> pills.addView(pill(tr(label), option.swatches?.getOrNull(i)) { choose(option, i) }) }
         extra.forEach { pills.addView(it) }
         section.addView(HorizontalScrollView(host).apply {
             isHorizontalScrollBarEnabled = false
@@ -160,7 +161,7 @@ class FacePage(host: MainActivity) : Page(host) {
 
     private fun clockTab(): View = ui.column(16).apply {
         clockOptions.forEach { addView(optionSection(it)) }
-        addView(ui.switchRow("Seconds", "Drawn in your hand style (or your font on digital). Uses more battery.",
+        addView(ui.switchRow(tr("Seconds"), tr("Drawn in your hand style (or your font on digital). Uses more battery."),
             style.seconds == 1) { on -> update(style.copy(seconds = if (on) 1 else 0)) }.also {
             secondsSwitch = it.getChildAt(1) as androidx.appcompat.widget.SwitchCompat
         })
@@ -168,19 +169,19 @@ class FacePage(host: MainActivity) : Page(host) {
 
     private fun glucoseTab(): View = ui.column(16).apply {
         glucoseOptions.forEach { addView(optionSection(it)) }
-        addView(ui.switchRow("GlucoFace text in my font",
-            "Glucose, change and date use the font from the Clock tab. Other apps' complications keep the watch's font.",
+        addView(ui.switchRow(tr("GlucoFace text in my font"),
+            tr("Glucose, change and date use the font from the Clock tab. Other apps' complications keep the watch's font."),
             style.glucoseFont == 0) { on -> update(style.copy(glucoseFont = if (on) 0 else 1)) }.also {
             glucoseFontSwitch = it.getChildAt(1) as androidx.appcompat.widget.SwitchCompat
         })
     }
 
     private fun lookTab(): View = ui.column(16).apply {
-        val photoPill = pill("Photo…", null) { pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+        val photoPill = pill(tr("Photo…"), null) { pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
         addView(optionSection(backgroundOption, listOf(photoPill)))
         addView(photoInfo)
         addView(optionSection(accentOption))
-        photoColours = ui.outline("Colours from my photo", "face") { coloursFromPhoto() }
+        photoColours = ui.outline(tr("Colours from my photo"), "face") { coloursFromPhoto() }
         addView(photoColours)
         addView(optionSection(nightOption))
     }
@@ -189,8 +190,8 @@ class FacePage(host: MainActivity) : Page(host) {
 
     private fun complications(): View = ui.column(12).apply {
         addView(ui.row(8).apply {
-            addView(ui.h2("Complications"), ui.weight())
-            addView(ui.label("8 / 8 slots", 12f, Pal.TEXT, bold = true))
+            addView(ui.h2(tr("Complications")), ui.weight())
+            addView(ui.label(tr("8 / 8 slots"), 12f, Pal.TEXT, bold = true))
         })
         val list = ui.card(padDp = 0, gapDp = 0)
         SLOTS.forEachIndexed { i, s ->
@@ -209,17 +210,13 @@ class FacePage(host: MainActivity) : Page(host) {
             })
         }
         addView(list)
-        addView(ui.label("All 8 slots used · the most a watch face can have", 11f, Pal.ACCENT))
+        addView(ui.label(tr("All 8 slots used · the most a watch face can have"), 11f, Pal.ACCENT))
         addView(ui.text(
-            "• Slots stay where they are; styles can't move them.\n" +
-                "• Other apps' complications keep their own colours and the watch's font: a watch face " +
-                "can't pass your style to them. GlucoFace's own texts follow your font (Glucose tab).\n" +
-                "• Keep slot G on GlucoFace, or your style can't reach the watch.\n" +
-                "• Slot 6 starts empty: Wear OS has no built-in weather, so pick your weather app there.",
+            tr("• Slots stay where they are; styles can't move them.\n• Other apps' complications keep their own colours and the watch's font: a watch face can't pass your style to them. GlucoFace's own texts follow your font (Glucose tab).\n• Keep slot G on GlucoFace, or your style can't reach the watch.\n• Slot 6 starts empty: Wear OS has no built-in weather, so pick your weather app there."),
             13f, color = Pal.MUTED,
         ))
-        addView(ui.primary("Edit complications on watch", "face") { editOnWatch() })
-        addView(ui.text("or open Galaxy Wearable on this phone ›", 14f, ui.sansBold, Pal.ACCENT).apply {
+        addView(ui.primary(tr("Edit complications on watch"), "face") { editOnWatch() })
+        addView(ui.text(tr("or open Galaxy Wearable on this phone ›"), 14f, ui.sansBold, Pal.ACCENT).apply {
             setPadding(0, ui.dp(4), 0, ui.dp(4))
             isClickable = true
             setOnClickListener { openWearable() }
@@ -236,8 +233,8 @@ class FacePage(host: MainActivity) : Page(host) {
         host.lifecycleScope.launch {
             val n = runCatching { WatchCommands.send(host, DataPaths.CMD_CUSTOMISE) }.getOrDefault(0)
             host.toast(
-                if (n > 0) "Check your watch: long-press the face, then Customise"
-                else "Watch not reachable. On the watch: long-press the face → Customise",
+                if (n > 0) tr("Check your watch: long-press the face, then Customise")
+                else tr("Watch not reachable. On the watch: long-press the face → Customise"),
             )
         }
     }
@@ -249,19 +246,19 @@ class FacePage(host: MainActivity) : Page(host) {
                 launch ?: Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$WEARABLE_PACKAGE")),
             )
         } catch (e: ActivityNotFoundException) {
-            host.toast("Galaxy Wearable isn't installed")
+            host.toast(tr("Galaxy Wearable isn't installed"))
         }
     }
 
     // ---- watch app / face updates ----
 
     private fun updates(): View = ui.card().apply {
-        addView(ui.h2("Watch app and face"))
+        addView(ui.h2(tr("Watch app and face")))
         addView(updateInfo)
-        updateButton = ui.outline("Update watch now", "sync") { updateWatch() }
+        updateButton = ui.outline(tr("Update watch now"), "sync") { updateWatch() }
         addView(updateButton)
-        addView(ui.label("New watch, or GlucoFace not on it yet? Install the watch app once over Wi-Fi:", 12f))
-        addView(ui.outline("Install watch app") { host.openOverlay(InstallPage(host)) })
+        addView(ui.label(tr("New watch, or GlucoFace not on it yet? Install the watch app once over Wi-Fi:"), 12f))
+        addView(ui.outline(tr("Install watch app")) { host.openOverlay(InstallPage(host)) })
     }
 
     private fun updateWatch() {
@@ -284,12 +281,12 @@ class FacePage(host: MainActivity) : Page(host) {
             val face = WatchFaceSender.bundledVersion(host.applicationContext)
             val (phoneName, _) = VersionInfo.phoneVersion(host)
             val watches = runCatching { VersionInfo.watches(host) }.getOrDefault(emptyList())
-            val lines = mutableListOf("Phone app $phoneName · carries watch app v${app ?: "—"} and face v${face ?: "—"}")
-            if (watches.isEmpty()) lines += "Watch: not reported yet"
+            val lines = mutableListOf(tr("Phone app %1\$s · carries watch app v%2\$s and face v%3\$s", phoneName, app ?: "—", face ?: "—"))
+            if (watches.isEmpty()) lines += tr("Watch: not reported yet")
             for (w in watches) {
-                lines += "Watch app ${w.appVersionName} (v${w.appVersionCode}) · face " + (w.faceVersion?.let { "v$it" } ?: "not installed")
+                lines += tr("Watch app %1\$s (v%2\$s) · face ", w.appVersionName, w.appVersionCode) + (w.faceVersion?.let { "v$it" } ?: tr("not installed"))
             }
-            lines += "The watch updates itself when this app is updated; the button does it now."
+            lines += tr("The watch updates itself when this app is updated; the button does it now.")
             updateInfo.text = lines.joinToString("\n")
             renderPhoto(watches)
             updateButton.isEnabled = app != null || face != null
@@ -309,10 +306,10 @@ class FacePage(host: MainActivity) : Page(host) {
         if (!usesPhoto) return
         val reporting = watches.filter { it.appVersionCode >= 21 }
         photoInfo.text = when {
-            !photoFile.exists() -> "No photo picked yet: tap Photo…"
-            reporting.isEmpty() -> "Photo sent. The watch app confirms it once it is updated."
-            reporting.all { it.hasPhoto } -> "Photo is on your watch ✓"
-            else -> "Photo not on the watch yet. It is sent again when the watch connects (or tap Sync on Home)."
+            !photoFile.exists() -> tr("No photo picked yet: tap Photo…")
+            reporting.isEmpty() -> tr("Photo sent. The watch app confirms it once it is updated.")
+            reporting.all { it.hasPhoto } -> tr("Photo is on your watch ✓")
+            else -> tr("Photo not on the watch yet. It is sent again when the watch connects (or tap Sync on Home).")
         }
     }
 
@@ -321,14 +318,14 @@ class FacePage(host: MainActivity) : Page(host) {
      * the nearest of the 16 accents (the face can only draw colours it was built with).
      */
     private fun coloursFromPhoto() {
-        val bitmap = BitmapFactory.decodeFile(photoFile.path) ?: return host.toast("Pick a photo first")
+        val bitmap = BitmapFactory.decodeFile(photoFile.path) ?: return host.toast(tr("Pick a photo first"))
         host.lifecycleScope.launch {
             val pick = withContext(Dispatchers.Default) { PhotoColours.accentFor(bitmap) }
             if (pick == null) {
-                host.toast("No strong colour in this photo; keeping ${FaceStyle.ACCENTS[style.accent]}")
+                host.toast(tr("No strong colour in this photo; keeping %1\$s", tr(FaceStyle.ACCENTS[style.accent])))
                 return@launch
             }
-            host.toast("Accent from your photo: ${FaceStyle.ACCENTS[pick]}")
+            host.toast(tr("Accent from your photo: %1\$s", tr(FaceStyle.ACCENTS[pick])))
             update(style.copy(accent = pick))
         }
     }
@@ -336,7 +333,7 @@ class FacePage(host: MainActivity) : Page(host) {
     // ---- builder ----
 
     private fun choose(option: Option, index: Int) {
-        if (option.title == "Background" && index == FaceStyle.BACKGROUND_PHOTO && !photoFile.exists()) {
+        if (option.title == tr("Background") && index == FaceStyle.BACKGROUND_PHOTO && !photoFile.exists()) {
             pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             return
         }
@@ -352,10 +349,10 @@ class FacePage(host: MainActivity) : Page(host) {
         // Debounce: tapping through options sends only the last one.
         sendJob?.cancel()
         sendJob = host.lifecycleScope.launch {
-            Motion.setTextFading(status, "SENDING…")
+            Motion.setTextFading(status, tr("SENDING…"))
             delay(600)
             val ok = runCatching { WearSync.sendFaceStyle(host, newStyle) }.isSuccess
-            Motion.setTextFading(status, if (ok) "ON YOUR WATCH" else "WATCH NOT REACHABLE · SENDS LATER")
+            Motion.setTextFading(status, if (ok) tr("ON YOUR WATCH") else tr("WATCH NOT REACHABLE · SENDS LATER"))
         }
     }
 
@@ -373,16 +370,16 @@ class FacePage(host: MainActivity) : Page(host) {
     /** Centre-crop to a square, shrink to 256 px, JPEG: small enough to ride along with each glucose update. */
     private fun usePhoto(uri: Uri) {
         host.lifecycleScope.launch {
-            Motion.setTextFading(status, "SENDING…")
+            Motion.setTextFading(status, tr("SENDING…"))
             val jpeg = withContext(Dispatchers.Default) { runCatching { squareJpeg(uri) }.getOrNull() }
             if (jpeg == null) {
-                Motion.setTextFading(status, "COULDN'T READ THAT PHOTO")
+                Motion.setTextFading(status, tr("COULDN'T READ THAT PHOTO"))
                 return@launch
             }
             withContext(Dispatchers.IO) { photoFile.writeBytes(jpeg) }
             preview.photo = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size)
             val ok = runCatching { WearSync.sendFacePhoto(host, jpeg) }.isSuccess
-            if (!ok) Motion.setTextFading(status, "WATCH NOT REACHABLE · SENDS LATER")
+            if (!ok) Motion.setTextFading(status, tr("WATCH NOT REACHABLE · SENDS LATER"))
             update(style.copy(background = FaceStyle.BACKGROUND_PHOTO))
         }
     }
@@ -426,14 +423,14 @@ class FacePage(host: MainActivity) : Page(host) {
         private const val WEARABLE_PACKAGE = "com.samsung.android.app.watchmanager"
 
         private val SLOTS = listOf(
-            Slot("G", "Glucose", "Number + ring · keep on GlucoFace", "GLUCOFACE"),
-            Slot("1", "Bottom left", "Small · text or gauge", "BATTERY"),
-            Slot("2", "Bottom right", "Small · text or gauge", "STEPS"),
-            Slot("3", "Bottom line", "Long text", "NEXT EVENT"),
-            Slot("4", "Left edge", "Curved along the bezel", "EMPTY"),
-            Slot("5", "Right edge", "Curved along the bezel", "EMPTY"),
-            Slot("6", "Top left", "Small · icon + value", "WEATHER APP"),
-            Slot("7", "Top right", "Small · icon + value", "HEART RATE"),
+            Slot("G", tr("Glucose"), tr("Number + ring · keep on GlucoFace"), "GLUCOFACE"),
+            Slot("1", tr("Bottom left"), tr("Small · text or gauge"), tr("BATTERY")),
+            Slot("2", tr("Bottom right"), tr("Small · text or gauge"), tr("STEPS")),
+            Slot("3", tr("Bottom line"), tr("Long text"), tr("NEXT EVENT")),
+            Slot("4", tr("Left edge"), tr("Curved along the bezel"), tr("EMPTY")),
+            Slot("5", tr("Right edge"), tr("Curved along the bezel"), tr("EMPTY")),
+            Slot("6", tr("Top left"), tr("Small · icon + value"), tr("WEATHER APP")),
+            Slot("7", tr("Top right"), tr("Small · icon + value"), tr("HEART RATE")),
         )
     }
 }

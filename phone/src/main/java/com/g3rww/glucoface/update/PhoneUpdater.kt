@@ -9,6 +9,7 @@ import android.os.Build
 import android.provider.Settings
 import android.util.Log
 import com.g3rww.glucoface.shared.AppVersion
+import com.g3rww.glucoface.shared.i18n.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -72,7 +73,7 @@ object PhoneUpdater {
         val conn = (URL(LATEST).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000
             readTimeout = 15_000
-            setRequestProperty("Accept", "application/vnd.github+json")
+            setRequestProperty(tr("Accept"), "application/vnd.github+json")
             setRequestProperty("User-Agent", "GlucoFace-Android")
         }
         try {

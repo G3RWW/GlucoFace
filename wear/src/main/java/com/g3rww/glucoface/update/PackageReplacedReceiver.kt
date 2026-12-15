@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import com.g3rww.glucoface.data.FaceCatchUp
 import com.g3rww.glucoface.data.WatchInfo
+import com.g3rww.glucoface.shared.i18n.tr
 
 /** Runs in the new version right after an update: clean up and report the new version. */
 class PackageReplacedReceiver : BroadcastReceiver() {
@@ -13,6 +14,6 @@ class PackageReplacedReceiver : BroadcastReceiver() {
         AppUpdater.clearPending(context)
         WatchInfo.publish(context)
         FaceCatchUp.runInBackground(context)
-        Status.send(context, "Watch app updated to version ${AppUpdater.installedVersion(context)}.")
+        Status.send(context, tr("Watch app updated to version %1\$s.", AppUpdater.installedVersion(context)))
     }
 }

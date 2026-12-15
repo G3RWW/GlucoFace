@@ -15,6 +15,7 @@ import com.g3rww.glucoface.alert.GlucoseAlerts.Kind
 import com.g3rww.glucoface.data.GlucoseUpdates
 import com.g3rww.glucoface.shared.GlucoseFormat
 import com.g3rww.glucoface.shared.PrefsStore
+import com.g3rww.glucoface.shared.i18n.tr
 import com.g3rww.glucoface.tile.Tiles
 
 /**
@@ -62,41 +63,41 @@ class AlertActivity : Activity() {
             Kind.NO_DATA -> W.LINE
         }
         val title = when (kind) {
-            Kind.URGENT_LOW -> "URGENT LOW"
-            Kind.LOW -> "LOW"
-            Kind.HIGH -> "HIGH"
-            Kind.NO_DATA -> "NO DATA"
+            Kind.URGENT_LOW -> tr("URGENT LOW")
+            Kind.LOW -> tr("LOW")
+            Kind.HIGH -> tr("HIGH")
+            Kind.NO_DATA -> tr("NO DATA")
         }
         addView(ui.text(title, if (kind == Kind.URGENT_LOW) 28 else 34, ui.dots, color).apply { letterSpacing = 0.1f })
         if (kind == Kind.NO_DATA || r == null) {
             addView(ui.text("---", 104, ui.dots, color))
             val ago = r?.let { (it.ageMillis() / 60_000L).toString() }
             addView(ui.text(
-                if (r == null) "No reading yet" else "Last reading ${GlucoseFormat.value(r.mgdl, s.unit)}\n$ago min ago", 16,
+                if (r == null) tr("No reading yet") else tr("Last reading %1\$s\n%2\$s min ago", GlucoseFormat.value(r.mgdl, s.unit), ago), 16,
             ))
-            addView(ui.text("Is the phone nearby?", 13, color = W.MUTED))
+            addView(ui.text(tr("Is the phone nearby?"), 13, color = W.MUTED))
         } else {
             addView(ui.text(GlucoseFormat.value(r.mgdl, s.unit) + GlucoseFormat.arrow(r.direction), 112, ui.dots, color).apply {
                 contentDescription = "${GlucoseFormat.value(r.mgdl, s.unit)} ${GlucoseFormat.unitLabel(s.unit)}"
             })
             val ageMin = r.ageMillis() / 60_000L
-            addView(ui.text("${GlucoseFormat.delta(r.deltaMgdl, s.unit)} · ${if (ageMin < 1) "just now" else "$ageMin min ago"}", 16))
+            addView(ui.text("${GlucoseFormat.delta(r.deltaMgdl, s.unit)} · ${if (ageMin < 1) tr("just now") else tr("%1\$s min ago", ageMin)}", 16))
         }
         addView(ui.gap(18))
         addView(LinearLayout(this@AlertActivity).apply {
             orientation = LinearLayout.HORIZONTAL
             val first = if (kind == Kind.NO_DATA) {
-                ui.button("Retry", filled = true, width = 150) {
+                ui.button(tr("Retry"), filled = true, width = 150) {
                     GlucoseUpdates.refreshComplications(this@AlertActivity)
                     Tiles.refresh(this@AlertActivity)
                     finish()
                 }
             } else {
-                ui.button("Snooze", filled = true, width = 150) { openPicker() }
+                ui.button(tr("Snooze"), filled = true, width = 150) { openPicker() }
             }
             addView(first)
             addView(View(this@AlertActivity), LinearLayout.LayoutParams(ui.px(10), 1))
-            addView(ui.button("OK", filled = false, width = 100) {
+            addView(ui.button(tr("OK"), filled = false, width = 100) {
                 GlucoseAlerts.dismiss(this@AlertActivity)
                 finish()
             })
@@ -111,10 +112,10 @@ class AlertActivity : Activity() {
         choiceViews.clear()
         root.removeAllViews()
         root.addView(ui.screen().apply {
-            addView(ui.label("Snooze ${kind.name.replace('_', ' ')}"))
+            addView(ui.label(tr("Snooze %1\$s", kind.name.replace('_', ' '))))
             addView(ui.gap(8))
             for ((i, min) in OPTIONS.withIndex()) {
-                val v = ui.text(if (min < 60) "$min MIN" else "${min / 60} H", 22, ui.monoBold).apply {
+                val v = ui.text(if (min < 60) tr("%1\$s MIN", min) else tr("%1\$s H", min / 60), 22, ui.monoBold).apply {
                     minWidth = ui.px(250)
                     minHeight = maxOf(ui.px(56), ui.dp(48))
                     isClickable = true
@@ -124,7 +125,7 @@ class AlertActivity : Activity() {
                 addView(v)
             }
             addView(ui.gap(8))
-            addView(ui.text("Turn the bezel · tap to set", 12, color = W.MUTED))
+            addView(ui.text(tr("Turn the bezel · tap to set"), 12, color = W.MUTED))
         })
         root.isFocusable = true
         root.isFocusableInTouchMode = true
