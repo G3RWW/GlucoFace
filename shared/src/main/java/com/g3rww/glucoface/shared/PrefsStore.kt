@@ -38,10 +38,11 @@ class PrefsStore(context: Context) {
     }
 
     fun faceStyle(): FaceStyle =
-        FaceStyle.fromCodes(prefs.getInt("style1", 0), prefs.getInt("style2", 0))
+        FaceStyle.fromCodes(prefs.getInt("style1", 0), prefs.getInt("style2", 0), prefs.getInt("styleLayout", 1))
 
     fun saveFaceStyle(style: FaceStyle) {
-        prefs.edit().putInt("style1", style.code1()).putInt("style2", style.code2()).apply()
+        prefs.edit().putInt("style1", style.code1()).putInt("style2", style.code2())
+            .putInt("styleLayout", FaceStyle.LAYOUT).apply()
     }
 
     fun batterySamples(): List<BatterySample> = BatteryLog.decode(prefs.getString("battery", "") ?: "")

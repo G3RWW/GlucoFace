@@ -24,9 +24,10 @@ data class FaceStyle(
     val nightMode: Int = 0,     // 0 off, 1 22-07, 2 23-06, 3 21-06, 4 always
     val seconds: Int = 0,       // 0 off, 1 on
     val background: Int = 0,    // 0 black, 1 gradient, 2 my photo, 3 animated, 4 cosmic fox, 5 cosmic fox animated
+    val glucoseFont: Int = 0,   // 0 GlucoFace texts in the time font, 1 system font
 ) {
     fun code1(): Int = pack(CODE1, listOf(clockStyle, handStyle, accent, glucoseStyle, glucoseColors, ring))
-    fun code2(): Int = pack(CODE2, listOf(timeFont, nightMode, seconds, background))
+    fun code2(): Int = pack(CODE2, listOf(timeFont, nightMode, seconds, background, glucoseFont))
 
     /** RANGED_VALUE min / max carrying this style. */
     fun rangeMin(): Float = (-1 - code1()).toFloat()
@@ -36,14 +37,28 @@ data class FaceStyle(
         const val MAX_BASE = 1000
 
         // (name, radix) in digit order. Radixes leave room for a few more options.
-        val CODE1 = listOf("clockStyle" to 3, "handStyle" to 8, "accent" to 7, "glucoseStyle" to 3, "glucoseColors" to 6, "ring" to 3)
-        val CODE2 = listOf("timeFont" to 11, "nightMode" to 5, "seconds" to 2, "background" to 7)
+        val CODE1 = listOf("clockStyle" to 3, "handStyle" to 9, "accent" to 16, "glucoseStyle" to 3, "glucoseColors" to 6, "ring" to 3)
+        val CODE2 = listOf("timeFont" to 11, "nightMode" to 5, "seconds" to 2, "background" to 7, "glucoseFont" to 2)
+
+        /**
+         * Code layout version. 1 = before v2.6 (8 hand styles, 7 accents, no glucoseFont).
+         * Codes saved or sent without a layout are layout 1 and are read with the old radixes.
+         */
+        const val LAYOUT = 2
+        private val CODE1_V1 = listOf("clockStyle" to 3, "handStyle" to 8, "accent" to 7, "glucoseStyle" to 3, "glucoseColors" to 6, "ring" to 3)
+        private val CODE2_V1 = listOf("timeFont" to 11, "nightMode" to 5, "seconds" to 2, "background" to 7)
 
         // Option labels for the builder (same order as the face).
         val CLOCK_STYLES = listOf("Digital", "Analog", "Analog + digital")
-        val HAND_STYLES = listOf("Classic", "Slim", "Outline", "Lollipop", "Dot matrix", "Brutal slab", "Comet", "Orbit")
-        val ACCENTS = listOf("Mint", "Ice", "Amber", "Rose", "Violet", "White", "Cosmic fox")
-        val ACCENT_COLORS = listOf(0xFF4DD0A1, 0xFF7FC8FF, 0xFFFFC857, 0xFFFF7AA2, 0xFFB39DFF, 0xFFFFFFFF, 0xFFE0B0FF).map { it.toInt() }
+        val HAND_STYLES = listOf("Classic", "Slim", "Outline", "Lollipop", "Dot matrix", "Brutal slab", "Comet", "Orbit", "Orbit · dots")
+        val ACCENTS = listOf(
+            "Mint", "Ice", "Amber", "Rose", "Violet", "White", "Cosmic fox",
+            "Coral", "Orange", "Lemon", "Lime", "Teal", "Sky", "Periwinkle", "Orchid", "Sand",
+        )
+        val ACCENT_COLORS = listOf(
+            0xFF4DD0A1, 0xFF7FC8FF, 0xFFFFC857, 0xFFFF7AA2, 0xFFB39DFF, 0xFFFFFFFF, 0xFFE0B0FF,
+            0xFFFF7F66, 0xFFFFA24D, 0xFFFFE66D, 0xFFB5F25E, 0xFF3EE0C8, 0xFF5CC8FF, 0xFF8FA2FF, 0xFFE28CFF, 0xFFE8D3B0,
+        ).map { it.toInt() }
         val GLUCOSE_STYLES = listOf("Large", "Large + bar", "Compact")
         val GLUCOSE_COLORS = listOf("Classic", "Colour-blind", "Soft", "White in range", "Night", "Cosmic fox")
         /** low, in range, high, stale per theme. */
@@ -60,6 +75,8 @@ data class FaceStyle(
         val NIGHT_MODES = listOf("Off", "22–07", "23–06", "21–06", "Always")
         val BACKGROUNDS = listOf("Black", "Gradient", "My photo", "Animated", "Cosmic fox", "Cosmic fox (animated)")
         const val BACKGROUND_PHOTO = 2
+        const val HAND_ORBIT_DOTS = 8
+        val GLUCOSE_FONTS = listOf("Time font", "System")
 
         private fun pack(fields: List<Pair<String, Int>>, values: List<Int>): Int {
             var code = 0
@@ -76,10 +93,10 @@ data class FaceStyle(
             return fields.map { (_, radix) -> (rest % radix).also { rest /= radix } }
         }
 
-        fun fromCodes(code1: Int, code2: Int): FaceStyle {
-            val a = unpack(CODE1, code1)
-            val b = unpack(CODE2, code2)
-            return FaceStyle(a[0], a[1], a[2], a[3], a[4], a[5], b[0], b[1], b[2], b[3])
+        fun fromCodes(code1: Int, code2: Int, layout: Int = LAYOUT): FaceStyle {
+            val a = unpack(if (layout < 2) CODE1_V1 else CODE1, code1)
+            val b = unpack(if (layout < 2) CODE2_V1 else CODE2, code2)
+            return FaceStyle(a[0], a[1], a[2], a[3], a[4], a[5], b[0], b[1], b[2], b[3], b.getOrElse(4) { 0 })
         }
     }
 }
