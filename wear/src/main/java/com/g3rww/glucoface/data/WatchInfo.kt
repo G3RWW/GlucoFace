@@ -9,7 +9,7 @@ import com.google.android.gms.wearable.Wearable
 /** Versions of this watch app and of the installed GlucoFace watch face. */
 object WatchInfo {
 
-    data class Info(val appVersionName: String, val appVersionCode: Long, val faceVersion: Long?)
+    data class Info(val appVersionName: String, val appVersionCode: Long, val faceVersion: Long?, val hasPhoto: Boolean)
 
     fun read(context: Context): Info {
         val pm = context.packageManager
@@ -17,7 +17,7 @@ object WatchInfo {
         val face = runCatching {
             pm.getPackageInfo(DataPaths.FACE_PACKAGE, PackageManager.PackageInfoFlags.of(0)).longVersionCode
         }.getOrNull()
-        return Info(app.versionName ?: "?", app.longVersionCode, face)
+        return Info(app.versionName ?: "?", app.longVersionCode, face, FacePhoto.has(context))
     }
 
     /**
@@ -30,6 +30,7 @@ object WatchInfo {
             dataMap.putString(DataPaths.KEY_APP_VERSION_NAME, info.appVersionName)
             dataMap.putLong(DataPaths.KEY_APP_VERSION_CODE, info.appVersionCode)
             dataMap.putLong(DataPaths.KEY_FACE_VERSION, info.faceVersion ?: -1L)
+            dataMap.putBoolean(DataPaths.KEY_HAS_PHOTO, info.hasPhoto)
         }.asPutDataRequest()
         Wearable.getDataClient(context).putDataItem(request)
     }
