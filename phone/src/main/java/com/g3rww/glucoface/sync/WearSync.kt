@@ -55,7 +55,7 @@ object WearSync {
         val request = PutDataMapRequest.create(DataPaths.FACE_STYLE).apply {
             dataMap.putLong(DataPaths.KEY_CODE1, style.code1().toLong())
             dataMap.putLong(DataPaths.KEY_CODE2, style.code2().toLong())
-            dataMap.putInt(DataPaths.KEY_STYLE_LAYOUT, FaceStyle.LAYOUT)
+            dataMap.putLong(DataPaths.KEY_STYLE_LAYOUT, FaceStyle.LAYOUT.toLong())
             if (force) dataMap.putLong(DataPaths.KEY_SENT_AT, System.currentTimeMillis())
         }.asPutDataRequest().setUrgent()
         Wearable.getDataClient(context).putDataItem(request).await()
