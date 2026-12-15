@@ -400,5 +400,6 @@ object StringsLt {
         "This phone app has no watch app inside, so the watch app can't be updated. Install the phone app from the GitHub release." to "Šioje telefono programoje nėra laikrodžio programos, todėl laikrodžio programos atnaujinti negalima. Įdiekite telefono programą iš GitHub leidimo.",
         "Language" to "Kalba",
         "Auto" to "Auto",
+        "The photo is on the watch, but the face's photo slot isn't set to GlucoFace, so the face can't show it. On the watch: long-press the face → Customise → Complications → the slot behind everything → Background photo (GlucoFace)." to "Nuotrauka yra laikrodyje, bet ciferblato nuotraukos vieta nenustatyta į GlucoFace, todėl ciferblatas jos negali rodyti. Laikrodyje: ilgai paspauskite ciferblatą → Tinkinti → Komplikacijos → vieta po viskuo → Fono nuotrauka (GlucoFace).",
     )
 }

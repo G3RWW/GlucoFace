@@ -400,5 +400,6 @@ object StringsRu {
         "This phone app has no watch app inside, so the watch app can't be updated. Install the phone app from the GitHub release." to "В этом приложении для телефона нет приложения для часов, поэтому его нельзя обновить. Установите приложение для телефона из релиза на GitHub.",
         "Language" to "Язык",
         "Auto" to "Авто",
+        "The photo is on the watch, but the face's photo slot isn't set to GlucoFace, so the face can't show it. On the watch: long-press the face → Customise → Complications → the slot behind everything → Background photo (GlucoFace)." to "Фото есть на часах, но слот фото на циферблате не настроен на GlucoFace, поэтому циферблат не может его показать. На часах: долгое нажатие на циферблат → Настроить → Усложнения → слот под всем → Фоновое фото (GlucoFace).",
     )
 }
