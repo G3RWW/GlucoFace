@@ -36,7 +36,7 @@ class DataLayerListenerService : WearableListenerService() {
                     val style = FaceStyle.fromCodes(
                         map.getLong(DataPaths.KEY_CODE1, 0).toInt(),
                         map.getLong(DataPaths.KEY_CODE2, 0).toInt(),
-                        map.getInt(DataPaths.KEY_STYLE_LAYOUT, 1),
+                        map.getLong(DataPaths.KEY_STYLE_LAYOUT, 1).toInt(),
                     )
                     PrefsStore(this).saveFaceStyle(style)
                     GlucoseUpdates.refreshComplications(this)
