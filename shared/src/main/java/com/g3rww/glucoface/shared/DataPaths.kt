@@ -26,6 +26,7 @@ object DataPaths {
     const val KEY_APP_VERSION_CODE = "appVersionCode"
     const val KEY_FACE_VERSION = "faceVersion" // -1 = face not installed
     const val KEY_HAS_PHOTO = "hasPhoto"
+    const val KEY_PHOTO_SLOT = "photoSlot"     // 1 = the face's photo slot is on GlucoFace, 0 = not, missing = watch app < 2.8.3
     const val KEY_STYLE_LAYOUT = "layout"
     const val KEY_STYLE_COLORS = "colors"       // FaceStyle.colorsText: own accent / second / third colours
 
