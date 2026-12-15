@@ -25,11 +25,17 @@ object DataPaths {
     const val KEY_APP_VERSION_NAME = "appVersionName"
     const val KEY_APP_VERSION_CODE = "appVersionCode"
     const val KEY_FACE_VERSION = "faceVersion" // -1 = face not installed
+    const val KEY_FACE_PHOTO = "facePhoto"     // stamp of the photo in the face, 0 = stock face, missing = watch app < 2.8.6
     const val KEY_STYLE_LAYOUT = "layout"
     const val KEY_STYLE_COLORS = "colors"       // FaceStyle.colorsText: own accent / second / third colours
 
     /** Version of the face transfer stream format. */
     const val FACE_STREAM_FORMAT = 1
+    /**
+     * Format 2 (watch app 2.8.6+) adds a long photo stamp after versionCode: the face carries the
+     * phone's photo (signed with the phone's key) when non-zero, else it is the stock face.
+     */
+    const val FACE_STREAM_FORMAT_PHOTO = 2
 
     const val KEY_MGDL = "mgdl"
     const val KEY_TIMESTAMP = "ts"

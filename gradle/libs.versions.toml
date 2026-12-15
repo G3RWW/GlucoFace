@@ -11,6 +11,7 @@ work = "2.10.0"
 lifecycle = "2.8.7"
 watchfacePush = "1.0.0"
 wffValidatorPush = "1.1.0-alpha01"
+apksig = "8.11.1"
 wearTiles = "1.4.1"
 protolayout = "1.2.1"
 concurrentFutures = "1.2.0"
@@ -30,6 +31,8 @@ wear-complications-data-source = { module = "androidx.wear.watchface:watchface-c
 lifecycle-runtime-ktx = { module = "androidx.lifecycle:lifecycle-runtime-ktx", version.ref = "lifecycle" }
 wear-watchfacepush = { module = "androidx.wear.watchfacepush:watchfacepush", version.ref = "watchfacePush" }
 wff-validator-push = { module = "com.google.android.wearable.watchface.validator:validator-push", version.ref = "wffValidatorPush" }
+wff-validator-push-android = { module = "com.google.android.wearable.watchface.validator:validator-push-android", version.ref = "wffValidatorPush" }
+apksig = { module = "com.android.tools.build:apksig", version.ref = "apksig" }
 wear-tiles = { module = "androidx.wear.tiles:tiles", version.ref = "wearTiles" }
 wear-protolayout = { module = "androidx.wear.protolayout:protolayout", version.ref = "protolayout" }
 wear-protolayout-expression = { module = "androidx.wear.protolayout:protolayout-expression", version.ref = "protolayout" }

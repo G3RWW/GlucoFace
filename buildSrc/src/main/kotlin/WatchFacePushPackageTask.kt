@@ -21,6 +21,7 @@ import java.util.zip.ZipFile
  * that carry the face:
  *
  *   phone-assets/glucoface_watchface.apk + glucoface_watchface_token.txt  (phone "Update watch face")
+ *   phone-assets/glucoface_watchface_photo.txt  (APK entry of bg_photo, which the phone swaps for your photo)
  *   wear-assets/default_watchface.apk                                      (watch app's default face)
  *   wear-res/values/wf_token.xml                                           (its token, for the manifest)
  *
@@ -71,6 +72,7 @@ abstract class WatchFacePushPackageTask : DefaultTask() {
 
         apk.copyTo(File(phoneAssets, "glucoface_watchface.apk"))
         File(phoneAssets, "glucoface_watchface_token.txt").writeText(token)
+        File(phoneAssets, "glucoface_watchface_photo.txt").writeText(photoEntry(apk))
         apk.copyTo(File(wearAssets, "default_watchface.apk"))
         writeTokenResource(wearValues, token)
         logger.lifecycle("Watch face validated for Watch Face Push (${apk.length() / 1024} KB).")
@@ -115,6 +117,30 @@ abstract class WatchFacePushPackageTask : DefaultTask() {
                     "a terminal: gradlew :watchface:packageWatchFacePush",
             )
         }
+    }
+
+    /**
+     * The APK entry holding bg_photo, the only 449x449 PNG (release builds may shorten resource
+     * paths, so it is found by its size, not its name). The phone app replaces it with your photo.
+     */
+    private fun photoEntry(apk: File): String {
+        val matches = ZipFile(apk).use { zip ->
+            zip.entries().asSequence().filter { it.name.startsWith("res/") && !it.isDirectory }.filter { entry ->
+                val head = zip.getInputStream(entry).use { it.readNBytes(24) }
+                head.size == 24 && head[1] == 'P'.code.toByte() && head[2] == 'N'.code.toByte() &&
+                    int(head, 16) == PHOTO_SIZE && int(head, 20) == PHOTO_SIZE
+            }.map { it.name }.toList()
+        }
+        return matches.singleOrNull()
+            ?: throw GradleException("Expected one ${PHOTO_SIZE}x$PHOTO_SIZE PNG (bg_photo) in ${apk.name}, found: $matches")
+    }
+
+    private fun int(b: ByteArray, at: Int) =
+        ((b[at].toInt() and 0xFF) shl 24) or ((b[at + 1].toInt() and 0xFF) shl 16) or
+            ((b[at + 2].toInt() and 0xFF) shl 8) or (b[at + 3].toInt() and 0xFF)
+
+    private companion object {
+        const val PHOTO_SIZE = 449
     }
 
     private fun ByteArray.containsSequence(needle: ByteArray): Boolean {

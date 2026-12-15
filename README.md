@@ -90,7 +90,7 @@ WFF can't do network calls, so glucose reaches the face as a **complication**:
 | `:watchface` | The WFF face (`res/raw/watchface.xml`). Resources only, no code (`hasCode=false`). Package `com.g3rww.glucoface.watchfacepush.glucoface`, delivered with **Watch Face Push**. |
 | `:wear`      | Watch app. Provides the **"Glucose (GlucoFace)" complication**, receives data from the phone, **installs/updates the watch face** (Watch Face Push), has an optional standalone Nightscout fallback and a small status screen. |
 | `:phone`     | Phone companion. Receives xDrip+ broadcasts or polls Nightscout, holds the settings (units, range, URL), pushes everything to the watch, and **carries the watch face** for one-tap installs and updates. |
-| `buildSrc`   | `WatchFacePushPackageTask`: validates the face with Google's Watch Face Push validator at build time and bundles it, with its validation token, into `:phone` and `:wear`. |
+| `buildSrc`   | `WatchFacePushPackageTask`: validates the face with Google's Watch Face Push validator at build time and bundles it, with its validation token and the APK entry of its photo (`bg_photo`), into `:phone` and `:wear`. |
 | `:shared`    | Models, mmol/mg conversion, trend arrows, Nightscout client, Data Layer encoding. |
 
 `:phone` and `:wear` share the applicationId `com.g3rww.glucoface`. That is required for
@@ -227,6 +227,10 @@ apps use. It works like this:
                                                          ▼
  phone app (carries APK + token) ──Bluetooth──► watch app ──► Watch Face Push API ──► installed face
 ```
+
+With **My photo** the phone app builds its own copy first: your photo swapped into the APK,
+signed with the phone's key, validated on the phone for a new token (`sync/FacePhotoBuilder.kt`,
+see *Your own background photo*).
 
 To ship a face change:
 1. Change the face (`watchface.xml` / the generator), then **bump `glucoface.versionCode`** in
@@ -426,9 +430,8 @@ app, and the GlucoFace complication packs it into its RANGED_VALUE *min* / *max*
 draws background, clock, hands and ring from them. The three face colours ride in the same
 complication's colour list (`RANGED_VALUE_COLORS`, read with `extractColorFromColors`, Watch Face
 Format 4 / Wear OS 6); a flag in *max* tells the face they are there, so an older watch app still
-gets the old fixed colours. Your photos are not sent from the phone: the face picks them itself
-with Watch Face Format's `<Photos>` and a `PhotosConfiguration`, set in the watch face editor
-(2.6–2.8.4 tried to send the photo through a complication; Samsung never drew it). So:
+gets the old fixed colours. The photo is different: it is built into the face itself (see
+*Your own background photo*), so only a photo change reinstalls the face. So:
 - keep the **glucose slot** set to *Glucose (GlucoFace)*. With another source in that slot the
   face falls back to a plain digital look;
 - the look changes only while the watch app runs normally (no extra wakeups: it is sent once,
@@ -469,20 +472,28 @@ friendly* uses vermillion / sky blue / yellow (Okabe–Ito based). *White in ran
 out-of-range values. *Night* is dimmed. Under the value you see the delta and the reading's age,
 e.g. `+0.2 3m`.
 
-### Your own background photos
-In the phone app's Face tab pick **Background → My photo**. Then choose the photos where the
-watch face keeps them:
-- on the watch: long-press the face → **Customise** → **Background photos** → add photos;
-- or in **Galaxy Wearable**: Watch faces → GlucoFace → **Customise** → background photos.
+### Your own background photo
+In the phone app's Face tab pick **Background → My photo** and choose a photo. The phone then
+builds the watch face with your photo inside and sends it to the watch (about a minute). This is
+how watch face store apps do it:
 
-You can add several; a tap on the face (or waking the watch) shows the next one, every third
-time. A darkening layer keeps the numbers readable. The photo you pick in the phone app is only
-for the app's preview and **Colours from my photo**.
+1. it takes the face this app carries and swaps its built-in photo (`bg_photo`) for yours;
+2. signs it with a key made on your phone (kept in the app's private files);
+3. runs Google's Watch Face Push validator on the phone, which issues the install token;
+4. the watch app installs it with Watch Face Push.
 
-Why not straight from the app? A face installed by another app can only show photos picked in
-the watch face editor. 2.6–2.8.4 sent the photo through a hidden complication instead, and
-Samsung's renderer never drew it; 2.8.5 went back to the editor, which is how photos worked
-before 2.6.
+Only a new photo (or a new face version) does this; colours, clock and hands still change
+instantly. The first photo face replaces the stock face, which is signed with another key, so the
+watch reinstalls the face once: complications you changed go back to their defaults, and you may
+have to pick GlucoFace again (long-press the face). Later photos update it in place. If the phone
+app is reinstalled it makes a new key, and the same one-time reinstall happens.
+
+You can also pick photos on the watch: long-press the face → **Customise** → **Background
+photos** (or Galaxy Wearable → Watch faces → GlucoFace → Customise). While those are set they show
+instead of the phone's photo; a tap or waking the watch shows the next one, every third time.
+
+History: 2.6–2.8.4 sent the photo through a hidden complication, which Samsung's renderer never
+drew; 2.8.5 went back to the editor's photos only; 2.8.6 adds the photo from the app.
 
 ### Fonts
 The time fonts are Google Fonts under the SIL Open Font License: Orbitron, Bebas Neue, Space

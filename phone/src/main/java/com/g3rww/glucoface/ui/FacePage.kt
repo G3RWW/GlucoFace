@@ -482,15 +482,15 @@ class FacePage(host: MainActivity) : Page(host) {
     override fun onShow() = renderUpdates()
 
     /**
-     * The face shows photos picked in the watch face editor (PhotosConfiguration): a pushed face
-     * can't get a photo from an app. The photo here is for the preview and "Colours from my photo".
+     * The photo picked here is built into the watch face (FacePhotoBuilder); photos picked in the
+     * watch face editor (Customise → Background photos) take its place while they are set.
      */
     private fun renderPhoto() {
         val usesPhoto = style.background == FaceStyle.BACKGROUND_PHOTO
         photoInfo.visibility = if (usesPhoto) View.VISIBLE else View.GONE
         anotherPhoto.visibility = if (usesPhoto && photoFile.exists()) View.VISIBLE else View.GONE
         photoColours.visibility = if (photoFile.exists()) View.VISIBLE else View.GONE
-        photoInfo.text = tr("Pick the photos on the watch: long-press the face → Customise → Background photos. Or in Galaxy Wearable: Watch faces → GlucoFace → Customise. Tap the face to show the next photo. The photo you pick here is only for this preview and \"Colours from my photo\".")
+        photoInfo.text = tr("Your photo is built into the watch face and sent to the watch (about a minute). The first time, the face reinstalls once and complications you changed go back to their defaults. Photos picked on the watch (Customise → Background photos) show instead while they are set.")
     }
 
     /** Palettes from the photo (any colour, not just the presets): pick one of 3 to 5. */
@@ -533,6 +533,7 @@ class FacePage(host: MainActivity) : Page(host) {
 
     private fun update(newStyle: FaceStyle) {
         if (newStyle == style) return
+        val photoTurnedOn = newStyle.background == FaceStyle.BACKGROUND_PHOTO && style.background != FaceStyle.BACKGROUND_PHOTO
         style = newStyle
         preview.style = newStyle
         store.saveFaceStyle(newStyle)
@@ -543,6 +544,23 @@ class FacePage(host: MainActivity) : Page(host) {
             delay(600)
             val ok = runCatching { WearSync.sendFaceStyle(host, newStyle) }.isSuccess
             if (ok) setStatus(tr("ON WATCH ✓"), Pal.ACCENT) else setStatus(tr("SENDS LATER"), Pal.MUTED)
+        }
+        if (photoTurnedOn && photoFile.exists()) sendPhoto()
+    }
+
+    /**
+     * Builds the face with the photo inside and sends it (AutoUpdater sees the new photo). Only
+     * on a photo change: colours and the rest keep travelling with the readings.
+     */
+    private fun sendPhoto() {
+        setStatus(tr("PHOTO → WATCH…"), Pal.TEXT)
+        host.lifecycleScope.launch {
+            val message = try {
+                withContext(Dispatchers.IO) { AutoUpdater.check(host.applicationContext, manual = true) }.joinToString("\n")
+            } catch (e: Exception) {
+                host.getString(R.string.face_send_failed, e.message ?: e.javaClass.simpleName)
+            }
+            host.toast(message)
         }
     }
 
@@ -566,7 +584,7 @@ class FacePage(host: MainActivity) : Page(host) {
         if (::photoColours.isInitialized) renderPhoto()
     }
 
-    /** Centre-crop to a square, shrink to 384 px, JPEG: kept on the phone for the preview and photo colours. */
+    /** Centre-crop to a square, shrink to 450 px, JPEG: built into the watch face, and for the preview and photo colours. */
     private fun usePhoto(uri: Uri) {
         host.lifecycleScope.launch {
             val jpeg = withContext(Dispatchers.Default) { runCatching { squareJpeg(uri) }.getOrNull() }
@@ -577,7 +595,9 @@ class FacePage(host: MainActivity) : Page(host) {
             withContext(Dispatchers.IO) { photoFile.writeBytes(jpeg) }
             preview.photo = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size)
             rebuildPhotoCard()
+            val alreadyPhoto = style.background == FaceStyle.BACKGROUND_PHOTO
             update(style.copy(background = FaceStyle.BACKGROUND_PHOTO))
+            if (alreadyPhoto) sendPhoto()
         }
     }
 
@@ -611,7 +631,7 @@ class FacePage(host: MainActivity) : Page(host) {
     private class Slot(val id: String, val name: String, val where: String, val default: String)
 
     companion object {
-        private const val PHOTO_PX = 384
+        private const val PHOTO_PX = 450
         private const val WEARABLE_PACKAGE = "com.samsung.android.app.watchmanager"
 
         private val SLOTS = listOf(

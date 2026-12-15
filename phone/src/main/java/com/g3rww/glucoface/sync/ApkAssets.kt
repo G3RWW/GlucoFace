@@ -50,21 +50,33 @@ object ApkAssets {
         asset: String,
         version: Long,
         header: (DataOutputStream) -> Unit = {},
-    ) = withContext(Dispatchers.IO) {
+    ): Unit = stream(context, nodeId, path, version, DataPaths.FACE_STREAM_FORMAT, { context.assets.open(asset) }, header)
+
+    /** Like the asset version, for an APK built on the phone; [format] goes first. */
+    suspend fun stream(
+        context: Context,
+        nodeId: String,
+        path: String,
+        version: Long,
+        format: Int,
+        source: () -> java.io.InputStream,
+        header: (DataOutputStream) -> Unit = {},
+    ): Unit = withContext(Dispatchers.IO) {
         val channelClient = Wearable.getChannelClient(context)
         val channel = channelClient.openChannel(nodeId, path).await()
         try {
             channelClient.getOutputStream(channel).await().use { raw ->
                 DataOutputStream(BufferedOutputStream(raw)).use { out ->
-                    out.writeInt(DataPaths.FACE_STREAM_FORMAT)
+                    out.writeInt(format)
                     out.writeLong(version)
                     header(out)
-                    context.assets.open(asset).use { it.copyTo(out) }
+                    source().use { it.copyTo(out) }
                 }
             }
         } catch (e: Exception) {
             runCatching { channelClient.close(channel).await() }
             throw e
         }
+        Unit
     }
 }

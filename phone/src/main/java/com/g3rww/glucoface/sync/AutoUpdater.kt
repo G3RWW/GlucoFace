@@ -32,19 +32,20 @@ object AutoUpdater {
             .getCapability(DataPaths.WATCH_APP_CAPABILITY, CapabilityClient.FILTER_REACHABLE)
             .await().nodes
         if (nodes.isEmpty()) return listOf(tr("No watch with the GlucoFace watch app is connected."))
+        val photo = FacePhotoBuilder.wantedStamp(context)
         val reports = runCatching { VersionInfo.watches(context) }.getOrDefault(emptyList()).associateBy { it.nodeId }
 
         return nodes.map { node ->
             val name = node.displayName
             val report = reports[node.id]
-            val watch = report?.let { UpdatePlan.WatchVersions(it.appVersionCode, it.faceVersion) }
+            val watch = report?.let { UpdatePlan.WatchVersions(it.appVersionCode, it.faceVersion, it.facePhoto) }
             try {
-                when (UpdatePlan.next(bundledApp, bundledFace, watch)) {
+                when (UpdatePlan.next(bundledApp, bundledFace, watch, photo)) {
                     UpdatePlan.Step.SEND_APP -> {
                         // A watch that never reported is also asked to report, so the next check knows.
                         if (report == null) askToReport(context, node.id)
                         val has = report?.let { tr("has %1\$s", it.appVersionName) } ?: tr("hasn't reported its version")
-                        if (allowed(context, "app", node.id, bundledApp!!, manual)) {
+                        if (allowed(context, "app", node.id, bundledApp!!.toString(), manual)) {
                             WatchAppSender.sendTo(context, node.id)
                             tr("%1\$s: sending watch app v%2\$s (%3\$s)…", name, bundledApp, has) + if (report == null) {
                                 tr(" If the watch still shows the old app after a minute, that app is too old to update itself: install the watch app once (README, \"First install\").")
@@ -54,9 +55,12 @@ object AutoUpdater {
                         }
                     }
                     UpdatePlan.Step.SEND_FACE ->
-                        if (allowed(context, "face", node.id, bundledFace!!, manual)) {
-                            WatchFaceSender.sendTo(context, node.id)
-                            tr("%1\$s: sending watch face v%2\$s…", name, bundledFace)
+                        if (allowed(context, "face", node.id, "$bundledFace/$photo", manual)) {
+                            if (WatchFaceSender.sendTo(context, node.id, report?.facePhoto)) {
+                                tr("%1\$s: sending the watch face with your photo…", name)
+                            } else {
+                                tr("%1\$s: sending watch face v%2\$s…", name, bundledFace)
+                            }
                         } else {
                             tr("%1\$s: watch face v%2\$s already sent, waiting for the watch.", name, bundledFace)
                         }
@@ -84,12 +88,12 @@ object AutoUpdater {
     }
 
     /** Avoids resending the same version to the same watch more than every 30 min. */
-    private fun allowed(context: Context, what: String, nodeId: String, version: Long, manual: Boolean): Boolean {
+    private fun allowed(context: Context, what: String, nodeId: String, version: String, manual: Boolean): Boolean {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val key = "$what:$nodeId"
         val last = prefs.getString(key, null)?.split('@')
         val now = System.currentTimeMillis()
-        val recentlySent = last != null && last[0] == version.toString() && now - last[1].toLong() < RETRY_AFTER_MS
+        val recentlySent = last != null && last[0] == version && now - last[1].toLong() < RETRY_AFTER_MS
         if (recentlySent && !manual) return false
         prefs.edit().putString(key, "$version@$now").apply()
         return true
