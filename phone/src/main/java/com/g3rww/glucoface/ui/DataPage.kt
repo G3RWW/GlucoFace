@@ -36,8 +36,8 @@ class DataPage(host: MainActivity) : Page(host) {
     private val mmolChip = ui.chip("mmol/L") { setUnit(GlucoseUnit.MMOL) }
     private val mgdlChip = ui.chip("mg/dL") { setUnit(GlucoseUnit.MGDL) }
     private val rangeTitle = ui.h2("")
-    private val low: EditText = ui.input("")
-    private val high: EditText = ui.input("")
+    private val low: EditText = dialField { tr("Low") }
+    private val high: EditText = dialField { tr("High") }
     private var shownUnit = GlucoseUnit.MMOL
 
     private val batteryGraph = BatteryGraphView(host).apply { hours = 72 }
@@ -132,6 +132,21 @@ class DataPage(host: MainActivity) : Page(host) {
         val last = r?.let { tr("last reading %1\$s", HomePage.ago(((System.currentTimeMillis() - it.timestamp) / 60_000L).toInt())) }
             ?: tr("no reading yet")
         sourceInfo.text = (if (ns) tr("Polled every 5 min") else tr("Local broadcast")) + " · " + last
+    }
+
+    /** A number field that opens the turning dial on tap (typing is still possible in the dial). */
+    private fun dialField(title: () -> String): EditText = ui.input("").apply {
+        isFocusable = false
+        isCursorVisible = false
+        setOnClickListener {
+            val mmol = shownUnit == GlucoseUnit.MMOL
+            val current = text.toString().replace(',', '.').toDoubleOrNull() ?: if (mmol) 5.0 else 90.0
+            NumberDial.pick(host, title(), current,
+                if (mmol) 2.2 else 40.0, if (mmol) 22.2 else 400.0, if (mmol) 0.1 else 1.0,
+                GlucoseFormat.unitLabel(shownUnit)) { v ->
+                setText(AlertsPage.fmt(GlucoseFormat.fromUnit(v, shownUnit), shownUnit))
+            }
+        }
     }
 
     private fun setUnit(u: GlucoseUnit) {

@@ -56,6 +56,7 @@ object WearSync {
             dataMap.putLong(DataPaths.KEY_CODE1, style.code1().toLong())
             dataMap.putLong(DataPaths.KEY_CODE2, style.code2().toLong())
             dataMap.putLong(DataPaths.KEY_STYLE_LAYOUT, FaceStyle.LAYOUT.toLong())
+            dataMap.putString(DataPaths.KEY_STYLE_COLORS, FaceStyle.colorsText(style.colors))
             if (force) dataMap.putLong(DataPaths.KEY_SENT_AT, System.currentTimeMillis())
         }.asPutDataRequest().setUrgent()
         Wearable.getDataClient(context).putDataItem(request).await()

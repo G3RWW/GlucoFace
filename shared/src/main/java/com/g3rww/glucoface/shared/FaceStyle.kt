@@ -25,16 +25,31 @@ data class FaceStyle(
     val seconds: Int = 0,       // 0 off, 1 on
     val background: Int = 0,    // 0 black, 1 gradient, 2 my photo, 3 animated, 4 cosmic fox, 5 cosmic fox animated
     val glucoseFont: Int = 0,   // 0 GlucoFace texts in the time font, 1 system font
+    /**
+     * Own colours (ARGB): accent, second (seconds), third (hour hand). Empty = made from the
+     * [accent] preset. Not in the codes: the watch app hands them to the face as the glucose
+     * complication's colour list (WFF 4). [accent] then holds the nearest preset, for older faces.
+     */
+    val colors: List<Int> = emptyList(),
 ) {
+    /** The three colours the face draws with: accent, second, third. */
+    fun palette(): List<Int> = if (colors.size == 3) colors else presetPalette(accent)
+
     fun code1(): Int = pack(CODE1, listOf(clockStyle, handStyle, accent, glucoseStyle, glucoseColors, ring))
     fun code2(): Int = pack(CODE2, listOf(timeFont, nightMode, seconds, background, glucoseFont))
 
     /** RANGED_VALUE min / max carrying this style. */
     fun rangeMin(): Float = (-1 - code1()).toFloat()
-    fun rangeMax(): Float = (MAX_BASE + code2()).toFloat()
+    fun rangeMax(): Float = (MAX_BASE + code2() + COLORS_FLAG).toFloat()
 
     companion object {
         const val MAX_BASE = 1000
+
+        /**
+         * Added to max by watch apps that send the colour list (2.8+): one more digit after
+         * CODE2 ("colors" in the generator). Faces fall back to fixed colours without it.
+         */
+        val COLORS_FLAG: Int get() = CODE2.fold(1) { acc, f -> acc * f.second }
 
         // (name, radix) in digit order. Radixes leave room for a few more options.
         val CODE1 = listOf("clockStyle" to 3, "handStyle" to 9, "accent" to 16, "glucoseStyle" to 3, "glucoseColors" to 6, "ring" to 3)
@@ -92,6 +107,36 @@ data class FaceStyle(
             var rest = code
             return fields.map { (_, radix) -> (rest % radix).also { rest /= radix } }
         }
+
+        /** Preset accent as a palette: the accent, a light tint of it for seconds, white hour hand. */
+        fun presetPalette(accent: Int): List<Int> {
+            val a = ACCENT_COLORS[accent.coerceIn(0, ACCENT_COLORS.lastIndex)]
+            return listOf(a, mix(a, 0xFFFFFFFF.toInt(), 0.35f), 0xFFFFFFFF.toInt())
+        }
+
+        /** a..b by t, opaque. */
+        fun mix(a: Int, b: Int, t: Float): Int {
+            fun ch(shift: Int) = (((a shr shift) and 0xFF) + (((b shr shift) and 0xFF) - ((a shr shift) and 0xFF)) * t).toInt().coerceIn(0, 255)
+            return (0xFF shl 24) or (ch(16) shl 16) or (ch(8) shl 8) or ch(0)
+        }
+
+        /** Index of the preset accent closest to [color] (for faces that only know presets). */
+        fun nearestAccent(color: Int): Int = ACCENT_COLORS.indices.minBy { i ->
+            val p = ACCENT_COLORS[i]
+            var d = 0
+            for (shift in intArrayOf(16, 8, 0)) {
+                val x = ((p shr shift) and 0xFF) - ((color shr shift) and 0xFF)
+                d += x * x
+            }
+            d
+        }
+
+        /** "FF4DD0A1,FFFFFFFF,…" (empty for preset colours). */
+        fun colorsText(colors: List<Int>): String = colors.joinToString(",") { String.format("%08X", it) }
+
+        fun parseColors(text: String?): List<Int> = text.orEmpty().split(',').mapNotNull {
+            it.trim().takeIf { t -> t.length == 8 }?.toLongOrNull(16)?.toInt()
+        }.takeIf { it.size == 3 } ?: emptyList()
 
         fun fromCodes(code1: Int, code2: Int, layout: Int = LAYOUT): FaceStyle {
             val a = unpack(if (layout < 2) CODE1_V1 else CODE1, code1)

@@ -28,7 +28,8 @@ object SettingsBackup {
             .put("format", FORMAT)
             .put("version", VERSION)
             .put("settings", values)
-            .put("faceStyle", JSONObject().put("code1", style.code1()).put("code2", style.code2()).put("layout", FaceStyle.LAYOUT))
+            .put("faceStyle", JSONObject().put("code1", style.code1()).put("code2", style.code2()).put("layout", FaceStyle.LAYOUT)
+                .put("colors", FaceStyle.colorsText(style.colors)))
             .toString(2)
     }
 
@@ -37,7 +38,8 @@ object SettingsBackup {
 
     /** Watch face builder look, or null in backups made before the builder existed. */
     fun faceStyleFrom(text: String): FaceStyle? =
-        JSONObject(text).optJSONObject("faceStyle")?.let { FaceStyle.fromCodes(it.optInt("code1"), it.optInt("code2"), it.optInt("layout", 1)) }
+        JSONObject(text).optJSONObject("faceStyle")?.let { FaceStyle.fromCodes(it.optInt("code1"), it.optInt("code2"), it.optInt("layout", 1))
+            .copy(colors = FaceStyle.parseColors(it.optString("colors"))) }
 
     private fun settingsOf(text: String): JSONObject {
         val root = JSONObject(text)

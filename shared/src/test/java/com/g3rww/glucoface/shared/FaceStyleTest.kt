@@ -56,4 +56,30 @@ class FaceStyleTest {
         val max2 = FaceStyle.CODE2.fold(1) { m, f -> m * f.second }
         assertTrue(max1 < (1 shl 24) && max2 < (1 shl 24))
     }
+
+    /** Own colours: saved as text and read back; anything malformed means "use the preset". */
+    @Test fun coloursRoundTrip() {
+        val colors = listOf(0xFF123456.toInt(), 0xFFFFFFFF.toInt(), 0xFF000000.toInt())
+        assertEquals(colors, FaceStyle.parseColors(FaceStyle.colorsText(colors)))
+        assertEquals(emptyList<Int>(), FaceStyle.parseColors(""))
+        assertEquals(emptyList<Int>(), FaceStyle.parseColors("FF123456,FFFFFFFF"))
+        assertEquals(emptyList<Int>(), FaceStyle.parseColors("nonsense,FFFFFFFF,FF000000"))
+    }
+
+    @Test fun paletteIsOwnColoursOrPreset() {
+        val preset = FaceStyle(accent = 3)
+        assertEquals(FaceStyle.ACCENT_COLORS[3], preset.palette()[0])
+        assertEquals(3, preset.palette().size)
+        val own = listOf(1, 2, 3).map { it or 0xFF000000.toInt() }
+        assertEquals(own, preset.copy(colors = own).palette())
+    }
+
+    /** max carries the "colours sent" flag on top of code2, as the face's CODE2 "colors" field. */
+    @Test fun maxCarriesTheColoursFlag() {
+        val style = FaceStyle(timeFont = 4, nightMode = 2, seconds = 1, background = 3, glucoseFont = 1)
+        val rest = style.rangeMax().toInt() - FaceStyle.MAX_BASE
+        assertEquals(style.code2(), rest % FaceStyle.COLORS_FLAG)
+        assertEquals(1, rest / FaceStyle.COLORS_FLAG)
+        assertTrue(style.rangeMax() < (1 shl 24))
+    }
 }

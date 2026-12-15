@@ -44,7 +44,7 @@ You need:
    adb install GlucoFace-<version>-watch.apk
    ```
    </details>
-3. **Watch face.** Open GlucoFace on the phone → **Face** → **Update watch now**. On the watch,
+3. **Watch face.** Open GlucoFace on the phone → **Face** → **Update**. On the watch,
    long-press the face and pick *GlucoFace*.
 4. **Glucose data.** Phone app → **Data**: choose xDrip+ or Nightscout (see
    [Data source setup](#data-source-setup-phone-app)), set your range, *Save and send to watch*.
@@ -200,7 +200,7 @@ app, it brings the watch up to date by itself:
 3. The updated watch app restarts and reports its new version, so the phone sends the
    **watch face** if that is older too (Watch Face Push, below).
 
-The button **Update watch now (app + watch face)** does the same right away, and the phone app's
+The **Update** button on the Face tab does the same right away, and the phone app's
 About section shows the versions on both sides.
 
 **The first watch app update needs you once.** Android asks before an app installs updates to
@@ -250,15 +250,17 @@ Notes:
 
 ## The phone app
 
+A short launch animation plays when the app starts (the fox's dots fly together; tap to skip).
 Four tabs at the bottom (dot-matrix icons, an orbit marks the open tab):
 - **Home**: the current reading, a graph (3 / 6 / 12 / 24 h), time in range for 24 h, the
   watch's battery and connection, and **Style watch face** / **Sync now**.
 - **Face**: the watch face builder (see below), the 8 complication slots and their limits, a
-  button that shows you the way to the watch's editor, and **Update watch now**.
-- **Alerts**: turn watch alerts on or off, set the low / high / no-data levels (tap a value),
+  button that shows you the way to the watch's editor, and a one-line watch app / face version
+  with **Update**.
+- **Alerts**: turn watch alerts on or off, set the low / high / no-data levels (tap a value and turn the dial, or type it),
   pick each alert's vibration, snooze all alerts (30 min / 1 h / 2 h) and see the last alerts
   with what you did about them (snoozed, dismissed, back in range).
-- **Data**: source (xDrip+ or Nightscout), units, target range, the watch battery over 3 days,
+- **Data**: source (xDrip+ or Nightscout), units, target range (tap a field for the dial), the watch battery over 3 days,
   export / import of all settings, and versions.
 
 Tabs open with a circle growing from the tab you tapped; with Android's *Remove animations* on,
@@ -406,12 +408,12 @@ each change is on the watch a moment later.
 | Clock | Digital · Analog · Analog + digital |
 | Font | System · Digital · Tall · Mono · Rounded · **Dot matrix** · **Pixel** · **Brutal** · **Neon (cosmic)** · **Wide (space)** · **Hairline**: the time, and also GlucoFace's own texts (glucose number, delta / age, date) unless you switch that off on the Glucose tab |
 | Hands | Classic · Slim · Outline · Lollipop · **Dot matrix** (hands made of dots) · **Brutal slab** (square blocks, cut-out window, square cap) · **Comet** (fading tail, glowing head) · **Orbit** (no hands: hour and minute are planets on two orbits) · **Orbit · dots** (Orbit drawn in dots: dotted orbits, dot clusters for hour and minute) (analog styles) |
-| Accent colour | Mint · Ice · Amber · Rose · Violet · White · Cosmic fox · Coral · Orange · Lemon · Lime · Teal · Sky · Periwinkle · Orchid · Sand. **Colours from my photo** picks the accent closest to your photo's strongest colour |
+| Colours | 16 preset accents (Mint · Ice · Amber · Rose · Violet · White · Cosmic fox · Coral · Orange · Lemon · Lime · Teal · Sky · Periwinkle · Orchid · Sand), or **any colour** with the **RGB** wheel: set the accent (time, minute hand, markers), the seconds and the hour hand separately. **Colours from my photo** offers 3–5 palettes taken from your photo. Glucose colours never follow the photo |
 | Background | Black (best battery) · Gradient · **My photo** (pick any photo on the phone) · **Animated** · **Cosmic fox** (starfield with a fox constellation) · **Cosmic fox (animated)** (the constellation draws itself when the watch wakes, then holds still) |
 | Glucose number | **Large** · **Large + range bar** (red/green/amber bar with a dot showing where you are) · **Compact** (value and delta on one line) |
 | Glucose colours | Classic (red/green/amber) · Colour-blind friendly · Soft · White in range · Night (dimmed) · Cosmic fox (red / cyan / yellow) |
 | Glucose ring | Off · **Top gauge** (arc along the top edge with a marker in the current colour) · **Halo** (thin ring round the edge in the current glucose colour). Hidden in always-on. |
-| Seconds | off / on (off is better for battery). Drawn in your hand style in a light tint of the accent (a lit dot running round a dotted ring for Orbit · dots); digital seconds use your font |
+| Seconds | off / on (off is better for battery). Drawn in your hand style in the seconds colour (a light tint of the accent unless you set your own) (a lit dot running round a dotted ring for Orbit · dots); digital seconds use your font |
 | Night dimming | Off · 22:00–07:00 · 23:00–06:00 · 21:00–06:00 · Always (always-on is dim already) |
 
 Your look is included in **Export settings** and restored by **Import settings**.
@@ -420,8 +422,12 @@ Your look is included in **Export settings** and restored by **Import settings**
 face has none. Instead the look travels with the glucose data: the phone sends it to the watch
 app, and the GlucoFace complication packs it into its RANGED_VALUE *min* / *max*
 (`shared/FaceStyle.kt`; the value is still the glucose zone). The face decodes those numbers and
-draws background, clock, hands, colours and ring from them. Your photo travels the same way, as
-the complication's small image (256×256 JPEG). So:
+draws background, clock, hands and ring from them. The three face colours ride in the same
+complication's colour list (`RANGED_VALUE_COLORS`, read with `extractColorFromColors`, Watch Face
+Format 4 / Wear OS 6); a flag in *max* tells the face they are there, so an older watch app still
+gets the old fixed colours. Your photo has its own hidden complication (*Background photo
+(GlucoFace)*, slot P, a 384×384 `PHOTO_IMAGE`): a RANGED_VALUE complication can't carry an image the
+face can read, which is why the photo stayed black before 2.8. So:
 - keep the **glucose slot** set to *Glucose (GlucoFace)*. With another source in that slot the
   face falls back to a plain digital look;
 - the look changes only while the watch app runs normally (no extra wakeups: it is sent once,
@@ -441,18 +447,19 @@ Complication slots:
 | G Glucose | covers the whole screen (the face is drawn inside it, see below) | Glucose (GlucoFace) | value + trend, delta + age, colour by range, optional ring |
 | 1 / 2 Bottom left / right | below the time | watch battery / steps | short text or a value with a bar |
 | 3 Bottom | lowest line | next calendar event | long text |
-| 4 / 5 Left / right edge | curved along the lower bezel | empty | curved, readable text (value + label, e.g. "82% Battery"); ranged values also get a progress band along the edge |
+| 4 Left edge | curved along the lower left bezel | empty | curved, readable text (value + label, e.g. "82% Battery"); ranged values also get a progress band along the edge |
 | 6 Top left | beside the glucose number | empty: pick your **weather** app | icon + short value |
 | 7 Top right | beside the glucose number | heart rate | icon + short value |
+| P Background photo | under everything | Background photo (GlucoFace) | your photo, when the background is *My photo*; keep it on GlucoFace |
 
-That is 8 slots, the most a watch face can have. Wear OS has no built-in weather source, so
+That is 8 slots, the most a watch face can have (2.8 gave the right edge slot to the photo). Wear OS has no built-in weather source, so
 slot 6 starts empty: Customise → tap the top-left slot → pick your weather app (Samsung
-Weather, for example). The phone app's Face tab shows the slots on its preview (**Show slots**).
+Weather, for example). The phone app's Face tab shows the slots on its preview (**Slots**).
 
 Tapping the face anywhere outside the other slots opens GlucoFace: the glucose slot has to cover
 the whole screen, because Samsung's renderer only draws a slot inside its tap area.
 
-To use an edge slot: Customise → Complications → tap the left or right edge → pick a data
+To use the edge slot: Customise → Complications → tap the left edge → pick a data
 source. Any complication works there, including Glucose (GlucoFace), e.g. as a
 second, compact glucose readout.
 
@@ -464,10 +471,11 @@ e.g. `+0.2 3m`.
 
 ### Your own background photo
 In the builder, tap **Background → My photo** (or *Choose photo…*). The phone crops it to a
-square, shrinks it to 256×256 and sends it to the watch. A darkening layer keeps the numbers
+square, shrinks it to 384×384 and sends it to the watch, where it fills slot P. A darkening layer keeps the numbers
 readable. Pick another photo any time. The Look tab says whether the photo is on the watch.
 
-If the background stays black: tap **Sync** on Home. Since 2.6 the phone sends the photo again on
+If the background stays black: check that slot P (Customise → the slot under everything) is
+*Background photo (GlucoFace)*, then tap **Sync** on Home. Since 2.6 the phone sends the photo again on
 Sync, after the watch app updates, and whenever the watch reports it has none; the watch app also
 fetches it itself when it starts (before 2.6 a reinstalled watch app never got the photo).
 

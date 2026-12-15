@@ -114,7 +114,7 @@ class FacePreviewView @JvmOverloads constructor(
 
         val st = style
         val pal = FaceStyle.GLUCOSE_PALETTES[st.glucoseColors.coerceIn(0, FaceStyle.GLUCOSE_PALETTES.lastIndex)]
-        val accent = FaceStyle.ACCENT_COLORS[st.accent.coerceIn(0, FaceStyle.ACCENT_COLORS.lastIndex)]
+        val (accent, second, third) = st.palette()
         val glucoseColor = pal[state]
         val analog = st.clockStyle != 0
 
@@ -134,8 +134,8 @@ class FacePreviewView @JvmOverloads constructor(
         drawRing(canvas, st, pal, glucoseColor)
         drawGlucose(canvas, st, pal, glucoseColor)
         drawTime(canvas, st, accent, now)
-        if (analog) drawHands(canvas, st.handStyle, accent, now)
-        if (st.seconds == 1) drawSeconds(canvas, st, analog, accent, now)
+        if (analog) drawHands(canvas, st.handStyle, accent, third, now)
+        if (st.seconds == 1) drawSeconds(canvas, st, analog, second, now)
         drawComplications(canvas)
         if (nightVeil(st.nightMode, now.hour)) canvas.drawColor(0xA6000000.toInt())
         if (showSlots) drawSlots(canvas)
@@ -293,10 +293,10 @@ class FacePreviewView @JvmOverloads constructor(
         canvas.drawText(s, x, top + h / 2 - (fm.ascent + fm.descent) / 2, text)
     }
 
-    private fun drawHands(canvas: Canvas, hand: Int, accent: Int, now: LocalDateTime) {
+    private fun drawHands(canvas: Canvas, hand: Int, accent: Int, hourColor: Int, now: LocalDateTime) {
         val hourAngle = (now.hour % 12) * 30f + now.minute * 0.5f
         val minuteAngle = now.minute * 6f
-        val white = Color.WHITE
+        val white = hourColor
         paint.style = Paint.Style.FILL
         paint.shader = null
         when (hand) {
@@ -306,8 +306,8 @@ class FacePreviewView @JvmOverloads constructor(
             4 -> { dots(canvas, hourAngle, 12f, 18, 24, 114, white); dots(canvas, minuteAngle, 9f, 15, 24, 189, accent) }
             5 -> { slab(canvas, hourAngle, 26f, 112f, 30f, white, 8f); slab(canvas, minuteAngle, 14f, 186f, 40f, accent, 4f); squareCap(canvas) }
             6 -> { comet(canvas, hourAngle, 10f, 112f, 18f, white); comet(canvas, minuteAngle, 8f, 182f, 16f, accent) }
-            7 -> orbits(canvas, hourAngle, minuteAngle, accent)
-            FaceStyle.HAND_ORBIT_DOTS -> orbitDots(canvas, hourAngle, minuteAngle, accent)
+            7 -> orbits(canvas, hourAngle, minuteAngle, accent, hourColor)
+            FaceStyle.HAND_ORBIT_DOTS -> orbitDots(canvas, hourAngle, minuteAngle, accent, hourColor)
             else -> { bar(canvas, hourAngle, 12f, 120f, 18f, white); bar(canvas, minuteAngle, 8f, 180f, 18f, accent); cap(canvas) }
         }
     }
@@ -360,7 +360,7 @@ class FacePreviewView @JvmOverloads constructor(
             canvas.drawCircle(C, C - len + head / 2, head / 2, paint)
         }
 
-    private fun orbits(canvas: Canvas, hourAngle: Float, minuteAngle: Float, accent: Int) {
+    private fun orbits(canvas: Canvas, hourAngle: Float, minuteAngle: Float, accent: Int, hourColor: Int) {
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = 2f
         paint.color = 0x40FFFFFF
@@ -369,7 +369,7 @@ class FacePreviewView @JvmOverloads constructor(
         paint.style = Paint.Style.FILL
         paint.color = accent
         canvas.drawCircle(C, C, 7f, paint)
-        rotated(canvas, hourAngle) { paint.color = Color.WHITE; canvas.drawCircle(C, C - 112f, 11f, paint) }
+        rotated(canvas, hourAngle) { paint.color = hourColor; canvas.drawCircle(C, C - 112f, 11f, paint) }
         rotated(canvas, minuteAngle) {
             paint.color = accent
             canvas.drawCircle(C, C - 178f, 8f, paint)
@@ -400,11 +400,11 @@ class FacePreviewView @JvmOverloads constructor(
         }
 
     /** Orbit · dots: same as the generator (40 + 60 dot orbits, dot clusters, 3 x 3 centre). */
-    private fun orbitDots(canvas: Canvas, hourAngle: Float, minuteAngle: Float, accent: Int) {
+    private fun orbitDots(canvas: Canvas, hourAngle: Float, minuteAngle: Float, accent: Int, hourColor: Int) {
         paint.style = Paint.Style.FILL
         dotRing(canvas, 112f, 40, 4f, 0x4DFFFFFF)
         dotRing(canvas, 178f, 60, 4f, 0x4DFFFFFF, 5, 7f, 0x80FFFFFF.toInt())
-        cluster(canvas, hourAngle, 112f, 7f, 9f, Color.WHITE, 6)
+        cluster(canvas, hourAngle, 112f, 7f, 9f, hourColor, 6)
         cluster(canvas, minuteAngle, 178f, 6f, 7f, accent, 4)
         paint.color = accent
         for (dx in -1..1) for (dy in -1..1) canvas.drawCircle(C + dx * 7f, C + dy * 7f, 2f, paint)
@@ -429,8 +429,8 @@ class FacePreviewView @JvmOverloads constructor(
         paint.style = Paint.Style.FILL
     }
 
-    /** Seconds in the hand style, light tint of the accent (generator: SECOND_HANDS, tint). */
-    private fun drawSeconds(canvas: Canvas, st: FaceStyle, analog: Boolean, accent: Int, now: LocalDateTime) {
+    /** Seconds in the hand style, in the second colour (generator: SECOND_HANDS). */
+    private fun drawSeconds(canvas: Canvas, st: FaceStyle, analog: Boolean, secondColor: Int, now: LocalDateTime) {
         if (!analog) {
             val f = st.timeFont.coerceIn(0, TIME_SIZES.lastIndex)
             text.typeface = if (f == 0) Typeface.DEFAULT else font(f)
@@ -439,7 +439,7 @@ class FacePreviewView @JvmOverloads constructor(
             centreText(canvas, String.format(Locale.ROOT, "%02d", now.second), 292f, 30f)
             return
         }
-        val c = tint(accent)
+        val c = secondColor
         val a = now.second * 6f
         paint.style = Paint.Style.FILL
         when (st.handStyle) {
@@ -477,11 +477,6 @@ class FacePreviewView @JvmOverloads constructor(
     private fun dotAt(canvas: Canvas, color: Int, r: Float) {
         paint.color = color
         canvas.drawCircle(C, C, r, paint)
-    }
-
-    private fun tint(color: Int, white: Float = 0.35f): Int {
-        fun mix(c: Int) = (c + (255 - c) * white).toInt().coerceIn(0, 255)
-        return Color.rgb(mix(Color.red(color)), mix(Color.green(color)), mix(Color.blue(color)))
     }
 
     /** Sample values in the other slots, so the preview shows the whole face. */
@@ -523,9 +518,9 @@ class FacePreviewView @JvmOverloads constructor(
             "7" to RectF(356f, 136f, 426f, 194f),
         )
         for ((_, r) in boxes) canvas.drawRect(r, paint)
-        // Edge arcs: centred at 252 (left) and 108 (right) degrees from 12 o'clock, 46 degrees wide.
+        // Edge arc (slot 4): centred at 252 degrees from 12 o'clock, 46 degrees wide.
         val arc = RectF(C - 200f, C - 200f, C + 200f, C + 200f)
-        for (centre in intArrayOf(252, 108)) canvas.drawArc(arc, centre - 23f - 90f, 46f, false, paint)
+        for (centre in intArrayOf(252)) canvas.drawArc(arc, centre - 23f - 90f, 46f, false, paint)
         paint.pathEffect = null
         paint.style = Paint.Style.FILL
         text.typeface = Typeface.DEFAULT_BOLD
@@ -538,7 +533,7 @@ class FacePreviewView @JvmOverloads constructor(
             canvas.drawText(label, x, y + 8f, text)
         }
         for ((label, r) in boxes) badge(label, r.left + 4f, r.top + 4f)
-        for ((label, centre) in listOf("4" to 252.0, "5" to 108.0)) {
+        for ((label, centre) in listOf("4" to 252.0)) {
             val a = Math.toRadians(centre)
             badge(label, C + 200f * sin(a).toFloat(), C - 200f * cos(a).toFloat())
         }
@@ -560,7 +555,7 @@ class FacePreviewView @JvmOverloads constructor(
         private const val SLOT = 0xFFE0B0FF.toInt()
 
         /** Same order as FaceStyle.TIME_FONTS; 0 = system font. */
-        private val TIME_FONT_RES = intArrayOf(
+        val TIME_FONT_RES = intArrayOf(
             0, R.font.time_digital, R.font.time_tall, R.font.time_mono, R.font.time_rounded, R.font.time_dots,
             R.font.time_pixel, R.font.time_brutal, R.font.time_neon, R.font.time_wide, R.font.time_hairline,
         )

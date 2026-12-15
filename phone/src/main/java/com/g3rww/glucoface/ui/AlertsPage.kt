@@ -121,39 +121,29 @@ class AlertsPage(host: MainActivity) : Page(host) {
         Kind.NO_DATA -> if (s.alertNoDataMin <= 0) tr("OFF") else tr("%1\$s MIN", s.alertNoDataMin)
     }
 
+    /** Turn the dial (or type) to set an alert level. */
     private fun editThreshold(kind: Kind) {
         val s = store.settings()
-        val start = when (kind) {
-            Kind.LOW -> fmt(s.alertLowMgdl, s.unit)
-            Kind.HIGH -> fmt(s.alertHighMgdl, s.unit)
-            else -> s.alertNoDataMin.toString()
+        val mmol = s.unit == GlucoseUnit.MMOL
+        val (value, min, max, step) = when (kind) {
+            Kind.LOW -> listOf(GlucoseFormat.value(s.alertLowMgdl, s.unit).replace(',', '.').toDouble(), if (mmol) 2.2 else 40.0, if (mmol) 22.2 else 400.0, if (mmol) 0.1 else 1.0)
+            Kind.HIGH -> listOf(GlucoseFormat.value(s.alertHighMgdl, s.unit).replace(',', '.').toDouble(), if (mmol) 2.2 else 40.0, if (mmol) 22.2 else 400.0, if (mmol) 0.1 else 1.0)
+            else -> listOf(s.alertNoDataMin.toDouble(), 0.0, 240.0, 5.0)
         }
-        val input = ui.input(start, number = true)
         val unitText = if (kind == Kind.NO_DATA) tr("minutes, 0 = off") else GlucoseFormat.unitLabel(s.unit)
-        val box = ui.column(8).apply {
-            setPadding(ui.dp(24), ui.dp(8), ui.dp(24), 0)
-            addView(input)
-            addView(ui.label(unitText, 11f))
-        }
-        AlertDialog.Builder(host)
-            .setTitle(tr("%1\$s alert", kind.title))
-            .setView(box)
-            .setNegativeButton(tr("Cancel"), null)
-            .setPositiveButton(tr("Save")) { _, _ ->
-                val v = input.text.toString().replace(',', '.').toDoubleOrNull() ?: return@setPositiveButton
-                val next = when (kind) {
-                    Kind.LOW -> s.copy(alertLowMgdl = GlucoseFormat.fromUnit(v, s.unit))
-                    Kind.HIGH -> s.copy(alertHighMgdl = GlucoseFormat.fromUnit(v, s.unit))
-                    else -> s.copy(alertNoDataMin = v.roundToInt().coerceIn(0, 240))
-                }
-                if (next.alertLowMgdl < 40 || next.alertHighMgdl > 400 || next.alertLowMgdl >= next.alertHighMgdl) {
-                    host.toast(tr("Check the alert levels: low must be below high (2.2–22.2 mmol/L)."))
-                    return@setPositiveButton
-                }
-                host.applySettings(next)
-                render()
+        NumberDial.pick(host, tr("%1\$s alert", kind.title), value, min, max, step, unitText) { v ->
+            val next = when (kind) {
+                Kind.LOW -> s.copy(alertLowMgdl = GlucoseFormat.fromUnit(v, s.unit))
+                Kind.HIGH -> s.copy(alertHighMgdl = GlucoseFormat.fromUnit(v, s.unit))
+                else -> s.copy(alertNoDataMin = v.roundToInt().coerceIn(0, 240))
             }
-            .show()
+            if (next.alertLowMgdl < 40 || next.alertHighMgdl > 400 || next.alertLowMgdl >= next.alertHighMgdl) {
+                host.toast(tr("Check the alert levels: low must be below high (2.2–22.2 mmol/L)."))
+                return@pick
+            }
+            host.applySettings(next)
+            render()
+        }
     }
 
     private fun snooze(minutes: Int) {

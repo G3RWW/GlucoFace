@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Logo palette: deep purple background, lilac for things you tap. Always dark. -->
     <style name="Theme.GlucoFace" parent="Theme.Material3.Dark.NoActionBar">
         <item name="colorPrimary">@color/fox</item>
@@ -17,6 +17,10 @@
         <item name="android:windowBackground">@drawable/bg_space</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
+        <!-- Android 12+ splash: plain space colour, so the app's own opening animation follows
+             without showing the logo twice. -->
+        <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/space</item>
+        <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="31">@android:color/transparent</item>
     </style>
 
     <style name="SectionTitle">

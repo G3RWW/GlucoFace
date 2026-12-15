@@ -10,6 +10,7 @@
     <string name="alert_snooze">Atidėti %1$d min.</string>
     <string name="customise_title">Redaguoti komplikacijas</string>
     <string name="customise_text">Eikite į ciferblatą, ilgai jį palaikykite ir bakstelėkite Tinkinti. Tada pasirinkite vietą, kurią norite pakeisti.</string>
+    <string name="photo_complication_label">Fono nuotrauka (GlucoFace)</string>
     <string name="tile_glucose">Gliukozė</string>
     <string name="tile_actions">GlucoFace veiksmai</string>
 </resources>
