@@ -338,6 +338,7 @@ class MainActivity : AppCompatActivity() {
             availableUpdate = runCatching { PhoneUpdater.newerRelease(applicationContext) }.getOrNull()
             home()?.showUpdate(availableUpdate)
         }
+        if (overlay == null) FirstLaunchSheet.maybeShow(this)
     }
 
     // ---- phone app updates (GitHub releases) ----

@@ -1,5 +1,12 @@
 # Face update plan (version 2.6)
 
+> **Status: built in v2.6.** Differences from the plan: other apps' complications can't follow the
+> font (a face can't pass its style to another app's slot), so only GlucoFace's own texts do
+> (glucose, delta / age, date). Photo colours snap to 16 fixed accents (the face can only draw
+> colours it was built with). Compact glucose is now centred left of the delta instead of
+> right-aligned (the number is one shared, scaled element per font and colour, to keep the face
+> file under ~900 KB).
+
 Requests from the owner after 2.5, with the plan for each. Mock-ups: the **Face update** page of
 the GlucoFace design canvas (Claude Design).
 

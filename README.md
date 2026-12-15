@@ -384,20 +384,21 @@ lightness as well as hue, so they stay apart with red-green colour blindness.
 ## Watch face builder (phone app)
 
 You style the face in the phone app, not in the Samsung / Galaxy Wearable app: **GlucoFace →
-Face** tab. You get a live preview (tap it to try low, high and old readings), and
+Face** tab. You get a live preview (chips under it try low, in range, high and no data, and
+show the slots), the options in four tabs (**Clock**, **Glucose**, **Look**, **Slots**), and
 each change is on the watch a moment later.
 
 | Option | Choices |
 |--------|---------|
 | Clock | Digital · Analog · Analog + digital |
-| Time font | System · Digital · Tall · Mono · Rounded · **Dot matrix** · **Pixel** · **Brutal** · **Neon (cosmic)** · **Wide (space)** · **Hairline** (digital and analog + digital) |
-| Hands | Classic · Slim · Outline · Lollipop · **Dot matrix** (hands made of dots) · **Brutal slab** (square blocks, cut-out window, square cap) · **Comet** (fading tail, glowing head) · **Orbit** (no hands: hour and minute are planets on two orbits) (analog styles) |
-| Accent colour | Mint · Ice · Amber · Rose · Violet · White · Cosmic fox |
+| Font | System · Digital · Tall · Mono · Rounded · **Dot matrix** · **Pixel** · **Brutal** · **Neon (cosmic)** · **Wide (space)** · **Hairline**: the time, and also GlucoFace's own texts (glucose number, delta / age, date) unless you switch that off on the Glucose tab |
+| Hands | Classic · Slim · Outline · Lollipop · **Dot matrix** (hands made of dots) · **Brutal slab** (square blocks, cut-out window, square cap) · **Comet** (fading tail, glowing head) · **Orbit** (no hands: hour and minute are planets on two orbits) · **Orbit · dots** (Orbit drawn in dots: dotted orbits, dot clusters for hour and minute) (analog styles) |
+| Accent colour | Mint · Ice · Amber · Rose · Violet · White · Cosmic fox · Coral · Orange · Lemon · Lime · Teal · Sky · Periwinkle · Orchid · Sand. **Colours from my photo** picks the accent closest to your photo's strongest colour |
 | Background | Black (best battery) · Gradient · **My photo** (pick any photo on the phone) · **Animated** · **Cosmic fox** (starfield with a fox constellation) · **Cosmic fox (animated)** (the constellation draws itself when the watch wakes, then holds still) |
 | Glucose number | **Large** · **Large + range bar** (red/green/amber bar with a dot showing where you are) · **Compact** (value and delta on one line) |
 | Glucose colours | Classic (red/green/amber) · Colour-blind friendly · Soft · White in range · Night (dimmed) · Cosmic fox (red / cyan / yellow) |
 | Glucose ring | Off · **Top gauge** (arc along the top edge with a marker in the current colour) · **Halo** (thin ring round the edge in the current glucose colour). Hidden in always-on. |
-| Seconds | off / on (off is better for battery) |
+| Seconds | off / on (off is better for battery). Drawn in your hand style in a light tint of the accent (a lit dot running round a dotted ring for Orbit · dots); digital seconds use your font |
 | Night dimming | Off · 22:00–07:00 · 23:00–06:00 · 21:00–06:00 · Always (always-on is dim already) |
 
 Your look is included in **Export settings** and restored by **Import settings**.
@@ -411,7 +412,9 @@ the complication's small image (256×256 JPEG). So:
 - keep the **glucose slot** set to *Glucose (GlucoFace)*. With another source in that slot the
   face falls back to a plain digital look;
 - the look changes only while the watch app runs normally (no extra wakeups: it is sent once,
-  then reused with every reading).
+  then reused with every reading);
+- **other apps' complications can't follow your font or accent**: a watch face can't hand its
+  style to another app's slot, so they keep the watch's own font. GlucoFace's texts do follow it.
 
 ## Customising on the watch
 
@@ -449,13 +452,19 @@ e.g. `+0.2 3m`.
 ### Your own background photo
 In the builder, tap **Background → My photo** (or *Choose photo…*). The phone crops it to a
 square, shrinks it to 256×256 and sends it to the watch. A darkening layer keeps the numbers
-readable. Pick another photo any time.
+readable. Pick another photo any time. The Look tab says whether the photo is on the watch.
+
+If the background stays black: tap **Sync** on Home. Since 2.6 the phone sends the photo again on
+Sync, after the watch app updates, and whenever the watch reports it has none; the watch app also
+fetches it itself when it starts (before 2.6 a reinstalled watch app never got the photo).
 
 ### Fonts
 The time fonts are Google Fonts under the SIL Open Font License: Orbitron, Bebas Neue, Space
 Mono, Comfortaa, Doto (dot matrix), Silkscreen (pixel), Rubik Mono One (brutal), Monoton (neon),
-Michroma (wide) and Bungee Hairline. They are bundled in `watchface/src/main/res/font/`, cut down
-to the digits and the colon (about 38 KB together). Licences are in `watchface/fonts/`.
+Michroma (wide) and Bungee Hairline. They are bundled in `watchface/src/main/res/font/` (and the
+phone's preview), cut down by `watchface/tools/subset_fonts.py` to Latin letters (Lithuanian
+included), digits and symbols; the script draws trend arrows into fonts that have none, matched
+to each font's stroke (about 260 KB together). Licences are in `watchface/fonts/`.
 
 ### Your own GIF
 WFF has no picker for animated images, so a GIF has to be bundled into the APK:

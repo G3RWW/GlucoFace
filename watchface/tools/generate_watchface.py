@@ -16,6 +16,7 @@ WFF rules this layout depends on:
   - ComplicationSlots must sit outside Conditions (max 8 slots)
   - every supported complication type needs a <Complication> block
 """
+import math
 import sys
 out = sys.argv[1]
 W = 450
@@ -33,8 +34,8 @@ GLIDE = '<Animation interpolation="EASE_OUT" duration="0.8" fps="30" />'
 #   min = -1 - code1, max = 1000 + code2; each code is a mixed-radix number of option indexes.
 # Field order and radixes MUST match FaceStyle.CODE1 / CODE2.
 # ---------------------------------------------------------------------------------------------
-CODE1 = [("clockStyle", 3), ("handStyle", 8), ("accent", 7), ("glucoseStyle", 3), ("glucoseColors", 6), ("ring", 3)]
-CODE2 = [("timeFont", 11), ("nightMode", 5), ("seconds", 2), ("background", 7)]
+CODE1 = [("clockStyle", 3), ("handStyle", 9), ("accent", 16), ("glucoseStyle", 3), ("glucoseColors", 6), ("ring", 3)]
+CODE2 = [("timeFont", 11), ("nightMode", 5), ("seconds", 2), ("background", 7), ("glucoseFont", 2)]
 _A = "(-1 - [COMPLICATION.RANGED_VALUE_MIN])"
 _B = "([COMPLICATION.RANGED_VALUE_MAX] - 1000)"
 FIELD = {}
@@ -48,11 +49,35 @@ for _code, _fields in ((_A, CODE1), (_B, CODE2)):
 def is_(field, value):
     return f"{FIELD[field]} == {value}"
 
+def are(**values):
+    """Several neighbouring fields of one code tested with one expression (shorter XML)."""
+    for code, fields in ((_A, CODE1), (_B, CODE2)):
+        names = [n for n, _ in fields]
+        if all(n in names for n in values):
+            idx = sorted(names.index(n) for n in values)
+            assert idx == list(range(idx[0], idx[-1] + 1)), f"{list(values)} are not neighbours"
+            lo = 1
+            for _, r in fields[:idx[0]]:
+                lo *= r
+            span, key, mult = 1, 0, 1
+            for n, r in fields[idx[0]:idx[-1] + 1]:
+                key += values[n] * mult
+                mult *= r
+            return f"(floor({code} / {lo}) - floor({code} / {lo * mult}) * {mult}) == {key}"
+    raise AssertionError(f"{list(values)} are not in one code")
+
 def all_of(*terms):
     return " &amp;&amp; ".join(t for t in terms if t)
 
 # Accent colours (FaceStyle.ACCENTS) and glucose themes: low, in range, high, stale (FaceStyle.GLUCOSE_PALETTES).
-ACCENTS = ["#FF4DD0A1", "#FF7FC8FF", "#FFFFC857", "#FFFF7AA2", "#FFB39DFF", "#FFFFFFFF", "#FFE0B0FF"]
+ACCENTS = ["#FF4DD0A1", "#FF7FC8FF", "#FFFFC857", "#FFFF7AA2", "#FFB39DFF", "#FFFFFFFF", "#FFE0B0FF",
+           "#FFFF7F66", "#FFFFA24D", "#FFFFE66D", "#FFB5F25E", "#FF3EE0C8", "#FF5CC8FF", "#FF8FA2FF", "#FFE28CFF", "#FFE8D3B0"]
+
+def tint(color, white=0.35):
+    """A lighter version of a colour (seconds use a light tint of the accent)."""
+    r, g, b = (int(color[i:i + 2], 16) for i in (3, 5, 7))
+    mix = lambda c: round(c + (255 - c) * white)
+    return f"#FF{mix(r):02X}{mix(g):02X}{mix(b):02X}"
 GLUCOSE_COLORS = [
     ("#FFFF5C5C", "#FF6EF0A0", "#FFFFC14D", "#FF8C8C8C"),  # classic red / green / amber
     ("#FFFF7A3D", "#FF56B4E9", "#FFF0E442", "#FF8C8C8C"),  # colour-blind friendly (Okabe-Ito based)
@@ -94,14 +119,43 @@ def flat_condition(name, branches, default=NOTHING, ambient_alpha=None):
   </Condition>
 </Group>'''
 
-def text_part(x, y, w, h, size, color, expr, align="CENTER", weight="BOLD"):
+def text_part(x, y, w, h, size, color, expr, align="CENTER", weight="BOLD", family="SYNC_TO_DEVICE"):
+    weight_attr = f' weight="{weight}"' if family == "SYNC_TO_DEVICE" else ""
     return f'''<PartText x="{x}" y="{y}" width="{w}" height="{h}">
   <Text align="{align}" ellipsis="TRUE">
-    <Font family="SYNC_TO_DEVICE" size="{size}" weight="{weight}" color="{color}">
+    <Font family="{family}" size="{size}"{weight_attr} color="{color}">
       <Template>%s<Parameter expression="{expr}" /></Template>
     </Font>
   </Text>
 </PartText>'''
+
+# ------------------------------------------------------------------ fonts
+# (font family, size for digital, size for analog + digital) in FaceStyle.TIME_FONTS order.
+# Sizes differ because the fonts differ in width; all fit between the edge arcs.
+# Bundled fonts live in res/font (OFL, made by tools/subset_fonts.py); licences in watchface/fonts/.
+TIME_FONTS = [
+    ("SYNC_TO_DEVICE", 84, 52),
+    ("time_digital", 70, 44),   # Orbitron
+    ("time_tall", 104, 64),     # Bebas Neue
+    ("time_mono", 76, 48),      # Space Mono
+    ("time_rounded", 82, 52),   # Comfortaa
+    ("time_dots", 82, 52),      # Doto: dot matrix
+    ("time_pixel", 74, 46),     # Silkscreen: pixel
+    ("time_brutal", 58, 37),    # Rubik Mono One: heavy, brutalist
+    ("time_neon", 68, 43),      # Monoton: neon lines, cosmic retro
+    ("time_wide", 62, 39),      # Michroma: wide, space-age
+    ("time_hairline", 76, 48),  # Bungee Hairline: ultra thin
+]
+
+def font_scale(f, lo=0.0, hi=9.0):
+    """How big font f is drawn compared with the system font (from its digital time size)."""
+    return min(hi, max(lo, TIME_FONTS[f][1] / TIME_FONTS[0][1]))
+
+def font_used(f):
+    """GlucoFace texts (glucose, title, date) use font f: the time font unless set to system."""
+    if f == 0:
+        return f"({FIELD['glucoseFont']} == 1 || {FIELD['timeFont']} == 0)"
+    return all_of(is_("glucoseFont", 0), is_("timeFont", f))
 
 # ------------------------------------------------------------------ background
 scrim = f'''<!-- Darken the image so text stays readable -->
@@ -146,23 +200,29 @@ BACKGROUNDS = [
 background = "<!-- Background (hidden in always-on: AOD stays black) -->\n" + flat_condition(
     "background", [(f"bg{i}", is_("background", i), body) for i, body in BACKGROUNDS], default=BLACK, ambient_alpha=0)
 
-date = f'''<!-- Day / month, straight from the system clock -->
-<PartText x="85" y="52" width="280" height="42">
-  <Variant mode="AMBIENT" target="alpha" value="170" />
+def date_text(family, size):
+    return f'''<PartText x="85" y="52" width="280" height="42">
   <Text align="CENTER">
-    <Font family="SYNC_TO_DEVICE" size="30" weight="BOLD" color="#FFE0E0E0">
+    <Font family="{family}" size="{size}"{' weight="BOLD"' if family == "SYNC_TO_DEVICE" else ""} color="#FFE0E0E0">
       <Template>%s %s %s<Parameter expression="[DAY_OF_WEEK_S]" /><Parameter expression="[DAY]" /><Parameter expression="[MONTH_S]" /></Template>
     </Font>
   </Text>
 </PartText>'''
 
+PLAIN_DATE = date_text("SYNC_TO_DEVICE", 30)
+date = "<!-- Day / month, straight from the system clock, in the GlucoFace text font -->\n" + flat_condition("date", [
+    (f"date{f}", font_used(f), date_text(fam, round(30 * font_scale(f, 0.8, 1.1)))) for f, (fam, _, _) in enumerate(TIME_FONTS)
+], default=PLAIN_DATE, ambient_alpha=170)
+
 # ------------------------------------------------------------------ dial
-def ticks(accent):
+ORBIT_DOTS = 8  # FaceStyle.HAND_ORBIT_DOTS: draws its own dotted orbits instead of hour markers
+
+def ticks(major, color):
     out = []
     for i in range(12):
-        major = i % 3 == 0
+        if (i % 3 == 0) != major:
+            continue
         w, h = (8, 26) if major else (4, 16)
-        color = accent if major else "#FFBDBDBD"
         out.append(f'''<PartDraw x="0" y="0" width="{W}" height="{W}" angle="{i*30}" pivotX="0.5" pivotY="0.5">
   <RoundRectangle x="{C - w//2}" y="8" width="{w}" height="{h}" cornerRadiusX="{w//2}" cornerRadiusY="{w//2}">
     <Fill color="{color}" />
@@ -170,8 +230,10 @@ def ticks(accent):
 </PartDraw>''')
     return "\n".join(out)
 
+DIAL_ON = all_of(f"{FIELD['clockStyle']} != 0", f"{FIELD['handStyle']} != {ORBIT_DOTS}")
 dial = "<!-- Hour markers for the analog styles (dimmed in always-on) -->\n" + flat_condition(
-    "dial", [(f"dial{a}", all_of(f"{FIELD['clockStyle']} != 0", is_("accent", a)), ticks(col)) for a, col in enumerate(ACCENTS)],
+    "dialMinor", [("dialMinor", DIAL_ON, ticks(False, "#FFBDBDBD"))], ambient_alpha=110) + "\n" + flat_condition(
+    "dial", [(f"dial{a}", all_of(DIAL_ON, is_("accent", a)), ticks(True, col)) for a, col in enumerate(ACCENTS)],
     ambient_alpha=110)
 
 # ------------------------------------------------------------------ glucose ring
@@ -231,11 +293,11 @@ ring_layer = "<!-- Glucose ring: top gauge or halo, in the current glucose colou
 # ------------------------------------------------------------------ glucose number
 GX, GY, GW, GH = 95, 96, 260, 106  # glucose number area
 
-def title_text(y, h, size, x=0, w=260, align="CENTER"):
-    return text_part(x, y, w, h, size, "#FFBDBDBD", "[COMPLICATION.TITLE]", align, "NORMAL")
+def title_text(y, h, size, x=0, w=260, align="CENTER", family="SYNC_TO_DEVICE"):
+    return text_part(x, y, w, h, size, "#FFBDBDBD", "[COMPLICATION.TITLE]", align, "NORMAL", family)
 
-def glucose_text(color):
-    return text_part(0, 0, 260, 74, 66, color, "[COMPLICATION.TEXT]")
+def glucose_text(color, family="SYNC_TO_DEVICE", size=66):
+    return text_part(0, 0, 260, 74, size, color, "[COMPLICATION.TEXT]", family=family)
 
 def range_bar(pal):
     return f'''<PartDraw x="40" y="66" width="180" height="6">
@@ -260,29 +322,48 @@ range_marker = f'''<PartDraw x="34" y="63" width="12" height="12">
   </Ellipse>
 </PartDraw>'''
 
-def glucose_block(style, pal, color, stale):
-    if style == 2:  # compact
-        return "\n".join([
-            text_part(0, 16, 150, 62, 50, color, "[COMPLICATION.TEXT]", "END"),
-            title_text(30, 36, 22, x=160, w=100, align="START"),
-        ])
-    if style == 1:  # large + range bar
-        parts = [text_part(0, 0, 260, 64, 56, color, "[COMPLICATION.TEXT]"), range_bar(pal)]
-        if not stale:
-            parts.append(range_marker)
-        parts.append(title_text(76, 30, 22))
-        return "\n".join(parts)
-    return "\n".join([glucose_text(color), title_text(72, 34, 26)])
+def area(name, body):
+    """Condition sized to the glucose area."""
+    return body.replace(f'width="{W}" height="{W}">', f'width="{GW}" height="{GH}">', 1)
 
-glucose_branches = []
-for style in (0, 1, 2):
+# Range bar (style "Large + bar"): per colour theme, marker hidden when stale.
+bar_branches = []
+for t, pal in enumerate(GLUCOSE_COLORS):
+    bar_branches.append((f"bar{t}_stale", all_of(is_("glucoseStyle", 1), is_("glucoseColors", t), f"{V} &gt; 3"), range_bar(pal)))
+    bar_branches.append((f"bar{t}", all_of(is_("glucoseStyle", 1), is_("glucoseColors", t)), range_bar(pal) + "\n" + range_marker))
+
+# Title ("+0.2 3m"): grey, per font x glucose style.
+TITLE_SPOTS = [  # (x, y, w, h, size, align) per glucose style
+    (0, 72, 260, 34, 26, "CENTER"), (0, 76, 260, 30, 22, "CENTER"), (160, 30, 100, 36, 22, "START")]
+title_branches = []
+for f, (fam, _, _) in enumerate(TIME_FONTS):
+    k = font_scale(f, 0.8, 1.1)
+    for g, (x, y, w, h, size, align) in enumerate(TITLE_SPOTS):
+        title_branches.append((f"title{f}_{g}", all_of(font_used(f), is_("glucoseStyle", g)),
+                               title_text(y, h, round(size * k), x, w, align, fam)))
+
+# Number: drawn once per font x colour theme x state at the "Large" size; the group around it
+# moves and shrinks it for the other glucose styles (1: smaller, 2: compact, left of the title).
+num_branches = []
+for f, (fam, _, _) in enumerate(TIME_FONTS):
+    size = round(66 * font_scale(f, 0.6, 1.12))
     for t, pal in enumerate(GLUCOSE_COLORS):
         for state, idx, test in STATES:
-            glucose_branches.append((f"g{style}_{t}_{state}", all_of(is_("glucoseStyle", style), is_("glucoseColors", t), test),
-                                     glucose_block(style, pal, pal[idx], state == "stale")))
-glucose_layer = f'''<!-- Glucose number: style x colour theme x state -->
+            num_branches.append((f"n{f}_{t}_{state}", all_of(font_used(f), is_("glucoseColors", t), test),
+                                 glucose_text(pal[idx], fam, size)))
+_g = FIELD["glucoseStyle"]
+glucose_layer = f'''<!-- Glucose number and title, in the GlucoFace text font (the time font unless set to system) -->
 <Group name="glucose" x="{GX}" y="{GY}" width="{GW}" height="{GH}">
-{ind(flat_condition("glucoseInner", glucose_branches, default=glucose_block(0, GLUCOSE_COLORS[0], GLUCOSE_COLORS[0][1], False)).replace(f'width="{W}" height="{W}">', f'width="{GW}" height="{GH}">', 1), 2)}
+{ind(area("bar", flat_condition("glucoseBar", bar_branches)), 2)}
+{ind(area("title", flat_condition("glucoseTitle", title_branches, default=title_text(72, 34, 26))), 2)}
+  <Group name="glucoseNumber" x="0" y="0" width="{GW}" height="{GH}" pivotX="0.5" pivotY="0">
+    <!-- glucose style 0 / 1 / 2: scale 1 / 0.85 / 0.76, compact moves left and down -->
+    <Transform target="scaleX" value="1 - 0.183 * {_g} + 0.031 * {_g} * {_g}" />
+    <Transform target="scaleY" value="1 - 0.183 * {_g} + 0.031 * {_g} * {_g}" />
+    <Transform target="x" value="-27.5 * {_g} * ({_g} - 1)" />
+    <Transform target="y" value="8 * {_g} * ({_g} - 1)" />
+{ind(area("number", flat_condition("glucoseNumberInner", num_branches, default=glucose_text(GLUCOSE_COLORS[0][1]))), 4)}
+  </Group>
 </Group>'''
 
 # ------------------------------------------------------------------ hands
@@ -363,21 +444,52 @@ def planet(name, expr, radius, size, color, ring=False):
 HOUR = "[HOUR_0_11] * 30 + [MINUTE] * 0.5"
 MINUTE = "[MINUTE] * 6"
 
-def orbit_hands(accent):
-    return f'''<!-- Orbits: no hands, the hour and minute are planets on two orbits -->
-<PartDraw x="0" y="0" width="{W}" height="{W}">
+ORBIT_RING = f'''<PartDraw x="0" y="0" width="{W}" height="{W}">
   <Ellipse x="{C - 112}" y="{C - 112}" width="224" height="224">
     <Stroke color="#40FFFFFF" thickness="2" />
   </Ellipse>
   <Ellipse x="{C - 178}" y="{C - 178}" width="356" height="356">
     <Stroke color="#40FFFFFF" thickness="2" />
   </Ellipse>
-  <Ellipse x="{C - 7}" y="{C - 7}" width="14" height="14">
+</PartDraw>'''
+
+def dot(x, y, size, color):
+    return f'  <Ellipse x="{x - size / 2:g}" y="{y - size / 2:g}" width="{size}" height="{size}">\n    <Fill color="{color}" />\n  </Ellipse>'
+
+def dot_ring(radius, count, size, color, big_every=0, big_size=0, big_color=None):
+    dots = []
+    for i in range(count):
+        a = math.radians(i * 360 / count)
+        big = big_every and i % big_every == 0
+        dots.append(dot(round(C + radius * math.sin(a), 1), round(C - radius * math.cos(a), 1),
+                        big_size if big else size, (big_color or color) if big else color))
+    return f'<PartDraw x="0" y="0" width="{W}" height="{W}">\n' + "\n".join(dots) + "\n</PartDraw>"
+
+# Orbit · dots: the Orbit idea drawn in dots. 40-dot hour orbit, 60-dot minute orbit (bigger
+# dot every 5 minutes), the hour and minute are dot clusters travelling on them.
+ORBIT_DOT_RINGS = dot_ring(112, 40, 4, "#4DFFFFFF") + "\n" + dot_ring(178, 60, 4, "#4DFFFFFF", 5, 7, "#80FFFFFF")
+
+def cluster(name, expr, radius, size, gap, color, ring_count):
+    """A hexagonal cluster (centre + ring of ring_count dots) on an orbit."""
+    pts = [(0.0, 0.0)] + [(gap * math.sin(math.radians(k * 360 / ring_count)), -gap * math.cos(math.radians(k * 360 / ring_count)))
+                          for k in range(ring_count)]
+    dots = "\n".join(dot(round(C + x, 1), round(C - radius + y, 1), size, color) for x, y in pts)
+    return f'''<!-- {name} cluster -->
+<PartDraw x="0" y="0" width="{W}" height="{W}" pivotX="0.5" pivotY="0.5">
+  <Transform target="angle" value="{expr}" />
+{dots}
+</PartDraw>'''
+
+def centre_grid(color):
+    return f'<PartDraw x="0" y="0" width="{W}" height="{W}">\n' + "\n".join(
+        dot(C + dx * 7, C + dy * 7, 4, color) for dx in (-1, 0, 1) for dy in (-1, 0, 1)) + "\n</PartDraw>"
+
+def orbit_centre(accent):
+    return f'''<PartDraw x="{C - 7}" y="{C - 7}" width="14" height="14">
+  <Ellipse x="0" y="0" width="14" height="14">
     <Fill color="{accent}" />
   </Ellipse>
-</PartDraw>
-{planet("Hour", HOUR, 112, 22, "#FFFFFFFF")}
-{planet("Minute", MINUTE, 178, 16, accent, ring=True)}'''
+</PartDraw>'''
 
 square_cap = f'''<PartDraw x="{C-12}" y="{C-12}" width="24" height="24">
   <Rectangle x="0" y="0" width="24" height="24">
@@ -397,40 +509,35 @@ cap = f'''<PartDraw x="{C-9}" y="{C-9}" width="18" height="18">
   </Ellipse>
 </PartDraw>'''
 
-# Hand styles (FaceStyle.HAND_STYLES order); each takes the accent colour.
+WHITE = "#FFFFFFFF"
+# Hand styles (FaceStyle.HAND_STYLES order), split in layers so the accent only multiplies what
+# it colours: (decor: hidden in always-on, hour hand: white, minute hand(accent), cap: on top).
 HAND_STYLES = [
-    lambda a: bar_hand("Hour", HOUR, 12, 120, "#FFFFFFFF") + "\n" + bar_hand("Minute", MINUTE, 8, 180, a) + "\n" + cap,
-    lambda a: bar_hand("Hour", HOUR, 6, 115, "#FFFFFFFF", tail=24) + "\n" + bar_hand("Minute", MINUTE, 4, 188, a, tail=24) + "\n" + cap,
-    lambda a: bar_hand("Hour", HOUR, 16, 118, "#FFFFFFFF", outline=True) + "\n" + bar_hand("Minute", MINUTE, 12, 180, a, outline=True) + "\n" + cap,
-    lambda a: lollipop_hand("Hour", HOUR, 5, 112, 22, "#FFFFFFFF") + "\n" + lollipop_hand("Minute", MINUTE, 4, 182, 18, a) + "\n" + cap,
-    lambda a: dot_hand("Hour", HOUR, 12, 18, 24, 114, "#FFFFFFFF") + "\n" + dot_hand("Minute", MINUTE, 9, 15, 24, 189, a),
-    lambda a: slab_hand("Hour", HOUR, 26, 112, 30, "#FFFFFFFF", 8) + "\n" + slab_hand("Minute", MINUTE, 14, 186, 40, a, 4) + "\n" + square_cap,
-    lambda a: comet_hand("Hour", HOUR, 10, 112, 18, "#FFFFFFFF") + "\n" + comet_hand("Minute", MINUTE, 8, 182, 16, a),
-    orbit_hands,
+    ("", bar_hand("Hour", HOUR, 12, 120, WHITE), lambda a: bar_hand("Minute", MINUTE, 8, 180, a), cap),
+    ("", bar_hand("Hour", HOUR, 6, 115, WHITE, tail=24), lambda a: bar_hand("Minute", MINUTE, 4, 188, a, tail=24), cap),
+    ("", bar_hand("Hour", HOUR, 16, 118, WHITE, outline=True), lambda a: bar_hand("Minute", MINUTE, 12, 180, a, outline=True), cap),
+    ("", lollipop_hand("Hour", HOUR, 5, 112, 22, WHITE), lambda a: lollipop_hand("Minute", MINUTE, 4, 182, 18, a), cap),
+    ("", dot_hand("Hour", HOUR, 12, 18, 24, 114, WHITE), lambda a: dot_hand("Minute", MINUTE, 9, 15, 24, 189, a), ""),
+    ("", slab_hand("Hour", HOUR, 26, 112, 30, WHITE, 8), lambda a: slab_hand("Minute", MINUTE, 14, 186, 40, a, 4), square_cap),
+    ("", comet_hand("Hour", HOUR, 10, 112, 18, WHITE), lambda a: comet_hand("Minute", MINUTE, 8, 182, 16, a), ""),
+    (ORBIT_RING, planet("Hour", HOUR, 112, 22, WHITE),
+     lambda a: planet("Minute", MINUTE, 178, 16, a, ring=True) + "\n" + orbit_centre(a), ""),
+    (ORBIT_DOT_RINGS, cluster("Hour", HOUR, 112, 7, 9, WHITE, 6),
+     lambda a: cluster("Minute", MINUTE, 178, 6, 7, a, 4) + "\n" + centre_grid(a), ""),
 ]
-hands = "<!-- Analog hands: hand style x accent (analog and analog + digital) -->\n" + flat_condition("hands", [
-    (f"hands{h}_{a}", all_of(f"{FIELD['clockStyle']} != 0", is_("handStyle", h), is_("accent", a)), make(col))
-    for h, make in enumerate(HAND_STYLES) for a, col in enumerate(ACCENTS)
+ANALOG = f"{FIELD['clockStyle']} != 0"
+hands = "<!-- Analog hands (analog and analog + digital): decor, hour, minute x accent, cap -->\n" + "\n".join([
+    flat_condition("handsDecor", [(f"decor{h}", all_of(ANALOG, is_("handStyle", h)), d)
+                                  for h, (d, _, _, _) in enumerate(HAND_STYLES) if d], ambient_alpha=0),
+    flat_condition("hourHand", [(f"hour{h}", all_of(ANALOG, is_("handStyle", h)), hr)
+                                for h, (_, hr, _, _) in enumerate(HAND_STYLES)]),
+    flat_condition("minuteHand", [(f"minute{h}_{a}", all_of(ANALOG, are(handStyle=h, accent=a)), make(col))
+                                  for h, (_, _, make, _) in enumerate(HAND_STYLES) for a, col in enumerate(ACCENTS)]),
+    flat_condition("handCap", [(f"cap{h}", all_of(ANALOG, is_("handStyle", h)), cp)
+                               for h, (_, _, _, cp) in enumerate(HAND_STYLES) if cp]),
 ])
 
 # ------------------------------------------------------------------ digital time
-# (font family, size for digital, size for analog + digital) in FaceStyle.TIME_FONTS order.
-# Sizes differ because the fonts differ in width; all fit between the edge arcs.
-# Bundled fonts live in res/font (OFL, digits and colon only); licences in watchface/fonts/.
-TIME_FONTS = [
-    ("SYNC_TO_DEVICE", 84, 52),
-    ("time_digital", 70, 44),   # Orbitron
-    ("time_tall", 104, 64),     # Bebas Neue
-    ("time_mono", 76, 48),      # Space Mono
-    ("time_rounded", 82, 52),   # Comfortaa
-    ("time_dots", 82, 52),      # Doto: dot matrix
-    ("time_pixel", 74, 46),     # Silkscreen: pixel
-    ("time_brutal", 58, 37),    # Rubik Mono One: heavy, brutalist
-    ("time_neon", 68, 43),      # Monoton: neon lines, cosmic retro
-    ("time_wide", 62, 39),      # Michroma: wide, space-age
-    ("time_hairline", 76, 48),  # Bungee Hairline: ultra thin
-]
-
 def time_text(y, h, family, size, color):
     weight = ' weight="BOLD"' if family == "SYNC_TO_DEVICE" else ""
     return f'''<DigitalClock x="0" y="{y}" width="{W}" height="{h}">
@@ -450,26 +557,77 @@ time_layer = "<!-- Digital time: font x accent (digital) and font (analog + digi
 ] + [("analogOnly", is_("clockStyle", 1), NOTHING)], default=DEFAULT_TIME)
 
 # ------------------------------------------------------------------ seconds
-second_hand = f'''<!-- Second hand -->
-<PartDraw x="0" y="0" width="{W}" height="{W}" pivotX="0.5" pivotY="0.5">
-  <Transform target="angle" value="[SECOND] * 6" />
-  <RoundRectangle x="{C - 1}" y="{C - 195}" width="3" height="225" cornerRadiusX="1" cornerRadiusY="1">
-    <Fill color="#FFFF7043" />
-  </RoundRectangle>
-</PartDraw>
-<PartDraw x="{C-5}" y="{C-5}" width="10" height="10">
-  <Ellipse x="0" y="0" width="10" height="10">
-    <Fill color="#FFFF7043" />
+SECOND = "[SECOND] * 6"
+
+def needle(color, w, length, tail, rounded=True):
+    shape = "RoundRectangle" if rounded else "Rectangle"
+    corners = f' cornerRadiusX="{w / 2:g}" cornerRadiusY="{w / 2:g}"' if rounded else ""
+    return f'''<PartDraw x="0" y="0" width="{W}" height="{W}" pivotX="0.5" pivotY="0.5">
+  <Transform target="angle" value="{SECOND}" />
+  <{shape} x="{C - w / 2:g}" y="{C - length}" width="{w}" height="{length + tail}"{corners}>
+    <Fill color="{color}" />
+  </{shape}>
+</PartDraw>'''
+
+def centre_dot(color, size=10):
+    return f'''<PartDraw x="{C - size // 2}" y="{C - size // 2}" width="{size}" height="{size}">
+  <Ellipse x="0" y="0" width="{size}" height="{size}">
+    <Fill color="{color}" />
   </Ellipse>
 </PartDraw>'''
-digital_seconds = '''<DigitalClock x="190" y="292" width="70" height="30">
+
+def ring_tip(color, radius, size):
+    """Hollow ring near the tip (Outline seconds)."""
+    return f'''<PartDraw x="0" y="0" width="{W}" height="{W}" pivotX="0.5" pivotY="0.5">
+  <Transform target="angle" value="{SECOND}" />
+  <Ellipse x="{C - size // 2}" y="{C - radius - size // 2}" width="{size}" height="{size}">
+    <Stroke color="{color}" thickness="2" />
+  </Ellipse>
+</PartDraw>'''
+
+def seconds_trail(color):
+    """Orbit · dots seconds: one dot lights up per second on a 60-dot ring, with a fading trail."""
+    parts = []
+    for back, size, alpha in ((12, 4, "59"), (6, 6, "A6"), (0, 8, "FF")):
+        parts.append(f'''<PartDraw x="0" y="0" width="{W}" height="{W}" pivotX="0.5" pivotY="0.5">
+  <Transform target="angle" value="{SECOND} - {back}" />
+{dot(C, C - 202, size, "#" + alpha + color[3:])}
+</PartDraw>''')
+    return "\n".join(parts)
+
+# Seconds per hand style (HAND_STYLES order), in a light tint of the accent.
+SECOND_HANDS = [
+    lambda c: needle(c, 3, 195, 30) + "\n" + centre_dot(c),
+    lambda c: needle(c, 2, 200, 30) + "\n" + centre_dot(c, 6),
+    lambda c: needle(c, 2, 160, 30) + "\n" + ring_tip(c, 176, 16) + "\n" + centre_dot(c, 8),
+    lambda c: needle(c, 2, 180, 24) + "\n" + lollipop_hand("Second", SECOND, 2, 200, 14, c).split("\n", 1)[1] + "\n" + centre_dot(c, 8),
+    lambda c: dot_hand("Second", SECOND, 5, 12, 24, 198, c),
+    lambda c: needle(c, 4, 196, 40, rounded=False) + "\n" + f'''<PartDraw x="{C - 6}" y="{C - 6}" width="12" height="12">
+  <Rectangle x="0" y="0" width="12" height="12">
+    <Fill color="{c}" />
+  </Rectangle>
+</PartDraw>''',
+    lambda c: comet_hand("Second", SECOND, 4, 196, 10, c),
+    lambda c: planet("Second", SECOND, 200, 10, c),
+    seconds_trail,
+]
+
+def digital_seconds(family, size):
+    weight = ' weight="NORMAL"' if family == "SYNC_TO_DEVICE" else ""
+    return f'''<DigitalClock x="190" y="292" width="70" height="30">
   <TimeText x="0" y="0" width="70" height="30" format="ss" align="CENTER">
-    <Font family="SYNC_TO_DEVICE" size="24" weight="NORMAL" color="#FFBDBDBD" />
+    <Font family="{family}" size="{size}"{weight} color="#FFBDBDBD" />
   </TimeText>
 </DigitalClock>'''
-seconds = "<!-- Seconds (off by default: a redraw every second costs battery) -->\n" + flat_condition("seconds", [
-    ("digitalSeconds", all_of(is_("seconds", 1), is_("clockStyle", 0)), digital_seconds),
-    ("analogSeconds", all_of(is_("seconds", 1), f"{FIELD['clockStyle']} != 0"), second_hand),
+
+SECONDS_RING = dot_ring(202, 60, 3, "#33FFFFFF")  # Orbit · dots: the ring the lit second dot runs on
+seconds = "<!-- Seconds (off by default: a redraw every second costs battery) -->\n" + flat_condition("secondsRing", [
+    ("secondsRing", all_of(is_("seconds", 1), ANALOG, is_("handStyle", ORBIT_DOTS)), SECONDS_RING)], ambient_alpha=0) + "\n" + flat_condition("seconds", [
+    (f"digitalSeconds{f}", all_of(is_("seconds", 1), is_("clockStyle", 0), is_("timeFont", f)),
+     digital_seconds(fam, round(24 * font_scale(f, 0.75, 1.15)))) for f, (fam, _, _) in enumerate(TIME_FONTS)
+] + [
+    (f"sec{h}_{a}", all_of(is_("seconds", 1), ANALOG, are(handStyle=h, accent=a)), make(tint(col)))
+    for h, make in enumerate(SECOND_HANDS) for a, col in enumerate(ACCENTS)
 ], ambient_alpha=0)
 
 # ------------------------------------------------------------------ night mode
@@ -512,7 +670,7 @@ main_slot = f'''<!--
   </Complication>
   <!-- Another provider in this slot (e.g. xDrip+'s complication): plain default look -->
   <Complication type="SHORT_TEXT">
-{ind(date, 4)}
+{ind(PLAIN_DATE, 4)}
     <Group name="glucoseText" x="{GX}" y="{GY}" width="{GW}" height="{GH}">
 {ind(glucose_text("#FFFFFFFF"), 6)}
 {ind(title_text(72, 34, 26), 6)}
@@ -586,8 +744,6 @@ calendar_slot = '''<ComplicationSlot slotId="3" x="90" y="370" width="270" heigh
     </PartText>
   </Complication>
 </ComplicationSlot>'''
-
-import math
 
 def arc_slot(slot_id, side):
     """
@@ -735,4 +891,6 @@ for _cond in _root.iter("Condition"):
 assert "[CONFIGURATION." not in xml, "the face has no user configurations any more (style comes from the phone)"
 assert "[COMPLICATION." not in xml.split("<Scene")[0], "complication data used outside a slot"
 
+# Half indentation: the file is big (many branches) and only machines read it.
+xml = "\n".join(" " * ((len(l) - len(l.lstrip(" "))) // 2) + l.lstrip(" ") for l in xml.split("\n"))
 open(out, "w").write(xml)
