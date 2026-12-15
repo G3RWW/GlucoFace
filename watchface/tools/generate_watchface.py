@@ -202,8 +202,9 @@ BACKGROUNDS = [
     </Fill>
   </Rectangle>
 </PartDraw>'''),
-    # 2: photo picked in the phone app. The photo slot under this one draws it (a RANGED_VALUE
-    # can't carry an image a face can read); here we only darken it so text stays readable.
+    # 2: your photos, picked in the watch face editor (Customise on the watch, or Galaxy
+    # Wearable). The photo layer under this slot draws them (photo_layer); here we only darken
+    # them so text stays readable.
     (2, scrim),
     # 3: bundled GIF (res/drawable/bg_anim.gif). Plays once on wake / tap, never loops.
     (3, f'''<PartAnimatedImage x="0" y="0" width="{W}" height="{W}">
@@ -664,34 +665,20 @@ night = "<!-- Night mode: dark veil between the chosen hours (always-on is dim a
     (f"night{i}", all_of(is_("nightMode", i), f"([HOUR_0_23] &gt;= {a} || [HOUR_0_23] &lt; {b})"), veil) for i, a, b in NIGHT_HOURS
 ] + [("nightAlways", is_("nightMode", 4), veil)], ambient_alpha=0)
 
-# ------------------------------------------------------------------ photo slot
-PHOTO_PROVIDER = "com.g3rww.glucoface/com.g3rww.glucoface.complication.PhotoComplicationService"
-photo_slot = f'''<!--
-  Background photo from the phone app's face builder, under everything else. WFF lets a face
-  read an image only from SMALL_IMAGE / LONG_TEXT / PHOTO_IMAGE complications, not from the
-  glucose RANGED_VALUE, so the watch app serves the photo from its own data source. It is empty
-  unless "My photo" is the background; the main slot's other backgrounds are opaque and cover it.
-  Slot id 8 (not a reused id) so no complication picked earlier for another slot lands here.
-  Customisable as a way out: if the watch drops the default, pick "Background photo (GlucoFace)"
-  for it in Customise. SMALL_IMAGE comes first: Samsung's editor doesn't list third-party
-  PHOTO_IMAGE sources (only its own, e.g. the media controller), so the photo travels as a
-  full-size SMALL_IMAGE of type PHOTO. PHOTO_IMAGE stays for editors that do list it.
--->
-<ComplicationSlot slotId="8" x="0" y="0" width="{W}" height="{W}" supportedTypes="SMALL_IMAGE PHOTO_IMAGE" isCustomizable="TRUE">
+# ------------------------------------------------------------------ photo layer
+# How the background photo worked from the start (and works again since 2.8.5): WFF's own
+# Photos element with a PhotosConfiguration. The user picks photos in the watch face editor;
+# the system keeps them. 2.6-2.8.4 sent the photo from the phone app through a complication
+# instead (SMALL_IMAGE on the glucose slot, then a PHOTO_IMAGE / SMALL_IMAGE slot): Samsung's
+# watch never drew it, so that route is gone. This layer sits under the main slot, whose other
+# backgrounds are opaque and cover it; with "My photo" the main slot only darkens it.
+photo_layer = f'''<!-- Background photos from the watch face editor (shown with the "My photo" background) -->
+<Group name="photos" x="0" y="0" width="{W}" height="{W}">
   <Variant mode="AMBIENT" target="alpha" value="0" />
-  <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SMALL_IMAGE" primaryProvider="{PHOTO_PROVIDER}" primaryProviderType="SMALL_IMAGE" />
-  <BoundingBox x="0" y="0" width="{W}" height="{W}" />
-  <Complication type="SMALL_IMAGE">
-    <PartImage x="0" y="0" width="{W}" height="{W}">
-      <Image resource="[COMPLICATION.SMALL_IMAGE]" />
-    </PartImage>
-  </Complication>
-  <Complication type="PHOTO_IMAGE">
-    <PartImage x="0" y="0" width="{W}" height="{W}">
-      <Image resource="[COMPLICATION.PHOTO_IMAGE]" />
-    </PartImage>
-  </Complication>
-</ComplicationSlot>'''
+  <PartImage x="0" y="0" width="{W}" height="{W}">
+    <Photos source="[CONFIGURATION.bgPhotos]" defaultImageResource="bg_default" change="TAP ON_VISIBLE" changeAfterEvery="3" />
+  </PartImage>
+</Group>'''
 
 # ------------------------------------------------------------------ main slot
 main_slot = f'''<!--
@@ -888,9 +875,9 @@ extras = f'''<!--
 {small_slot(1, 100, "WATCH_BATTERY", "RANGED_VALUE")}
 {small_slot(2, 230, "STEP_COUNT", "SHORT_TEXT")}
 {calendar_slot}
-<!-- Edge arc on the lower left: empty by default. (The right one made way for the photo slot:
-     a face may have 8 slots.) -->
+<!-- Edge arcs on the lower left / right: empty by default -->
 {arc_slot(4, "left")}
+{arc_slot(5, "right")}
 <!-- Upper sides: weather and heart rate -->
 {compact_slot(6, 24, "EMPTY", "SHORT_TEXT")}
 {compact_slot(7, 356, "HEART_RATE", "SHORT_TEXT")}'''
@@ -906,16 +893,20 @@ xml = f'''<?xml version="1.0" encoding="utf-8"?>
   The look is set in the phone app (Watch face builder) and arrives with the glucose data.
 
   Slots:  0 glucose + whole look (GlucoFace app, full screen)   1 battery   2 steps
-          3 next calendar event   4 left edge arc (empty)
+          3 next calendar event   4 / 5 left / right edge arcs (empty)
           6 top left (weather, you pick the app)   7 top right (heart rate)
-          8 background photo (GlucoFace app, under everything)
+  Background photos: picked in the watch face editor (PhotosConfiguration "bgPhotos").
 -->
 <WatchFace width="{W}" height="{W}">
   <Metadata key="CLOCK_TYPE" value="DIGITAL" />
   <Metadata key="PREVIEW_TIME" value="10:08:32" />
 
+  <UserConfigurations>
+    <PhotosConfiguration id="bgPhotos" configType="MULTIPLE" />
+  </UserConfigurations>
+
   <Scene backgroundColor="#FF000000">
-{ind(photo_slot, 4)}
+{ind(photo_layer, 4)}
 
 {ind(main_slot, 4)}
 
@@ -946,7 +937,9 @@ for _cond in _root.iter("Condition"):
     _names = {e.get("name") for e in _cond.iter("Expression")}
     for _cmp in _cond.findall("Compare"):
         assert _cmp.get("expression") in _names, f"Compare uses undefined expression {_cmp.get('expression')}"
-assert "[CONFIGURATION." not in xml, "the face has no user configurations any more (style comes from the phone)"
+# The style comes from the phone; the only editor setting is the background photos.
+assert set(re.findall(r"\[CONFIGURATION\.(\w+)\]", xml)) <= {"bgPhotos"}, "only the photos setting may be a user configuration"
+assert len(list(_root.iter("PhotosConfiguration"))) == 1 and not list(_root.iter("ListConfiguration")), "one PhotosConfiguration, nothing else"
 assert "[COMPLICATION." not in xml.split("<Scene")[0], "complication data used outside a slot"
 
 # Half indentation: the file is big (many branches) and only machines read it.
