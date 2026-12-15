@@ -5,20 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>GlucoFace</title>
   <meta name="description" content="A battery-friendly glucose watch face for Wear OS 6, with xDrip+ or Nightscout, alerts with your own vibrations, and tiles. Free and open source.">
+  <meta property="og:title" content="GlucoFace: glucose at a glance">
+  <meta property="og:description" content="A battery-friendly glucose watch face and apps for Wear OS 6. xDrip+ or Nightscout. Free and open source.">
+  <meta property="og:image" content="https://g3rww.github.io/GlucoFace/img/now.webp">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Doto:wght@900&family=Space+Grotesk:wght@400;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg: #12041C; --card: #200A30; --raised: #2A1238; --text: #F7EEF8; --muted: #BB99B5;
-      --line: #8E6C9E; --accent: #E0B0FF; --low: #FF3B5C; --in: #5CE1FF; --high: #FFD43B;
+      --line: #8E6C9E; --accent: #E0B0FF; --low: #FF3B5C; --in: #5CE1FF; --high: #FFD43B; --ok: #4ADE80;
+      --sys: #1C1B22; --sys2: #2A2932; --systext: #ECEAF2; --sysmuted: #A6A3B3; --sysaccent: #8AB4F8;
       --sans: "Space Grotesk", system-ui, sans-serif; --mono: "Space Mono", ui-monospace, monospace;
       --dots: "Doto", "Space Mono", monospace;
     }
     * { box-sizing: border-box; }
-    html { -webkit-text-size-adjust: 100%; }
+    html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
     body {
-      margin: 0; background: var(--bg); color: var(--text); font: 17px/1.55 var(--sans);
+      margin: 0; background: var(--bg); color: var(--text); font: 17px/1.55 var(--sans); overflow-x: hidden;
       background-image:
         radial-gradient(1px 1px at 12% 18%, #fff8 50%, transparent 51%),
         radial-gradient(1px 1px at 78% 12%, #fff6 50%, transparent 51%),
@@ -30,41 +34,181 @@
       background-attachment: fixed;
     }
     a { color: var(--accent); }
-    .wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
-    header { padding: 20px 0; }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
+    main.wrap { overflow-x: clip; }
+    header.wrap { padding-top: 20px; padding-bottom: 20px; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+    header nav { display: flex; gap: 18px; font: 700 13px var(--mono); letter-spacing: .1em; text-transform: uppercase; }
+    header nav a { color: var(--muted); text-decoration: none; }
+    header nav a:hover { color: var(--text); }
     .brand { font: 900 22px var(--dots); letter-spacing: .08em; color: var(--text); text-decoration: none; }
     .label { font: 700 12px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
 
-    .hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 40px; align-items: center; padding: 40px 0 64px; }
+    .hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 40px; align-items: center; padding: 32px 0 64px; }
     h1 { font: 900 clamp(48px, 9vw, 96px)/.95 var(--dots); letter-spacing: .02em; margin: 12px 0 20px; }
     .lead { font-size: 20px; color: var(--muted); max-width: 34ch; margin: 0 0 28px; }
     .lead b { color: var(--text); font-weight: 700; }
     .actions { display: flex; flex-wrap: wrap; gap: 12px; }
     .btn {
       display: inline-flex; align-items: center; gap: 10px; padding: 14px 22px; border: 2px solid var(--text);
-      font: 700 16px var(--sans); color: var(--text); text-decoration: none; background: transparent;
+      font: 700 16px var(--sans); color: var(--text); text-decoration: none; background: transparent; cursor: pointer;
+      transition: transform .15s, box-shadow .15s;
     }
     .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); box-shadow: 6px 6px 0 var(--text); }
     .btn.primary:hover { transform: translate(2px, 2px); box-shadow: 4px 4px 0 var(--text); }
-    .btn:focus-visible { outline: 3px solid var(--in); outline-offset: 3px; }
+    .btn:focus-visible, button:focus-visible { outline: 3px solid var(--in); outline-offset: 3px; }
     .meta { margin-top: 14px; font: 13px var(--mono); color: var(--muted); }
 
-    .watch { width: 100%; max-width: 400px; justify-self: center; aspect-ratio: 1; filter: drop-shadow(0 24px 60px #E0B0FF33); }
+    .hero-watch { position: relative; justify-self: center; width: 100%; max-width: 400px; }
+    .watch { width: 100%; aspect-ratio: 1; display: block; filter: drop-shadow(0 24px 60px #E0B0FF33); }
+    .hero-watch .orbit { position: absolute; inset: -6%; border: 2px dotted #E0B0FF44; border-radius: 50%; }
+    #hGlu { transition: opacity .35s; }
+    .pulse { transform-origin: 225px 190px; animation: pop .6s ease-out; }
+    @keyframes pop { 0% { opacity: .2; transform: scale(.96); } 100% { opacity: 1; transform: none; } }
 
     section { padding: 56px 0; border-top: 2px dotted var(--raised); }
-    h2 { font: 700 clamp(28px, 4vw, 40px)/1.1 var(--sans); margin: 8px 0 28px; }
+    h2 { font: 700 clamp(28px, 4vw, 40px)/1.1 var(--sans); margin: 8px 0 12px; }
+    .sub { color: var(--muted); margin: 0 0 28px; max-width: 62ch; }
     .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-    .card { background: var(--card); border: 2px solid var(--raised); padding: 22px; }
+    .card { background: var(--card); border: 2px solid var(--raised); padding: 22px; transition: border-color .2s, transform .2s; }
+    .card:hover { border-color: var(--line); transform: translateY(-3px); }
     .card h3 { margin: 10px 0 6px; font-size: 19px; }
     .card p { margin: 0; color: var(--muted); font-size: 15px; }
     .dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
-
-    ol.steps { list-style: none; padding: 0; margin: 0; counter-reset: s; display: grid; gap: 14px; }
-    ol.steps li { counter-increment: s; display: grid; grid-template-columns: 56px 1fr; gap: 16px; background: var(--card); border: 2px solid var(--raised); padding: 20px; }
-    ol.steps li::before { content: counter(s); font: 900 40px/1 var(--dots); color: var(--accent); }
-    ol.steps h3 { margin: 0 0 4px; font-size: 19px; }
-    ol.steps p { margin: 0; color: var(--muted); font-size: 15px; }
     code { font: 14px var(--mono); background: var(--raised); padding: 1px 6px; color: var(--text); }
+
+    /* Screens gallery */
+    .shots { display: grid; grid-template-columns: repeat(5, 1fr); gap: 22px 16px; list-style: none; padding: 0; margin: 0; }
+    .shots figure { margin: 0; text-align: center; }
+    .shots .ring { position: relative; border-radius: 50%; padding: 6px; background: linear-gradient(145deg, #4A3556, #1A0F22); box-shadow: 0 14px 36px #0008; transition: transform .25s; }
+    .shots .ring::after { content: ""; position: absolute; inset: 6px; border-radius: 50%; box-shadow: inset 0 0 0 1px #ffffff14; pointer-events: none; }
+    .shots img { display: block; width: 100%; height: auto; aspect-ratio: 1; border-radius: 50%; background: #000; }
+    .shots figure:hover .ring { transform: translateY(-4px) rotate(-2deg); }
+    .shots figcaption { margin-top: 10px; font-size: 14px; color: var(--muted); }
+    .shots figcaption b { display: block; color: var(--text); font-size: 15px; }
+
+    /* Tutorial */
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .tab {
+      display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--card); color: var(--muted);
+      border: 2px solid var(--raised); font: 700 14px var(--sans); cursor: pointer; position: relative; overflow: hidden;
+    }
+    .tab .n { font: 900 22px/1 var(--dots); color: var(--line); }
+    .tab[aria-selected="true"] { color: var(--text); border-color: var(--accent); }
+    .tab[aria-selected="true"] .n { color: var(--accent); }
+    .tab .bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--accent); }
+    .tut { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 20px; align-items: start; }
+    .stage { position: relative; background: radial-gradient(40rem 26rem at 50% 0%, #2A123899, transparent 70%), var(--card); border: 2px solid var(--raised); overflow: hidden; }
+    .canvas { position: absolute; left: 0; top: 0; width: 560px; height: 470px; transform-origin: 0 0; }
+    .scene { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity .35s, visibility .35s; }
+    .scene.on { opacity: 1; visibility: visible; }
+    .tut-text { background: var(--card); border: 2px solid var(--raised); padding: 22px; }
+    .tut-text h3 { margin: 0 0 6px; font-size: 22px; }
+    .tut-text > p { margin: 0 0 14px; color: var(--muted); font-size: 15px; }
+    .beats { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 6px; counter-reset: b; }
+    .beats li { counter-increment: b; display: grid; grid-template-columns: 26px 1fr; gap: 8px; padding: 8px 10px; font-size: 15px; color: var(--muted); border-left: 3px solid transparent; transition: background .25s, color .25s, border-color .25s; }
+    .beats li::before { content: counter(b); font: 700 13px/1.7 var(--mono); color: var(--line); }
+    .beats li.now { background: var(--raised); color: var(--text); border-left-color: var(--accent); }
+    .beats li.done { color: var(--text); }
+    .beats li.done::before { content: "✓"; color: var(--ok); }
+    .beats b { color: var(--text); }
+    .ctrl { display: flex; gap: 8px; flex-wrap: wrap; }
+    .ctrl button { flex: 1; min-width: 88px; padding: 10px 12px; background: transparent; color: var(--text); border: 2px solid var(--line); font: 700 14px var(--sans); cursor: pointer; }
+    .ctrl button:hover { border-color: var(--accent); }
+    .ctrl button.go { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+    .tut-note { font-size: 14px; color: var(--muted); margin: 18px 0 0; }
+    details.adb { margin-top: 18px; background: var(--card); border: 2px solid var(--raised); padding: 14px 18px; }
+    details.adb summary { cursor: pointer; font-weight: 700; }
+    details.adb pre { background: #0B0212; padding: 14px; overflow-x: auto; font: 13px/1.6 var(--mono); }
+
+    /* Devices inside the tutorial canvas (fixed pixel sizes; the canvas is scaled to fit) */
+    .phone { position: absolute; width: 214px; height: 430px; top: 20px; border-radius: 34px; background: #0A0A0E; border: 3px solid #4A3556; box-shadow: 0 20px 50px #000a, inset 0 0 0 6px #0A0A0E; overflow: hidden; }
+    .phone .scr { position: absolute; inset: 6px; border-radius: 28px; overflow: hidden; opacity: 0; transition: opacity .3s, transform .35s; transform: translateY(8px); }
+    .phone .scr.on { opacity: 1; transform: none; }
+    .phone .notch { position: absolute; top: 12px; left: 50%; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: #000; z-index: 5; box-shadow: 0 0 0 2px #222; }
+    .wt { position: absolute; width: 236px; height: 236px; border-radius: 50%; background: conic-gradient(from 0deg, #5B4466, #2A1A33, #5B4466, #2A1A33, #5B4466); padding: 12px; box-shadow: 0 20px 50px #000a; }
+    .wt::before, .wt::after { content: ""; position: absolute; right: -9px; width: 12px; height: 26px; background: #4A3556; border-radius: 4px; z-index: -1; }
+    .wt::before { top: 64px; } .wt::after { top: 146px; }
+    .wt .face { position: relative; width: 100%; height: 100%; border-radius: 50%; background: #000; overflow: hidden; }
+    .wt .scr { position: absolute; inset: 0; opacity: 0; transition: opacity .35s, transform .35s; transform: scale(.96); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+    .wt .scr.on { opacity: 1; transform: none; }
+
+    .sysui { background: var(--sys); color: var(--systext); font: 12px/1.35 system-ui, sans-serif; height: 100%; }
+    .appui { background: radial-gradient(18rem 12rem at 80% 0%, #3B0A46, transparent 70%), var(--bg); color: var(--text); font: 12px/1.35 var(--sans); height: 100%; }
+    .bar-top { height: 26px; display: flex; justify-content: space-between; align-items: center; padding: 6px 16px 0; font: 10px var(--sans); color: var(--sysmuted); }
+    .url { margin: 6px 10px; background: var(--sys2); border-radius: 16px; padding: 6px 10px; font-size: 10.5px; color: var(--sysmuted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .gh { padding: 8px 12px; }
+    .gh h4 { margin: 0; font-size: 15px; }
+    .tag { display: inline-block; margin: 4px 0 8px; padding: 1px 7px; border: 1px solid var(--ok); color: var(--ok); border-radius: 10px; font-size: 10px; }
+    .asset { display: flex; justify-content: space-between; gap: 6px; padding: 8px 6px; border-top: 1px solid #ffffff14; font-size: 11px; color: var(--sysaccent); }
+    .asset span:last-child { color: var(--sysmuted); }
+    .dl { position: absolute; left: 10px; right: 10px; bottom: 14px; background: var(--sys2); border-radius: 10px; padding: 9px 10px; font-size: 11px; opacity: 0; transform: translateY(16px); transition: .3s; }
+    .dl.on { opacity: 1; transform: none; }
+    .prog { height: 4px; background: #ffffff1c; border-radius: 2px; margin-top: 6px; overflow: hidden; }
+    .prog i { display: block; height: 100%; width: 0; background: var(--sysaccent); transition: width 1.6s linear; }
+    .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--sys2); border-radius: 22px 22px 0 0; padding: 18px 16px 22px; }
+    .shade { position: absolute; inset: 0; background: #0009; }
+    .appicon { width: 40px; height: 40px; border-radius: 12px; background: radial-gradient(circle at 35% 30%, #3B0A46, #12041C); border: 1px solid #E0B0FF66; display: grid; place-items: center; font: 900 15px var(--dots); color: var(--in); }
+    .sbtns { display: flex; justify-content: flex-end; gap: 18px; margin-top: 16px; font-weight: 700; color: var(--sysaccent); }
+    .center { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; gap: 10px; text-align: center; padding: 20px; }
+
+    .ahead { display: flex; align-items: center; gap: 8px; padding: 30px 14px 8px; font: 900 15px var(--dots); letter-spacing: .06em; }
+    .ahead .bk { width: 18px; height: 18px; border: 1.5px solid var(--text); display: grid; place-items: center; font: 11px var(--sans); }
+    .h2s { padding: 6px 14px 2px; font: 700 10px var(--mono); color: var(--accent); letter-spacing: .1em; }
+    .hint { padding: 0 14px; font-size: 9.5px; color: var(--muted); }
+    .fields { display: flex; gap: 6px; padding: 6px 14px 0; }
+    .fld { flex: 1; border: 1.5px solid var(--line); padding: 3px 7px 4px; min-height: 31px; transition: border-color .25s, background .25s; }
+    .fld small { display: block; font: 8px var(--mono); color: var(--muted); }
+    .fld span { font: 12px var(--mono); }
+    .fld.flash { border-color: var(--in); background: #5CE1FF1a; }
+    .abtn { margin: 8px 14px 0; background: var(--accent); color: var(--bg); text-align: center; padding: 8px; font: 700 12px var(--sans); }
+    .abtn.ol { background: transparent; color: var(--text); border: 1.5px solid var(--text); }
+    .status { margin: 8px 14px 0; font-size: 10.5px; color: var(--in); min-height: 28px; }
+    .aprog { margin: 6px 14px 0; height: 4px; background: var(--raised); }
+    .aprog i { display: block; height: 100%; width: 0; background: var(--accent); transition: width 2.6s linear; }
+    .tabsbar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-around; padding: 8px 0 12px; border-top: 1.5px dotted var(--line); font: 700 8px var(--mono); color: var(--muted); }
+    .tabsbar .sel { color: var(--text); }
+    .seg { display: flex; margin: 8px 14px 0; border: 1.5px solid var(--text); }
+    .seg span { flex: 1; text-align: center; padding: 6px 0; font: 700 10px var(--sans); transition: background .25s, color .25s; }
+    .seg span.sel { background: var(--accent); color: var(--bg); }
+    .row { display: flex; justify-content: space-between; align-items: center; padding: 9px 14px; border-bottom: 1px solid #ffffff12; }
+    .row small { display: block; color: var(--sysmuted); font-size: 9.5px; }
+    .sw { width: 30px; height: 17px; border-radius: 9px; background: #555; position: relative; flex: none; transition: background .25s; }
+    .sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: 50%; background: #ddd; transition: left .25s; }
+    .sw.on { background: var(--sysaccent); }
+    .sw.on::after { left: 15px; background: #fff; }
+    .xd { background: #212121; color: #eee; font: 12px/1.35 system-ui, sans-serif; height: 100%; }
+    .xd .top { background: #37474F; padding: 30px 14px 10px; font-weight: 700; }
+    .xd .sw.on { background: #26A69A; }
+
+    /* watch screens */
+    .wl { width: 100%; padding: 0 28px; font: 12px/1.3 system-ui, sans-serif; color: #eee; }
+    .wl .t { font-weight: 700; font-size: 13px; margin-bottom: 8px; color: #fff; }
+    .wl .it { background: #1E1E24; border-radius: 16px; padding: 8px 12px; margin: 4px 0; text-align: left; display: flex; justify-content: space-between; align-items: center; gap: 6px; transition: background .2s; }
+    .wl .it small { display: block; color: #aaa; font-size: 9.5px; }
+    .wl .it.hl { background: #33334A; }
+    .toast { position: absolute; left: 50%; bottom: 26px; transform: translate(-50%, 10px); background: #333; color: #fff; padding: 6px 12px; border-radius: 14px; font: 10.5px system-ui, sans-serif; white-space: nowrap; opacity: 0; transition: .3s; }
+    .toast.on { opacity: 1; transform: translate(-50%, 0); }
+    .code { font: 700 26px var(--mono); letter-spacing: .08em; color: #fff; margin: 4px 0; }
+    .wsmall { font: 10px system-ui, sans-serif; color: #aaa; }
+    .wdlg { position: absolute; inset: 0; background: #000d; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 30px; text-align: center; font: 12px/1.35 system-ui, sans-serif; color: #fff; opacity: 0; transition: .3s; }
+    .wdlg.on { opacity: 1; }
+    .wdlg .ok { margin-top: 12px; background: #8AB4F8; color: #000; border-radius: 16px; padding: 7px 22px; font-weight: 700; }
+    .carousel { display: flex; gap: 22px; transition: transform 1.4s cubic-bezier(.5, 0, .2, 1); }
+    .carousel > div { width: 120px; height: 120px; flex: none; border-radius: 50%; overflow: hidden; background: #111; border: 2px solid #333; transition: border-color .3s; }
+    .carousel > div.pick { border-color: var(--accent); }
+    .pname { margin-top: 10px; font: 11px system-ui, sans-serif; color: #ddd; }
+    .anaface { width: 100%; height: 100%; display: block; }
+
+    .beam { position: absolute; height: 2px; top: 230px; left: 252px; width: 66px; background-image: radial-gradient(circle, var(--in) 2px, transparent 2.5px); background-size: 12px 6px; background-repeat: repeat-x; opacity: 0; transition: opacity .3s; }
+    .beam.on { opacity: 1; animation: beam .6s linear infinite; }
+    @keyframes beam { to { background-position: 12px 0; } }
+    .finger { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: #ffffff55; border: 2px solid #fff; box-shadow: 0 4px 14px #0008; left: 280px; top: 520px; transition: left .45s cubic-bezier(.4, 0, .2, 1), top .45s cubic-bezier(.4, 0, .2, 1), transform .15s, opacity .3s; z-index: 50; pointer-events: none; }
+    .finger.press { transform: scale(.78); background: #ffffff99; }
+    .finger.hold::after { content: ""; position: absolute; inset: -10px; border-radius: 50%; border: 3px solid var(--accent); animation: hold 1s ease-out forwards; }
+    @keyframes hold { from { transform: scale(.6); opacity: 1; } to { transform: scale(1.8); opacity: 0; } }
+    .ripple { position: absolute; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%; border: 2px solid #fff; pointer-events: none; z-index: 49; animation: rip .55s ease-out forwards; }
+    @keyframes rip { from { transform: scale(.3); opacity: .9; } to { transform: scale(1.3); opacity: 0; } }
+    .instant, .instant * { transition: none !important; animation: none !important; }
 
     .warn { border: 2px solid var(--high); padding: 20px 22px; background: #FFD43B12; }
     .warn strong { color: var(--high); }
@@ -72,21 +216,42 @@
     .range span { height: 8px; }
     footer { padding: 40px 0 56px; color: var(--muted); font-size: 14px; border-top: 2px dotted var(--raised); }
 
+    .reveal { opacity: 0; transform: translateY(18px); transition: opacity .6s, transform .6s; }
+    .reveal.seen { opacity: 1; transform: none; }
+
+    @media (max-width: 900px) {
+      .tut { grid-template-columns: 1fr; }
+      .shots { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+    }
     @media (max-width: 820px) {
-      .hero { grid-template-columns: 1fr; padding-top: 16px; }
-      .watch { max-width: 300px; order: -1; }
+      .hero { grid-template-columns: 1fr; padding-top: 8px; }
+      .hero-watch { max-width: 300px; order: -1; }
       .grid { grid-template-columns: 1fr; }
+      header nav { display: none; }
+    }
+    @media (max-width: 520px) {
+      .shots { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 14px; padding-bottom: 10px; margin-right: -16px; padding-right: 16px; }
+      .shots li { flex: 0 0 62%; scroll-snap-align: center; }
+      .tab { padding: 8px 10px; font-size: 13px; }
+      .tab .t { display: none; }
     }
     @media (min-width: 821px) and (max-width: 1000px) { .grid { grid-template-columns: repeat(2, 1fr); } }
     @media (prefers-reduced-motion: no-preference) {
       .gauge { stroke-dashoffset: 100; animation: draw 1.4s .3s ease-out forwards; }
-      @keyframes draw { to { stroke-dashoffset: 45; } }
+      @keyframes draw { to { stroke-dashoffset: var(--gauge, 45); } }
+      .hero-watch .orbit { animation: spin 60s linear infinite; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .reveal { opacity: 1; transform: none; transition: none; }
     }
   </style>
 </head>
 <body>
   <header class="wrap">
     <a class="brand" href="#">GLUCOFACE</a>
+    <nav aria-label="Sections"><a href="#features">Features</a><a href="#screens">Screens</a><a href="#install">Install</a><a href="https://github.com/G3RWW/GlucoFace">GitHub</a></nav>
   </header>
 
   <main class="wrap">
@@ -102,55 +267,238 @@
         <div class="meta" id="version">Phone app + watch app · APKs from GitHub</div>
       </div>
 
-      <svg class="watch" viewBox="0 0 450 450" role="img" aria-label="GlucoFace on a round watch: glucose 6.4 and steady, time 14:32">
-        <defs>
-          <radialGradient id="sky" cx="35%" cy="25%" r="80%">
-            <stop offset="0" stop-color="#2A1238"/><stop offset="1" stop-color="#05030A"/>
-          </radialGradient>
-        </defs>
-        <circle cx="225" cy="225" r="222" fill="#3B2A44"/>
-        <circle cx="225" cy="225" r="208" fill="url(#sky)"/>
-        <g fill="#fff" opacity=".7">
-          <circle cx="120" cy="150" r="1.4"/><circle cx="330" cy="120" r="1.2"/><circle cx="300" cy="330" r="1.4"/>
-          <circle cx="150" cy="320" r="1"/><circle cx="360" cy="250" r="1.2"/><circle cx="90" cy="250" r="1"/>
-        </g>
-        <path d="M71.8 96.4 A200 200 0 0 1 378.2 96.4" fill="none" stroke="#2A1238" stroke-width="8" stroke-linecap="round"/>
-        <path class="gauge" d="M71.8 96.4 A200 200 0 0 1 378.2 96.4" fill="none" stroke="#5CE1FF" stroke-width="8" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="45"/>
-        <text x="225" y="138" text-anchor="middle" font-family="Space Mono, monospace" font-size="20" fill="#BB99B5" letter-spacing="2">MON 14 DEC</text>
-        <text x="225" y="212" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="72" fill="#5CE1FF">6.4→</text>
-        <text x="225" y="242" text-anchor="middle" font-family="Space Mono, monospace" font-size="18" fill="#BB99B5">+0.1 · 2m</text>
-        <text x="225" y="322" text-anchor="middle" font-family="Doto, monospace" font-weight="900" font-size="88" fill="#F7EEF8">14:32</text>
-        <text x="150" y="370" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="22" fill="#F7EEF8">82%</text>
-        <text x="300" y="370" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="22" fill="#F7EEF8">♥ 68</text>
-        <text x="225" y="402" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-size="18" fill="#BB99B5">14:00 Team call</text>
-      </svg>
+      <div class="hero-watch">
+        <div class="orbit" aria-hidden="true"></div>
+        <svg class="watch" viewBox="0 0 450 450" role="img" aria-label="GlucoFace on a round watch: glucose in mmol/L with a trend arrow above the time">
+          <defs>
+            <radialGradient id="sky" cx="35%" cy="25%" r="80%">
+              <stop offset="0" stop-color="#2A1238"/><stop offset="1" stop-color="#05030A"/>
+            </radialGradient>
+          </defs>
+          <circle cx="225" cy="225" r="222" fill="#3B2A44"/>
+          <circle cx="225" cy="225" r="208" fill="url(#sky)"/>
+          <g fill="#fff" opacity=".7">
+            <circle cx="120" cy="150" r="1.4"/><circle cx="330" cy="120" r="1.2"/><circle cx="300" cy="330" r="1.4"/>
+            <circle cx="150" cy="320" r="1"/><circle cx="360" cy="250" r="1.2"/><circle cx="90" cy="250" r="1"/>
+          </g>
+          <path d="M71.8 96.4 A200 200 0 0 1 378.2 96.4" fill="none" stroke="#2A1238" stroke-width="8" stroke-linecap="round"/>
+          <path id="hGauge" class="gauge" d="M71.8 96.4 A200 200 0 0 1 378.2 96.4" fill="none" stroke="#5CE1FF" stroke-width="8" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="45" style="transition: stroke-dashoffset 1s ease-out, stroke .6s"/>
+          <text id="hDate" x="225" y="138" text-anchor="middle" font-family="Space Mono, monospace" font-size="20" fill="#BB99B5" letter-spacing="2">MON 14 DEC</text>
+          <g id="hGlu"><text id="hVal" x="225" y="212" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="72" fill="#5CE1FF">6.4→</text></g>
+          <text id="hDelta" x="225" y="242" text-anchor="middle" font-family="Space Mono, monospace" font-size="18" fill="#BB99B5">+0.1 · 2m</text>
+          <text id="hTime" x="225" y="322" text-anchor="middle" font-family="Doto, monospace" font-weight="900" font-size="88" fill="#F7EEF8">14:32</text>
+          <text x="150" y="370" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="22" fill="#F7EEF8">82%</text>
+          <text x="300" y="370" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="22" fill="#F7EEF8">♥ 68</text>
+          <text x="225" y="402" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-size="18" fill="#BB99B5">Next: Team call</text>
+        </svg>
+      </div>
     </div>
 
     <section id="features" aria-labelledby="features-h">
       <div class="label">What it does</div>
       <h2 id="features-h">Made for wearing all day</h2>
+      <p class="sub">One watch face, one watch app, one phone app. They work together and stay out of the way.</p>
       <div class="grid">
-        <div class="card"><span class="dot" style="background:var(--in)"></span><h3>Barely touches the battery</h3><p>The face is drawn by Wear OS itself (Watch Face Format). The watch app only wakes when a new reading arrives, about every 5 minutes.</p></div>
-        <div class="card"><span class="dot" style="background:var(--low)"></span><h3>Alerts your way</h3><p>Low, high, urgent low and no-data alerts, each with its own vibration. Pick a pattern or tap out your own, up to 4 seconds.</p></div>
-        <div class="card"><span class="dot" style="background:var(--high)"></span><h3>Build your face</h3><p>Clock styles, fonts, colours, a glucose ring, night dimming, and up to seven complications: battery, steps, calendar, weather, heart rate.</p></div>
-        <div class="card"><span class="dot" style="background:var(--accent)"></span><h3>Tiles</h3><p>A glucose tile with a 3-hour graph and time in range, and a quick-actions tile to snooze alerts or sync, without opening the app.</p></div>
-        <div class="card"><span class="dot" style="background:var(--in)"></span><h3>xDrip+ or Nightscout</h3><p>Readings come from xDrip+ on your phone, or from your Nightscout site. mmol/L or mg/dL.</p></div>
-        <div class="card"><span class="dot" style="background:var(--accent)"></span><h3>Updates itself</h3><p>The phone app checks GitHub for new versions, and after updating it sends the new watch app and face to your watch.</p></div>
+        <div class="card reveal"><span class="dot" style="background:var(--in)"></span><h3>Barely touches the battery</h3><p>The face is drawn by Wear OS itself (Watch Face Format). The watch app only wakes when a new reading arrives, about every 5 minutes.</p></div>
+        <div class="card reveal"><span class="dot" style="background:var(--low)"></span><h3>Alerts your way</h3><p>Low, high, urgent low and no-data alerts, each with its own vibration. Pick a pattern or tap out your own, up to 4 seconds.</p></div>
+        <div class="card reveal"><span class="dot" style="background:var(--high)"></span><h3>Build your face</h3><p>Clock styles, fonts, colours, a glucose ring, night dimming, and up to seven complications: battery, steps, calendar, weather, heart rate.</p></div>
+        <div class="card reveal"><span class="dot" style="background:var(--accent)"></span><h3>Tiles</h3><p>A glucose tile with a 3-hour graph and time in range, and a quick-actions tile to snooze alerts or sync, without opening the app.</p></div>
+        <div class="card reveal"><span class="dot" style="background:var(--in)"></span><h3>xDrip+ or Nightscout</h3><p>Readings come from xDrip+ on your phone, or from your Nightscout site. mmol/L or mg/dL.</p></div>
+        <div class="card reveal"><span class="dot" style="background:var(--accent)"></span><h3>Updates itself</h3><p>The phone app checks GitHub for new versions, and after updating it sends the new watch app and face to your watch.</p></div>
       </div>
       <div class="range" aria-hidden="true"><span style="flex:1;background:var(--low)"></span><span style="flex:3;background:var(--in)"></span><span style="flex:1.5;background:var(--high)"></span></div>
       <div class="meta">Low · in range · high: the colours differ in lightness too, for colour-blind eyes.</div>
     </section>
 
+    <section id="screens" aria-labelledby="screens-h">
+      <div class="label">On your wrist</div>
+      <h2 id="screens-h">The watch app and tiles</h2>
+      <p class="sub">Turn the bezel or swipe to move between screens. Tiles are one swipe from the watch face.</p>
+      <ul class="shots">
+        <li class="reveal"><figure><div class="ring"><img src="img/now.webp" width="450" height="450" loading="lazy" alt="Watch app: glucose 7.4 mmol/L, steady, in range, with a short trend line"></div><figcaption><b>Now</b>Reading, trend and range</figcaption></figure></li>
+        <li class="reveal"><figure><div class="ring"><img src="img/graph.webp" width="450" height="450" loading="lazy" alt="Graph of the last 3 hours with 86% in range today"></div><figcaption><b>Last 3 hours</b>And time in range today</figcaption></figure></li>
+        <li class="reveal"><figure><div class="ring"><img src="img/high.webp" width="450" height="450" loading="lazy" alt="High alert: 14.2 rising, with Snooze and OK buttons"></div><figcaption><b>High alert</b>Snooze or dismiss</figcaption></figure></li>
+        <li class="reveal"><figure><div class="ring"><img src="img/tile-low.webp" width="450" height="450" loading="lazy" alt="Low alert tile: 3.6 falling, snooze 30 minutes or 1 hour"></div><figcaption><b>Low, on a tile</b>Snooze without opening the app</figcaption></figure></li>
+        <li class="reveal"><figure><div class="ring"><img src="img/nodata.webp" width="450" height="450" loading="lazy" alt="No data: last reading 7.4, 24 minutes ago, with Retry"></div><figcaption><b>No data</b>When the phone goes quiet</figcaption></figure></li>
+        <li class="reveal"><figure><div class="ring"><img src="img/tile-glucose.webp" width="450" height="450" loading="lazy" alt="Glucose tile with reading, graph, 86% in range and a Sync button"></div><figcaption><b>Glucose tile</b>Graph, time in range, sync</figcaption></figure></li>
+        <li class="reveal"><figure><div class="ring"><img src="img/tile-actions.webp" width="450" height="450" loading="lazy" alt="Quick actions tile: Snooze, Sync, Vibrate, Battery"></div><figcaption><b>Actions tile</b>Snooze, sync, battery</figcaption></figure></li>
+        <li class="reveal"><figure><div class="ring"><img src="img/vibration.webp" width="450" height="450" loading="lazy" alt="Vibration screen showing your own recorded pattern and Feel it button"></div><figcaption><b>Your vibration</b>Feel a pattern before you pick it</figcaption></figure></li>
+        <li class="reveal"><figure><div class="ring"><img src="img/snooze.webp" width="450" height="450" loading="lazy" alt="Snooze picker: 15 minutes, 30 minutes, 1 hour, 2 hours"></div><figcaption><b>Snooze</b>Turn the bezel to choose</figcaption></figure></li>
+        <li class="reveal"><figure><div class="ring"><img src="img/battery.webp" width="450" height="450" loading="lazy" alt="Watch battery 62%, 2.4% per hour, about 26 hours left"></div><figcaption><b>Battery</b>How long the watch will last</figcaption></figure></li>
+      </ul>
+    </section>
+
     <section id="install" aria-labelledby="install-h">
       <div class="label">Install</div>
-      <h2 id="install-h">Four steps, once</h2>
-      <ol class="steps">
-        <li><div><h3>Phone app</h3><p>On your phone, download <code>GlucoFace-…-phone.apk</code> from the <a href="https://github.com/G3RWW/GlucoFace/releases/latest">latest release</a> and open it. Android asks once to allow installs from your browser.</p></div></li>
-        <li><div><h3>Watch app</h3><p>Turn on <b>Wireless debugging</b> on the watch, then in the phone app tap <b>Face → Install watch app</b> and type the pairing code the watch shows. It's needed once: after that the phone keeps the watch app up to date. <a href="https://github.com/G3RWW/GlucoFace#install">Step-by-step guide</a>.</p></div></li>
-        <li><div><h3>Watch face</h3><p>Phone app → <b>Face</b> → <b>Update watch now</b>. Then long-press your watch face and choose GlucoFace.</p></div></li>
-        <li><div><h3>Your glucose</h3><p>Phone app → <b>Data</b>: choose xDrip+ or Nightscout, set your range, and send it to the watch.</p></div></li>
-      </ol>
-      <p class="meta">Needs Android 10+ on the phone and a Wear OS 6 watch. Built on a Galaxy Watch8 Classic.</p>
+      <h2 id="install-h">Five steps, once</h2>
+      <p class="sub">About ten minutes. After this, the phone app keeps itself, the watch app and the face up to date.</p>
+
+      <div class="tabs" role="tablist" aria-label="Install steps">
+        <button class="tab" role="tab" id="tab1" aria-controls="tp" aria-selected="true"><span class="n">1</span><span class="t">Phone app</span><i class="bar"></i></button>
+        <button class="tab" role="tab" id="tab2" aria-controls="tp" aria-selected="false" tabindex="-1"><span class="n">2</span><span class="t">Watch settings</span><i class="bar"></i></button>
+        <button class="tab" role="tab" id="tab3" aria-controls="tp" aria-selected="false" tabindex="-1"><span class="n">3</span><span class="t">Watch app</span><i class="bar"></i></button>
+        <button class="tab" role="tab" id="tab4" aria-controls="tp" aria-selected="false" tabindex="-1"><span class="n">4</span><span class="t">Watch face</span><i class="bar"></i></button>
+        <button class="tab" role="tab" id="tab5" aria-controls="tp" aria-selected="false" tabindex="-1"><span class="n">5</span><span class="t">Your glucose</span><i class="bar"></i></button>
+      </div>
+
+      <div class="tut">
+        <div class="stage" id="stage" aria-hidden="true">
+          <div class="canvas" id="canvas">
+
+            <!-- 1 · phone app -->
+            <div class="scene" data-scene="1">
+              <div class="phone" style="left:173px"><div class="notch"></div>
+                <div class="scr on" data-s="a"><div class="sysui">
+                  <div class="bar-top"><span>14:32</span><span>▾ ▮</span></div>
+                  <div class="url">github.com/G3RWW/GlucoFace/releases</div>
+                  <div class="gh"><h4>GlucoFace 2.5</h4><span class="tag">Latest</span>
+                    <div style="font-size:10.5px;color:var(--sysmuted);margin-bottom:8px">Assets 3</div>
+                    <div class="asset" id="p1apk"><span>GlucoFace-2.5-phone.apk</span><span>19 MB</span></div>
+                    <div class="asset"><span>GlucoFace-2.5-watch.apk</span><span>2 MB</span></div>
+                    <div class="asset"><span>SHA256SUMS.txt</span><span>1 KB</span></div>
+                  </div>
+                  <div class="dl" id="p1dl">Downloading GlucoFace-2.5-phone.apk<div class="prog"><i id="p1bar"></i></div></div>
+                </div></div>
+                <div class="scr" data-s="b"><div class="sysui" style="position:relative">
+                  <div class="bar-top"><span>14:32</span><span>▾ ▮</span></div>
+                  <div class="url">github.com/G3RWW/GlucoFace/releases</div>
+                  <div class="shade"></div>
+                  <div class="sheet"><div class="appicon">7.4</div><div style="font-weight:700;margin-top:10px;font-size:14px">GlucoFace</div><div style="color:var(--sysmuted);margin-top:4px">Do you want to install this app?</div>
+                    <div class="sbtns"><span>Cancel</span><span id="p1inst">Install</span></div></div>
+                </div></div>
+                <div class="scr" data-s="c"><div class="sysui"><div class="center"><div class="appicon">7.4</div><b style="font-size:14px">GlucoFace</b><span style="color:var(--sysmuted)">App installed.</span>
+                  <div class="sbtns" style="justify-content:center;gap:30px"><span>Done</span><span id="p1open">Open</span></div></div></div></div>
+                <div class="scr" data-s="d"><div class="appui"><div class="ahead">GLUCOFACE</div>
+                  <div style="text-align:center;margin-top:30px"><div style="font:900 54px var(--dots);color:var(--in)">--</div><div style="color:var(--muted);font:11px var(--mono)">No readings yet</div></div>
+                  <div class="abtn" style="margin-top:30px">Set up: Data</div>
+                  <div class="tabsbar"><span class="sel">HOME</span><span>FACE</span><span>ALERTS</span><span>DATA</span></div></div></div>
+              </div>
+            </div>
+
+            <!-- 2 · watch settings -->
+            <div class="scene" data-scene="2">
+              <div class="wt" style="left:150px;top:90px;width:260px;height:260px"><div class="face">
+                <div class="scr on" data-s="a"><div class="wl"><div class="t">Settings</div>
+                  <div class="it">Connections</div><div class="it">Display</div><div class="it" id="w2about">About watch</div></div></div>
+                <div class="scr" data-s="b"><div class="wl"><div class="t">Software</div>
+                  <div class="it" id="w2ver"><span>Software version<small>Wear OS 6</small></span><span id="w2cnt" style="color:var(--accent);font-weight:700"></span></div><div class="it">Security patch level</div></div>
+                  <div class="toast" id="w2toast">Developer mode turned on</div></div>
+                <div class="scr" data-s="c"><div class="wl"><div class="t">Developer options</div>
+                  <div class="it" id="w2adb"><span>ADB debugging</span><i class="sw"></i></div>
+                  <div class="it" id="w2wifi"><span>Wireless debugging</span><i class="sw"></i></div></div>
+                  <div class="wdlg" id="w2dlg">Allow wireless debugging on this network?<span class="ok" id="w2allow">Allow</span></div></div>
+              </div></div>
+            </div>
+
+            <!-- 3 · watch app -->
+            <div class="scene" data-scene="3">
+              <div class="phone" style="left:30px"><div class="notch"></div>
+                <div class="scr on"><div class="appui">
+                  <div class="ahead"><span class="bk">←</span>INSTALL</div>
+                  <div class="h2s">2 · PAIR</div>
+                  <div class="hint">Watch: Wireless debugging → Pair new device</div>
+                  <div class="fields"><div class="fld" id="f3ip" style="flex:2"><small>IP ADDRESS</small><span></span></div><div class="fld" id="f3pt"><small>PORT</small><span></span></div></div>
+                  <div class="fields"><div class="fld" id="f3code"><small>PAIRING CODE</small><span></span></div></div>
+                  <div class="abtn" id="p3pair">Pair</div>
+                  <div class="h2s" style="margin-top:6px">3 · INSTALL</div>
+                  <div class="fields"><div class="fld" id="f3ip2" style="flex:2"><small>IP ADDRESS</small><span></span></div><div class="fld" id="f3pt2"><small>PORT</small><span></span></div></div>
+                  <div class="abtn" id="p3inst">Install watch app</div>
+                  <div class="aprog"><i id="p3bar"></i></div>
+                  <div class="status" id="p3st">Looking for the watch on the Wi-Fi…</div>
+                </div></div>
+              </div>
+              <div class="beam" id="b3"></div>
+              <div class="wt" style="left:300px;top:112px"><div class="face">
+                <div class="scr on" data-s="a"><div class="wl"><div class="t">Wireless debugging</div>
+                  <div class="it"><span>IP address &amp; port<small>192.168.1.42:41823</small></span></div>
+                  <div class="it" id="w3pair">Pair new device</div></div></div>
+                <div class="scr" data-s="b"><div class="wsmall">Wi-Fi pairing code</div><div class="code">482913</div><div class="wsmall">192.168.1.42:37145</div></div>
+                <div class="scr" data-s="c"><div class="wl"><div class="t">Wireless debugging</div>
+                  <div class="it"><span>IP address &amp; port<small>192.168.1.42:41823</small></span></div>
+                  <div class="it"><span>Paired devices<small>Phone</small></span></div></div></div>
+                <div class="scr" data-s="d"><div class="appicon" style="width:56px;height:56px;font-size:20px">7.4</div><div style="margin-top:10px;font:700 13px var(--sans);color:#fff">GlucoFace</div><div class="wsmall">Installed</div></div>
+              </div></div>
+            </div>
+
+            <!-- 4 · watch face -->
+            <div class="scene" data-scene="4">
+              <div class="phone" style="left:30px"><div class="notch"></div>
+                <div class="scr on"><div class="appui">
+                  <div class="ahead"><span class="bk">←</span>WATCH FACE</div>
+                  <div style="width:120px;height:120px;margin:10px auto 0;border-radius:50%;border:2px solid var(--text);overflow:hidden"><svg viewBox="0 0 450 450" style="width:100%;height:100%;display:block"><use href="#gfFace"/></svg></div>
+                  <div class="seg" style="margin-top:14px"><span class="sel">DIGITAL</span><span>ANALOG</span><span>BOTH</span></div>
+                  <div class="abtn ol" id="p4upd" style="margin-top:14px">⟳ Update watch now</div>
+                  <div class="abtn ol">Install watch app</div>
+                  <div class="status" id="p4st"></div>
+                  <div class="tabsbar"><span>HOME</span><span class="sel">FACE</span><span>ALERTS</span><span>DATA</span></div>
+                </div></div>
+              </div>
+              <div class="beam" id="b4"></div>
+              <div class="wt" style="left:300px;top:112px"><div class="face" id="w4face">
+                <div class="scr on" data-s="a"><svg class="anaface" viewBox="0 0 200 200"><circle cx="100" cy="100" r="100" fill="#0B1A2A"/><g stroke="#9DB4C8" stroke-width="3"><line x1="100" y1="14" x2="100" y2="26"/><line x1="186" y1="100" x2="174" y2="100"/><line x1="100" y1="186" x2="100" y2="174"/><line x1="14" y1="100" x2="26" y2="100"/></g><line x1="100" y1="100" x2="100" y2="48" stroke="#fff" stroke-width="5" stroke-linecap="round"/><line x1="100" y1="100" x2="146" y2="118" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="100" cy="100" r="5" fill="#F59E0B"/></svg></div>
+                <div class="scr" data-s="b" style="background:#111">
+                  <div style="overflow:hidden;width:100%"><div class="carousel" id="w4car" style="padding-left:44px">
+                    <div><svg class="anaface" viewBox="0 0 200 200"><circle cx="100" cy="100" r="100" fill="#0B1A2A"/><line x1="100" y1="100" x2="100" y2="48" stroke="#fff" stroke-width="5"/><line x1="100" y1="100" x2="146" y2="118" stroke="#fff" stroke-width="3"/></svg></div>
+                    <div><svg class="anaface" viewBox="0 0 200 200"><circle cx="100" cy="100" r="100" fill="#1E2B12"/><text x="100" y="115" text-anchor="middle" font-family="system-ui" font-size="44" fill="#D9F99D">14:32</text></svg></div>
+                    <div id="w4gf"><svg class="anaface" viewBox="0 0 450 450"><use href="#gfFace"/></svg></div>
+                  </div></div>
+                  <div class="pname" id="w4name">Classic</div>
+                </div>
+                <div class="scr" data-s="c"><svg class="anaface" viewBox="0 0 450 450"><use href="#gfFace"/></svg></div>
+              </div></div>
+            </div>
+
+            <!-- 5 · your glucose -->
+            <div class="scene" data-scene="5">
+              <div class="phone" style="left:30px"><div class="notch"></div>
+                <div class="scr on" data-s="a"><div class="xd"><div class="top">Inter-app settings</div>
+                  <div class="row" id="x5b"><span>Broadcast locally<small>Send data to other apps</small></span><i class="sw"></i></div>
+                  <div class="row" id="x5r"><span>Identify receiver<small id="x5rv">Not set</small></span></div>
+                  <div class="row"><span>xDrip Web Service<small>Optional: for Sync now</small></span><i class="sw" id="x5w"></i></div>
+                </div></div>
+                <div class="scr" data-s="b"><div class="appui">
+                  <div class="ahead"><span class="bk">←</span>DATA</div>
+                  <div class="h2s">SOURCE</div>
+                  <div class="seg"><span id="p5x">xDrip+</span><span>Nightscout</span></div>
+                  <div class="h2s" style="margin-top:8px">RANGE · MMOL/L</div>
+                  <div class="fields"><div class="fld"><small>LOW</small><span>3.9</span></div><div class="fld"><small>HIGH</small><span>10.0</span></div></div>
+                  <div class="abtn" id="p5save" style="margin-top:14px">Save and send to watch</div>
+                  <div class="status" id="p5st"></div>
+                  <div class="tabsbar"><span>HOME</span><span>FACE</span><span>ALERTS</span><span class="sel">DATA</span></div>
+                </div></div>
+              </div>
+              <div class="beam" id="b5"></div>
+              <div class="wt" style="left:300px;top:112px"><div class="face">
+                <div class="scr on" data-s="a"><svg class="anaface" viewBox="0 0 450 450"><use href="#gfFaceEmpty"/></svg></div>
+                <div class="scr" data-s="b"><svg class="anaface" viewBox="0 0 450 450"><use href="#gfFace"/></svg></div>
+              </div></div>
+            </div>
+
+            <div class="finger" id="finger"></div>
+          </div>
+        </div>
+
+        <div class="tut-text" id="tp" role="tabpanel" aria-labelledby="tab1">
+          <h3 id="tTitle">Install the phone app</h3>
+          <p id="tLead"></p>
+          <ol class="beats" id="tBeats"></ol>
+          <div class="ctrl">
+            <button id="bPrev" type="button">← Back</button>
+            <button id="bPlay" type="button" aria-pressed="false">Pause</button>
+            <button id="bNext" class="go" type="button">Next step →</button>
+          </div>
+          <p class="tut-note" id="tNote"></p>
+        </div>
+      </div>
+
+      <details class="adb">
+        <summary>Prefer a PC? Install the watch app with adb</summary>
+        <p>With <a href="https://developer.android.com/tools/releases/platform-tools">platform-tools</a> installed and <i>Pair new device</i> open on the watch:</p>
+        <pre>adb pair &lt;ip&gt;:&lt;pairing port&gt;      (type the 6-digit code)
+adb connect &lt;ip&gt;:&lt;port&gt;           (the port on the Wireless debugging screen)
+adb install GlucoFace-&lt;version&gt;-watch.apk</pre>
+      </details>
+      <p class="meta">Needs Android 10+ on the phone and a Wear OS 6 watch. Built on a Galaxy Watch8 Classic. Screens on this page are illustrations; your phone's and watch's menus may look a little different.</p>
     </section>
 
     <section aria-labelledby="safety-h">
@@ -170,8 +518,35 @@
     GlucoFace · <a href="https://github.com/G3RWW/GlucoFace">Source on GitHub</a> · <a href="https://github.com/G3RWW/GlucoFace/issues">Report a problem</a> · GPL-3.0
   </footer>
 
+  <!-- Shared drawings: the GlucoFace face, with and without a reading -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <radialGradient id="sky2" cx="35%" cy="25%" r="80%"><stop offset="0" stop-color="#2A1238"/><stop offset="1" stop-color="#05030A"/></radialGradient>
+      <symbol id="gfBase" viewBox="0 0 450 450">
+        <circle cx="225" cy="225" r="225" fill="url(#sky2)"/>
+        <path d="M71.8 96.4 A200 200 0 0 1 378.2 96.4" fill="none" stroke="#2A1238" stroke-width="10" stroke-linecap="round"/>
+        <text x="225" y="138" text-anchor="middle" font-family="Space Mono, monospace" font-size="22" fill="#BB99B5" letter-spacing="2">MON 14 DEC</text>
+        <text x="225" y="322" text-anchor="middle" font-family="Doto, monospace" font-weight="900" font-size="92" fill="#F7EEF8">14:32</text>
+        <text x="225" y="380" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="24" fill="#F7EEF8">82% · ♥ 68</text>
+      </symbol>
+      <symbol id="gfFace" viewBox="0 0 450 450">
+        <use href="#gfBase"/>
+        <path d="M71.8 96.4 A200 200 0 0 1 378.2 96.4" fill="none" stroke="#5CE1FF" stroke-width="10" stroke-linecap="round" pathLength="100" stroke-dasharray="55 100"/>
+        <text x="225" y="214" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="76" fill="#5CE1FF">6.4→</text>
+        <text x="225" y="246" text-anchor="middle" font-family="Space Mono, monospace" font-size="20" fill="#BB99B5">+0.1 · 2m</text>
+      </symbol>
+      <symbol id="gfFaceEmpty" viewBox="0 0 450 450">
+        <use href="#gfBase"/>
+        <text x="225" y="214" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="76" fill="#8E6C9E">--</text>
+        <text x="225" y="246" text-anchor="middle" font-family="Space Mono, monospace" font-size="20" fill="#8E6C9E">no data</text>
+      </symbol>
+    </defs>
+  </svg>
+
   <script>
-    // Show the latest version and link the phone APK directly; the plain releases link stays if this fails.
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    // Latest release: link the phone APK directly and show the version. The plain releases link stays if this fails.
     fetch("https://api.github.com/repos/G3RWW/GlucoFace/releases/latest")
       .then(r => r.ok ? r.json() : Promise.reject(r.status))
       .then(rel => {
@@ -182,6 +557,199 @@
           "Version " + rel.tag_name.replace(/^v/, "") + (date ? " · " + date : "") + " · phone app (carries the watch app)";
       })
       .catch(() => {});
+
+    // Hero: the real time and date, and a new reading every few seconds.
+    (() => {
+      const $ = id => document.getElementById(id);
+      const pad = n => String(n).padStart(2, "0");
+      const clock = () => {
+        const d = new Date();
+        $("hTime").textContent = pad(d.getHours()) + ":" + pad(d.getMinutes());
+        $("hDate").textContent = d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(",", "").toUpperCase();
+      };
+      clock(); setInterval(clock, 10000);
+      if (reduce) return;
+      const series = [6.4, 6.6, 6.9, 7.3, 7.6, 7.4, 7.1, 6.8, 6.5, 6.3];
+      let i = 0;
+      setInterval(() => {
+        const prev = series[i]; i = (i + 1) % series.length; const v = series[i], d = v - prev;
+        const arrow = d > 0.25 ? "↗" : d < -0.25 ? "↘" : "→";
+        $("hVal").textContent = v.toFixed(1) + arrow;
+        $("hDelta").textContent = (d >= 0 ? "+" : "−") + Math.abs(d).toFixed(1) + " · now";
+        $("hGauge").style.strokeDashoffset = String(100 - Math.round((v - 2) / 12 * 100));
+        const g = $("hGlu"); g.classList.remove("pulse"); void g.getBBox(); g.classList.add("pulse");
+      }, 5000);
+    })();
+
+    // Fade sections in as they scroll into view.
+    (() => {
+      const els = document.querySelectorAll(".reveal");
+      if (reduce || !("IntersectionObserver" in window)) { els.forEach(e => e.classList.add("seen")); return; }
+      const io = new IntersectionObserver(es => es.forEach(e => {
+        if (e.isIntersecting) { e.target.style.transitionDelay = (e.target.dataset.d || 0) + "ms"; e.target.classList.add("seen"); io.unobserve(e.target); }
+      }), { threshold: .15 });
+      document.querySelectorAll(".grid, .shots").forEach(g => [...g.children].forEach((c, k) => c.dataset.d = (k % 5) * 70));
+      els.forEach(e => io.observe(e));
+    })();
+
+    // Animated install tutorial. Each step is a list of beats; each beat has a caption and timed actions.
+    (() => {
+      const stage = document.getElementById("stage"), canvas = document.getElementById("canvas"), finger = document.getElementById("finger");
+      const W = 560, H = 470;
+      let k = 1;
+      // Timed actions: real timers while playing; collected by finalFrame() while drawing the end state.
+      function later(fn, ms) { if (sync) sync(fn, ms); else timers.push(setTimeout(fn, ms)); }
+      const fit = () => { k = stage.clientWidth / W; canvas.style.transform = `scale(${k})`; stage.style.height = H * k + "px"; };
+      new ResizeObserver(fit).observe(stage); fit();
+
+      const scenes = {}; document.querySelectorAll(".scene").forEach(s => scenes[s.dataset.scene] = { el: s, html: s.innerHTML });
+      const q = sel => current.el.querySelector(sel);
+      const show = (dev, s) => { const box = q(dev); box.querySelectorAll(":scope > .scr, :scope .face > .scr").forEach(x => x.classList.toggle("on", x.dataset.s === s)); };
+      const phone = s => show(".phone", s), watch = s => show(".wt", s);
+      const pos = el => { const r = el.getBoundingClientRect(), c = canvas.getBoundingClientRect(); return [(r.left + r.width / 2 - c.left) / k, (r.top + r.height / 2 - c.top) / k]; };
+      const move = id => { const [x, y] = pos(q("#" + id)); finger.style.opacity = 1; finger.style.left = x + "px"; finger.style.top = y + "px"; };
+      const tap = id => {
+        move(id);
+        later(() => {
+          finger.classList.add("press");
+          if (sync) return;
+          const [x, y] = pos(q("#" + id)), r = document.createElement("div");
+          r.className = "ripple"; r.style.left = x + "px"; r.style.top = y + "px"; canvas.appendChild(r); setTimeout(() => r.remove(), 600);
+          const t = q("#" + id); t.classList.add("hl");
+          later(() => { finger.classList.remove("press"); t.classList.remove("hl"); }, 180);
+        }, 480);
+      };
+      const away = () => { finger.style.opacity = 0; };
+      const set = (id, text) => { const e = q("#" + id); (e.querySelector("span") || e).textContent = text; };
+      const flash = id => { const e = q("#" + id); e.classList.add("flash"); later(() => e.classList.remove("flash"), 900); };
+      const type = (id, text, ms) => { for (let n = 1; n <= text.length; n++) later(() => set(id, text.slice(0, n)), ms / text.length * n); };
+      const on = (sel, c = "on") => q(sel).classList.add(c), off = (sel, c = "on") => q(sel).classList.remove(c);
+
+      const steps = {
+        1: { title: "Install the phone app", lead: "On your phone, open this page or the GitHub releases page.", note: "Android asks once whether your browser may install apps. Allow it, then go back and tap Install.", beats: [
+          ["Open the <b>latest release</b> on your phone", 1200, () => phone("a")],
+          ["Tap <b>GlucoFace-…-phone.apk</b> to download it", 2400, () => { tap("p1apk"); later(() => { on("#p1dl"); q("#p1bar").style.width = "100%"; away(); }, 600); }],
+          ["Open the download and tap <b>Install</b>", 2000, () => { phone("b"); later(() => tap("p1inst"), 700); }],
+          ["Tap <b>Open</b>: GlucoFace is on your phone", 2600, () => { phone("c"); later(() => tap("p1open"), 600); later(() => { phone("d"); away(); }, 1500); }],
+        ] },
+        2: { title: "Turn on Wireless debugging", lead: "This lets the phone install the watch app over Wi-Fi, without the Play Store.", note: "Phone and watch must be on the same Wi-Fi. Turn Wireless debugging off again when you're done: it uses battery.", beats: [
+          ["Watch: <b>Settings → About watch → Software</b>", 1700, () => { watch("a"); later(() => tap("w2about"), 400); later(() => { watch("b"); away(); }, 1300); }],
+          ["Tap <b>Software version</b> 5 times", 2800, () => { for (let n = 1; n <= 5; n++) later(() => { tap("w2ver"); later(() => set("w2cnt", "×" + n), 480); }, (n - 1) * 520); later(() => { on("#w2toast"); away(); }, 2700); }],
+          ["<b>Settings → Developer options</b>: turn on <b>ADB debugging</b>", 1800, () => { watch("c"); later(() => tap("w2adb"), 500); later(() => on("#w2adb .sw"), 1000); }],
+          ["Turn on <b>Wireless debugging</b> and tap <b>Allow</b>", 2600, () => { tap("w2wifi"); later(() => on("#w2dlg"), 800); later(() => tap("w2allow"), 1200); later(() => { off("#w2dlg"); on("#w2wifi .sw"); away(); }, 1900); }],
+        ] },
+        3: { title: "Install the watch app", lead: "The phone does it for you over Wi-Fi. You only need this once: after that the phone updates the watch app itself.", note: "If the watch asks to allow debugging from this phone, tap Allow. If pairing fails, check the code is still on the watch screen.", beats: [
+          ["Phone: <b>Face → Install watch app</b>", 900, () => { away(); }],
+          ["Watch: <b>Wireless debugging → Pair new device</b>", 1900, () => { tap("w3pair"); later(() => { watch("b"); away(); }, 800); later(() => { set("f3ip", "192.168.1.42"); set("f3pt", "37145"); flash("f3ip"); flash("f3pt"); set("p3st", "Found the watch's pairing screen."); }, 1300); }],
+          ["Type the <b>6-digit code</b> from the watch, tap <b>Pair</b>", 3200, () => { type("f3code", "482913", 1300); later(() => tap("p3pair"), 1500); later(() => set("p3st", "Pairing…"), 2100); later(() => { set("p3st", "Paired. Now tap Install watch app."); watch("c"); set("f3ip2", "192.168.1.42"); set("f3pt2", "41823"); flash("f3ip2"); flash("f3pt2"); away(); }, 2800); }],
+          ["Tap <b>Install watch app</b> and wait a minute", 3600, () => { tap("p3inst"); later(() => { set("p3st", "Sending the watch app (this takes a minute)…"); on("#b3"); q("#p3bar").style.width = "100%"; away(); }, 700); later(() => { off("#b3"); watch("d"); set("p3st", "Installed. Turn Wireless debugging off on the watch."); }, 3400); }],
+        ] },
+        4: { title: "Put on the watch face", lead: "The phone sends the GlucoFace face to the watch; then you choose it like any other face.", note: "To change complications later, touch and hold the face on the watch and tap Customise, or use Face → Edit complications on watch.", beats: [
+          ["Phone: <b>Face → Update watch now</b>", 2600, () => { tap("p4upd"); later(() => { on("#b4"); set("p4st", "Sending the face to the watch…"); away(); }, 600); later(() => { off("#b4"); set("p4st", "Watch face sent."); }, 2300); }],
+          ["Watch: <b>touch and hold</b> the face", 1800, () => { move("w4face"); later(() => finger.classList.add("hold"), 450); later(() => { finger.classList.remove("hold"); watch("b"); away(); }, 1500); }],
+          ["Swipe to <b>GlucoFace</b> and tap it", 2900, () => { later(() => { q("#w4car").style.transform = "translateX(-284px)"; }, 200); later(() => { set("w4name", "GlucoFace"); on("#w4gf", "pick"); }, 1500); later(() => tap("w4gf"), 1900); later(() => { watch("c"); away(); }, 2700); }],
+        ] },
+        5: { title: "Connect your glucose", lead: "With xDrip+ the readings come straight from the phone, about every 5 minutes. With Nightscout, choose it in Data and enter your site's address.", note: "Already sending to AndroidAPS? Identify receiver takes several package names separated by a space.", beats: [
+          ["xDrip+: <b>Settings → Inter-app settings</b> → <b>Broadcast locally</b> on", 1600, () => { phone("a"); later(() => tap("x5b"), 300); later(() => on("#x5b .sw"), 800); }],
+          ["<b>Identify receiver</b>: <code>com.g3rww.glucoface</code>", 2400, () => { tap("x5r"); later(() => { away(); type("x5rv", "com.g3rww.glucoface", 1400); }, 600); }],
+          ["GlucoFace: <b>Data</b> → <b>xDrip+</b>, set your range", 1800, () => { phone("b"); later(() => tap("p5x"), 500); later(() => on("#p5x", "sel"), 1000); }],
+          ["Tap <b>Save and send to watch</b>", 3000, () => { tap("p5save"); later(() => { on("#b5"); set("p5st", "Saved and sent to the watch."); away(); }, 600); later(() => { off("#b5"); watch("b"); }, 1900); }],
+        ] },
+      };
+
+      let step = 1, current = scenes[1], timers = [], playing = !reduce, sync = null;
+      const tabs = [...document.querySelectorAll(".tab")];
+      const bPlay = document.getElementById("bPlay");
+      const beatsEl = document.getElementById("tBeats");
+
+      function load(n, focusTab) {
+        timers.forEach(clearTimeout); timers = [];
+        step = n; current = scenes[n];
+        Object.values(scenes).forEach(s => { s.el.classList.toggle("on", s === current); });
+        current.el.innerHTML = current.html;
+        finger.style.opacity = 0; finger.className = "finger";
+        tabs.forEach((t, i) => {
+          const sel = i + 1 === n; t.setAttribute("aria-selected", sel); t.tabIndex = sel ? 0 : -1;
+          t.querySelector(".bar").style.cssText = "transition:none;width:" + (i + 1 < n ? "100%" : "0");
+        });
+        if (focusTab) tabs[n - 1].focus();
+        document.getElementById("tp").setAttribute("aria-labelledby", "tab" + n);
+        const st = steps[n];
+        document.getElementById("tTitle").textContent = st.title;
+        document.getElementById("tLead").textContent = st.lead;
+        document.getElementById("tNote").textContent = st.note;
+        beatsEl.innerHTML = st.beats.map(b => `<li><span>${b[0]}</span></li>`).join("");
+        document.getElementById("bPrev").disabled = n === 1;
+        document.getElementById("bNext").textContent = n === 5 ? "Start again ↺" : "Next step →";
+        if (playing) run(); else finalFrame();
+      }
+
+      // Shows the end state of the current step at once (reduced motion, or stepping while paused):
+      // runs every beat with its timed actions collected and replayed in time order, without waiting.
+      function finalFrame() {
+        timers.forEach(clearTimeout); timers = [];
+        current.el.innerHTML = current.html;
+        stage.classList.add("instant");
+        const pending = [];
+        let base = 0;
+        sync = (fn, ms) => pending.push([base + ms, fn]);
+        steps[step].beats.forEach(b => {
+          base = 0; b[2]();
+          while (pending.length) { pending.sort((x, y) => x[0] - y[0]); const [ms, fn] = pending.shift(); base = ms; fn(); }
+        });
+        sync = null;
+        finger.style.opacity = 0; finger.className = "finger";
+        [...beatsEl.children].forEach(li => { li.classList.remove("now"); li.classList.add("done"); });
+        tabs[step - 1].querySelector(".bar").style.cssText = "transition:none;width:100%";
+        void stage.offsetWidth; stage.classList.remove("instant");
+      }
+
+      function run() {
+        const st = steps[step];
+        const total = st.beats.reduce((a, b) => a + b[1], 0) + 1800;
+        const bar = tabs[step - 1].querySelector(".bar");
+        bar.style.cssText = "transition:none;width:0"; void bar.offsetWidth;
+        bar.style.cssText = `transition:width ${total}ms linear;width:100%`;
+        let t = 600;
+        st.beats.forEach((b, i) => {
+          setTimeoutTracked(() => {
+            [...beatsEl.children].forEach((li, j) => { li.classList.toggle("now", j === i); li.classList.toggle("done", j < i); });
+            b[2]();
+          }, t);
+          t += b[1];
+        });
+        setTimeoutTracked(() => [...beatsEl.children].forEach(li => { li.classList.remove("now"); li.classList.add("done"); }), t);
+        setTimeoutTracked(() => { if (visible) load(step); else pausedByScroll = true; }, total);
+      }
+      function setTimeoutTracked(fn, ms) { timers.push(setTimeout(fn, ms)); }
+
+      tabs.forEach((t, i) => {
+        t.addEventListener("click", () => load(i + 1));
+        t.addEventListener("keydown", e => {
+          const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+          if (d) { e.preventDefault(); load((i + d + 5) % 5 + 1, true); }
+        });
+      });
+      document.getElementById("bPrev").onclick = () => step > 1 && load(step - 1);
+      document.getElementById("bNext").onclick = () => load(step === 5 ? 1 : step + 1);
+      const setPlaying = p => { playing = p; bPlay.textContent = p ? "Pause" : "Play"; bPlay.setAttribute("aria-pressed", String(!p)); };
+      bPlay.onclick = () => {
+        if (playing) {
+          timers.forEach(clearTimeout); timers = [];
+          const bar = tabs[step - 1].querySelector(".bar"); bar.style.cssText = "transition:none;width:" + getComputedStyle(bar).width;
+          setPlaying(false);
+        } else { setPlaying(true); load(step); }
+      };
+      setPlaying(playing);
+
+      // Only animate while the tutorial is on screen.
+      let visible = false, pausedByScroll = false, started = false;
+      new IntersectionObserver(([e]) => {
+        visible = e.isIntersecting;
+        if (visible && (!started || pausedByScroll)) { started = true; pausedByScroll = false; load(step); }
+      }, { threshold: .3 }).observe(stage);
+      load(1);
+    })();
   </script>
 </body>
 </html>
