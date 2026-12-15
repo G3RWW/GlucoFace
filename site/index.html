@@ -264,7 +264,8 @@
           <a class="btn primary" id="download" href="https://github.com/G3RWW/GlucoFace/releases/latest">Download for Android</a>
           <a class="btn" href="#install">How to install</a>
         </div>
-        <div class="meta" id="version">Phone app + watch app · APKs from GitHub</div>
+        <div class="meta" id="version">One download: the phone app carries the watch app</div>
+        <div class="meta" style="margin-top:4px">Also on <a href="https://github.com/G3RWW/GlucoFace/releases/latest">GitHub Releases</a></div>
       </div>
 
       <div class="hero-watch">
@@ -350,18 +351,17 @@
               <div class="phone" style="left:173px"><div class="notch"></div>
                 <div class="scr on" data-s="a"><div class="sysui">
                   <div class="bar-top"><span>14:32</span><span>▾ ▮</span></div>
-                  <div class="url">github.com/G3RWW/GlucoFace/releases</div>
-                  <div class="gh"><h4>GlucoFace 2.5</h4><span class="tag">Latest</span>
-                    <div style="font-size:10.5px;color:var(--sysmuted);margin-bottom:8px">Assets 3</div>
-                    <div class="asset" id="p1apk"><span>GlucoFace-2.5-phone.apk</span><span>19 MB</span></div>
-                    <div class="asset"><span>GlucoFace-2.5-watch.apk</span><span>2 MB</span></div>
-                    <div class="asset"><span>SHA256SUMS.txt</span><span>1 KB</span></div>
+                  <div class="url">g3rww.github.io/GlucoFace</div>
+                  <div class="gh"><div style="font-size:10.5px;color:var(--sysmuted)">Wear OS 6 · xDrip+ · Nightscout</div>
+                    <h4 style="font-size:20px;line-height:1.1;margin:6px 0 12px">Glucose,<br>at a glance.</h4>
+                    <div id="p1apk" style="display:inline-block;background:var(--sysaccent);color:#05030A;font-weight:700;font-size:11.5px;padding:8px 14px;border-radius:18px">Download for Android</div>
+                    <div style="font-size:10px;color:var(--sysmuted);margin-top:10px">One download: the phone app carries the watch app</div>
                   </div>
-                  <div class="dl" id="p1dl">Downloading GlucoFace-2.5-phone.apk<div class="prog"><i id="p1bar"></i></div></div>
+                  <div class="dl" id="p1dl">Downloading GlucoFace-phone.apk<div class="prog"><i id="p1bar"></i></div></div>
                 </div></div>
                 <div class="scr" data-s="b"><div class="sysui" style="position:relative">
                   <div class="bar-top"><span>14:32</span><span>▾ ▮</span></div>
-                  <div class="url">github.com/G3RWW/GlucoFace/releases</div>
+                  <div class="url">g3rww.github.io/GlucoFace</div>
                   <div class="shade"></div>
                   <div class="sheet"><div class="appicon">7.4</div><div style="font-weight:700;margin-top:10px;font-size:14px">GlucoFace</div><div style="color:var(--sysmuted);margin-top:4px">Do you want to install this app?</div>
                     <div class="sbtns"><span>Cancel</span><span id="p1inst">Install</span></div></div>
@@ -626,9 +626,9 @@ adb install GlucoFace-&lt;version&gt;-watch.apk</pre>
       const on = (sel, c = "on") => q(sel).classList.add(c), off = (sel, c = "on") => q(sel).classList.remove(c);
 
       const steps = {
-        1: { title: "Install the phone app", lead: "On your phone, open this page or the GitHub releases page.", note: "Android asks once whether your browser may install apps. Allow it, then go back and tap Install.", beats: [
-          ["Open the <b>latest release</b> on your phone", 1200, () => phone("a")],
-          ["Tap <b>GlucoFace-…-phone.apk</b> to download it", 2400, () => { tap("p1apk"); later(() => { on("#p1dl"); q("#p1bar").style.width = "100%"; away(); }, 600); }],
+        1: { title: "Install the phone app", lead: "On your phone, open this page and tap Download for Android. (The same file is on GitHub Releases.)", note: "Android asks once whether your browser may install apps. Allow it, then go back and tap Install.", beats: [
+          ["Open <b>g3rww.github.io/GlucoFace</b> on your phone", 1200, () => phone("a")],
+          ["Tap <b>Download for Android</b>", 2400, () => { tap("p1apk"); later(() => { on("#p1dl"); q("#p1bar").style.width = "100%"; away(); }, 600); }],
           ["Open the download and tap <b>Install</b>", 2000, () => { phone("b"); later(() => tap("p1inst"), 700); }],
           ["Tap <b>Open</b>: GlucoFace is on your phone", 2600, () => { phone("c"); later(() => tap("p1open"), 600); later(() => { phone("d"); away(); }, 1500); }],
         ] },
