@@ -41,13 +41,6 @@ class DataLayerListenerService : WearableListenerService() {
                     PrefsStore(this).saveFaceStyle(style)
                     GlucoseUpdates.refreshComplications(this)
                 }
-                DataPaths.FACE_PHOTO -> {
-                    val asset = DataMapItem.fromDataItem(item).dataMap.getAsset(DataPaths.KEY_PHOTO)
-                    runCatching { FacePhoto.receive(this, asset) }
-                        .onFailure { android.util.Log.w("GlucoFace", "Couldn't save the face photo", it) }
-                    GlucoseUpdates.refreshComplications(this)
-                    WatchInfo.publish(this)
-                }
                 DataPaths.SETTINGS -> {
                     GlucoseUpdates.onSettings(this, DataMapCodec.readSettings(map))
                     WatchInfo.publish(this)

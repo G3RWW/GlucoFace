@@ -10,7 +10,6 @@
     <string name="alert_snooze">Отложить на %1$d мин</string>
     <string name="customise_title">Изменить расширения</string>
     <string name="customise_text">Перейдите к циферблату, долго нажмите на него и выберите «Настроить». Затем выберите слот, который хотите изменить.</string>
-    <string name="photo_complication_label">Фоновое фото (GlucoFace)</string>
     <string name="tile_glucose">Глюкоза</string>
     <string name="tile_actions">Действия GlucoFace</string>
 </resources>

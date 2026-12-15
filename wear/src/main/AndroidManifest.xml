@@ -117,24 +117,6 @@
                 android:value="0" />
         </service>
 
-        <!-- The face builder's background photo, for the GlucoFace face's hidden background slot. -->
-        <service
-            android:name=".complication.PhotoComplicationService"
-            android:exported="true"
-            android:icon="@drawable/ic_glucose"
-            android:label="@string/photo_complication_label"
-            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
-            <intent-filter>
-                <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
-            </intent-filter>
-            <meta-data
-                android:name="android.support.wearable.complications.SUPPORTED_TYPES"
-                android:value="SMALL_IMAGE,PHOTO_IMAGE" />
-            <meta-data
-                android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
-                android:value="0" />
-        </service>
-
         <receiver
             android:name=".data.StaleCheckReceiver"
             android:exported="false" />

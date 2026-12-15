@@ -25,8 +25,6 @@ object DataPaths {
     const val KEY_APP_VERSION_NAME = "appVersionName"
     const val KEY_APP_VERSION_CODE = "appVersionCode"
     const val KEY_FACE_VERSION = "faceVersion" // -1 = face not installed
-    const val KEY_HAS_PHOTO = "hasPhoto"
-    const val KEY_PHOTO_SLOT = "photoSlot"     // 1 = the face's photo slot is on GlucoFace, 0 = not, missing = watch app < 2.8.3
     const val KEY_STYLE_LAYOUT = "layout"
     const val KEY_STYLE_COLORS = "colors"       // FaceStyle.colorsText: own accent / second / third colours
 
@@ -80,12 +78,12 @@ object DataPaths {
     const val HISTORY = "$PREFIX/history"
     const val KEY_POINTS = "points"
 
-    /** Watch face look from the phone's face builder (FaceStyle codes) and its photo (JPEG asset). */
+    /** Watch face look from the phone's face builder (FaceStyle codes). */
     const val FACE_STYLE = "$PREFIX/face-style"
     const val KEY_CODE1 = "code1"
     const val KEY_CODE2 = "code2"
+    /** Old photo item (2.6 to 2.8.4); the phone deletes it, photos are now picked on the watch. */
     const val FACE_PHOTO = "$PREFIX/face-photo"
-    const val KEY_PHOTO = "photo"
 
     /** Watch battery log (BatteryLog string) + GlucoFace wakeups, watch -> phone. */
     const val BATTERY = "$PREFIX/battery"
