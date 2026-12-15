@@ -5,6 +5,9 @@ import androidx.wear.watchface.complications.data.ComplicationType
 import androidx.wear.watchface.complications.data.NoDataComplicationData
 import androidx.wear.watchface.complications.data.PhotoImageComplicationData
 import androidx.wear.watchface.complications.data.PlainComplicationText
+import androidx.wear.watchface.complications.data.SmallImage
+import androidx.wear.watchface.complications.data.SmallImageComplicationData
+import androidx.wear.watchface.complications.data.SmallImageType
 import androidx.wear.watchface.complications.datasource.ComplicationRequest
 import androidx.wear.watchface.complications.datasource.SuspendingComplicationDataSourceService
 import com.g3rww.glucoface.data.FaceCatchUp
@@ -34,11 +37,11 @@ class PhotoComplicationService : SuspendingComplicationDataSourceService() {
         WatchInfo.setPhotoSlot(this, complicationInstanceId, false)
     }
 
-    override fun getPreviewData(type: ComplicationType): ComplicationData? =
-        if (type == ComplicationType.PHOTO_IMAGE) photo() else null
+    override fun getPreviewData(type: ComplicationType): ComplicationData? = photo(type)
 
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData? {
-        if (request.complicationType != ComplicationType.PHOTO_IMAGE) return NoDataComplicationData()
+        val type = request.complicationType
+        if (type != ComplicationType.SMALL_IMAGE && type != ComplicationType.PHOTO_IMAGE) return NoDataComplicationData()
         WatchInfo.setPhotoSlot(this, request.complicationInstanceId, true)
         val store = PrefsStore(this)
         if (store.faceStyle().background != FaceStyle.BACKGROUND_PHOTO) return NoDataComplicationData()
@@ -46,10 +49,21 @@ class PhotoComplicationService : SuspendingComplicationDataSourceService() {
             FaceCatchUp.runOnceInBackground(this)
             return NoDataComplicationData()
         }
-        return photo() ?: NoDataComplicationData()
+        return photo(type) ?: NoDataComplicationData()
     }
 
-    private fun photo(): ComplicationData? = FacePhoto.icon(this)?.let {
-        PhotoImageComplicationData.Builder(it, PlainComplicationText.Builder("GlucoFace photo").build()).build()
+    /**
+     * SMALL_IMAGE (type PHOTO, full size) for Samsung's editor, which lists only its own
+     * PHOTO_IMAGE sources; PHOTO_IMAGE for watches that offer it.
+     */
+    private fun photo(type: ComplicationType): ComplicationData? {
+        val icon = FacePhoto.icon(this) ?: return null
+        val description = PlainComplicationText.Builder("GlucoFace photo").build()
+        return when (type) {
+            ComplicationType.SMALL_IMAGE ->
+                SmallImageComplicationData.Builder(SmallImage.Builder(icon, SmallImageType.PHOTO).build(), description).build()
+            ComplicationType.PHOTO_IMAGE -> PhotoImageComplicationData.Builder(icon, description).build()
+            else -> null
+        }
     }
 }
