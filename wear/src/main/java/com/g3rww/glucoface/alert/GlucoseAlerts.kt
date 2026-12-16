@@ -52,12 +52,7 @@ object GlucoseAlerts {
     fun onReading(context: Context, reading: GlucoseReading, settings: GlucoseSettings) {
         scheduleNoData(context, reading, settings)
         if (!settings.alertsEnabled || reading.isStale()) return
-        val kind = when {
-            reading.mgdl < URGENT_LOW_MGDL -> Kind.URGENT_LOW
-            reading.mgdl < settings.alertLowMgdl -> Kind.LOW
-            reading.mgdl > settings.alertHighMgdl -> Kind.HIGH
-            else -> null
-        }
+        val kind = kindFor(reading, settings)
         if (kind == null) {
             clear(context)
             return
@@ -65,6 +60,14 @@ object GlucoseAlerts {
         val text = GlucoseFormat.value(reading.mgdl, settings.unit) + GlucoseFormat.arrow(reading.direction) +
             " " + GlucoseFormat.unitLabel(settings.unit)
         maybeFire(context, kind, text, reading.mgdl)
+    }
+
+    /** Which alert a reading calls for (null = in range). The alert screen uses it too. */
+    fun kindFor(reading: GlucoseReading, settings: GlucoseSettings): Kind? = when {
+        reading.mgdl < URGENT_LOW_MGDL -> Kind.URGENT_LOW
+        reading.mgdl < settings.alertLowMgdl -> Kind.LOW
+        reading.mgdl > settings.alertHighMgdl -> Kind.HIGH
+        else -> null
     }
 
     /** Called by the no-data alarm. */
