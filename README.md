@@ -310,7 +310,9 @@ stored reading. The watch app uses white as its accent (lilac is the phone's).
 
 **Alerts** fill the screen (also with the display off): the value in its colour, **Snooze**
 (turn the bezel to pick 15 min / 30 min / 1 h / 2 h, tap to set) and **OK**. A no-data alert
-offers **Retry**. The alert notification keeps its 30 / 60 min snooze buttons.
+offers **Retry**. The alert notification keeps its 30 / 60 min snooze buttons. The screen always labels the
+latest reading (LOW / HIGH / URGENT LOW / NO DATA, redrawn every 30 s) and closes itself once
+glucose is back in range; before 2.8.7 a screen left open could say HIGH over a low reading.
 
 ### Tiles
 Swipe from the watch face to add them (long-press a tile → add):

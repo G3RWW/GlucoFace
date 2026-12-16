@@ -38,19 +38,56 @@ class AlertActivity : Activity() {
         ui = WatchUi(this)
         root = FrameLayout(this).apply { setBackgroundColor(W.BG) }
         setContentView(root)
-        show(intent)
+        show()
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        show(intent)
+        setIntent(intent)
+        show()
     }
 
-    private fun show(intent: Intent) {
-        kind = runCatching { Kind.valueOf(intent.getStringExtra(EXTRA_KIND) ?: "") }.getOrDefault(Kind.LOW)
+    // Redraw while visible: a screen left open (or brought back from recents) must show the
+    // current reading and the alert that reading calls for, not the one that first opened it.
+    private val refresher = object : Runnable {
+        override fun run() {
+            if (!picking) show()
+            root.postDelayed(this, REFRESH_MS)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        root.removeCallbacks(refresher)
+        root.post(refresher)
+    }
+
+    override fun onPause() {
+        root.removeCallbacks(refresher)
+        super.onPause()
+    }
+
+    private fun show() {
+        val current = currentKind()
+        if (current == null) {
+            // Back in range: nothing to alert about any more.
+            finish()
+            return
+        }
+        kind = current
         picking = false
         root.removeAllViews()
         root.addView(alertScreen())
+    }
+
+    /**
+     * The label always follows the latest reading (3.7 falling is LOW), never the alert that
+     * opened the screen, which can be hours old. Without a fresh reading it is NO DATA.
+     */
+    private fun currentKind(): Kind? {
+        val store = PrefsStore(this)
+        val r = store.latestReading() ?: return Kind.NO_DATA
+        return if (r.isStale()) Kind.NO_DATA else GlucoseAlerts.kindFor(r, store.settings())
     }
 
     private fun alertScreen(): View = ui.screen().apply {
@@ -163,6 +200,7 @@ class AlertActivity : Activity() {
 
     companion object {
         const val EXTRA_KIND = "kind"
+        private const val REFRESH_MS = 30_000L
         private val OPTIONS = intArrayOf(15, 30, 60, 120)
     }
 }
