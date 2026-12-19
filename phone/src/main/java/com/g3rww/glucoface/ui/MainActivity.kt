@@ -87,6 +87,10 @@ class MainActivity : AppCompatActivity() {
             addView(StarfieldView(this@MainActivity), FrameLayout.LayoutParams(MATCH, MATCH))
         }
         root.addView(overlayFrame, FrameLayout.LayoutParams(MATCH, MATCH))
+        // Opaque strip behind the status bar: scrolled text (e.g. the LOW / HIGH labels on Data)
+        // ran under the clock and icons.
+        val statusScrim = View(this).apply { setBackgroundColor(Pal.BG) }
+        root.addView(statusScrim, FrameLayout.LayoutParams(MATCH, 0, Gravity.TOP))
         nav = buildNav()
         root.addView(nav, FrameLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
         setContentView(root)
@@ -95,6 +99,7 @@ class MainActivity : AppCompatActivity() {
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             insetTop = bars.top
             insetBottom = bars.bottom
+            statusScrim.layoutParams = statusScrim.layoutParams.apply { height = insetTop }
             nav.setPadding(0, 0, 0, insetBottom)
             pages.forEach { it?.applyInsets(insetTop, navHeight()) }
             overlay?.applyInsets(insetTop, navHeight())
@@ -194,7 +199,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
         bar.orientation = LinearLayout.HORIZONTAL
-        bar.setBackgroundColor(0xEB12041C.toInt())
+        bar.setBackgroundColor(0xFF12041C.toInt()) // opaque: the page behind showed through in 2.9
         bar.isClickable = true // don't let taps fall through to the page
         listOf("home" to tr("HOME"), "face" to tr("FACE"), "alerts" to tr("ALERTS"), "data" to tr("DATA")).forEachIndexed { i, (icon, label) ->
             val tab = TabView(icon, label)

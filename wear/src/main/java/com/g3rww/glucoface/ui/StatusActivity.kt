@@ -94,10 +94,11 @@ class StatusActivity : Activity() {
             overScrollMode = View.OVER_SCROLL_NEVER
             isFocusable = true
             isFocusableInTouchMode = true
-            setBackgroundColor(W.BG)
             addView(pages)
         }
-        val root = FrameLayout(this)
+        // One fixed starfield behind all pages: each page had its own, and its top glow showed as
+        // a cut between pages while scrolling.
+        val root = FrameLayout(this).apply { background = Starfield(this@StatusActivity) }
         root.addView(scroll, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         root.addView(pageDots, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ui.px(6), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
             bottomMargin = ui.px(34)
@@ -121,7 +122,7 @@ class StatusActivity : Activity() {
 
     // ---- screens (design px, 450 screen; tops are fixed lines) ----
 
-    private fun nowScreen(): View = ui.frame().apply {
+    private fun nowScreen(): View = ui.frame(clear = true).apply {
         source = ui.label("", 15)
         value = ui.text("—", 120, ui.dots)
         arrow = ui.text("", 40, ui.sansBold).apply { setPadding(0, ui.px(14), 0, 0) }
@@ -138,7 +139,7 @@ class StatusActivity : Activity() {
         ui.place(this, snoozed, 372)
     }
 
-    private fun graphScreen(): View = ui.frame().apply {
+    private fun graphScreen(): View = ui.frame(clear = true).apply {
         ui.place(this, ui.label(tr("Last 3 h")), 84)
         graph = GlucoseGraphView(this@StatusActivity).apply { hours = 3 }
         ui.place(this, graph, 116, ui.px(330), ui.px(170))
@@ -146,7 +147,7 @@ class StatusActivity : Activity() {
         ui.place(this, tir, 304)
     }
 
-    private fun batteryScreen(): View = ui.frame().apply {
+    private fun batteryScreen(): View = ui.frame(clear = true).apply {
         ui.place(this, ui.label(tr("Watch battery")), 84)
         battery = ui.text("—", 96, ui.dots)
         batteryRate = ui.text("", 16)
@@ -158,7 +159,8 @@ class StatusActivity : Activity() {
         ui.place(this, wakes, 336)
     }
 
-    private fun actionsScreen(): View = ui.frame().apply {
+    /** Design W2Actions: a centred column, label, three 270 x 60 buttons, version line, 12 px gaps. */
+    private fun actionsScreen(): View = ui.frame(clear = true).apply {
         syncButton = ui.button(tr("Sync now"), filled = false) { refresh() }
         val feel = ui.button(tr("Feel vibration"), filled = false) {
             startActivity(Intent(this@StatusActivity, FeelActivity::class.java))
@@ -168,17 +170,26 @@ class StatusActivity : Activity() {
             snoozeButton.done(tr("Snoozed ✓"))
             render()
         }
-        updateButton = ui.button(tr("Update"), filled = true, width = 230, height = 48) {
+        updateButton = ui.button(tr("Update"), filled = true) {
             // In the foreground, so Android can show its "allow" / "install" prompts.
             runCatching { AppUpdater.install(this@StatusActivity) }
         }
         about = ui.text("", 13, color = W.MUTED)
-        ui.place(this, ui.label(tr("Actions")), 82)
-        ui.place(this, syncButton, 110)
-        ui.place(this, feel, 180)
-        ui.place(this, snoozeButton, 250)
-        ui.place(this, about, 328)
-        ui.place(this, updateButton, 318)
+        val column = LinearLayout(this@StatusActivity).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            fun add(v: View, button: Boolean, first: Boolean = false) = addView(v, LinearLayout.LayoutParams(
+                if (button) ui.px(270) else ViewGroup.LayoutParams.WRAP_CONTENT,
+                if (button) ui.px(60) else ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply { if (!first) topMargin = ui.px(12) })
+            add(ui.label(tr("Actions"), 14), button = false, first = true)
+            add(syncButton, button = true)
+            add(feel, button = true)
+            add(snoozeButton, button = true)
+            add(updateButton, button = true)
+            add(about, button = false)
+        }
+        addView(column, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
     }
 
     // ---- data ----
