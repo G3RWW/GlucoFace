@@ -16,4 +16,14 @@ class AppThemeTest {
         assertFalse(AppTheme.isLight(AppTheme.ORRERY_BLACK))
         assertFalse(AppTheme.isLight(AppTheme.COSMIC))
     }
+    @Test fun simpleAuto() {
+        assertEquals(AppTheme.SIMPLE_DARK, AppTheme.resolve(AppTheme.SIMPLE_AUTO, true))
+        assertEquals(AppTheme.SIMPLE_LIGHT, AppTheme.resolve(AppTheme.SIMPLE_AUTO, false))
+    }
+    @Test fun simpleFlags() {
+        assertTrue(AppTheme.isSimple(AppTheme.SIMPLE_LIGHT))
+        assertTrue(AppTheme.isLight(AppTheme.SIMPLE_LIGHT))
+        assertFalse(AppTheme.isLight(AppTheme.SIMPLE_DARK))
+        assertFalse(AppTheme.isSimple(AppTheme.COSMIC))
+    }
 }

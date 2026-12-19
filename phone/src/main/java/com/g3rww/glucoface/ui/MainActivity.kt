@@ -79,6 +79,8 @@ class MainActivity : AppCompatActivity() {
             AppTheme.DAWN -> R.style.Theme_GlucoFace_Dawn
             AppTheme.ORRERY_BLACK -> R.style.Theme_GlucoFace_OrreryBlack
             AppTheme.ORRERY_WHITE -> R.style.Theme_GlucoFace_OrreryWhite
+            AppTheme.SIMPLE_DARK -> R.style.Theme_GlucoFace_SimpleDark
+            AppTheme.SIMPLE_LIGHT -> R.style.Theme_GlucoFace_SimpleLight
             else -> R.style.Theme_GlucoFace
         })
         super.onCreate(savedInstanceState)

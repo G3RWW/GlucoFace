@@ -10,4 +10,6 @@
     <color name="muted">#FFBB99B5</color>
     <color name="dawn_bg">#FFF7EDF0</color>
     <color name="orrery_white_bg">#FFF5F4F0</color>
+    <color name="simple_dark_bg">#FF121212</color>
+    <color name="simple_light_bg">#FFF4F4F5</color>
 </resources>

@@ -135,16 +135,18 @@ open class GlucoseWidget(private val kind: Int) : AppWidgetProvider() {
         private val theme = AppTheme.resolve(s.theme,
             (ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_NO)
         private val col = Pal.colorsOf(theme)
+        private val simple = AppTheme.isSimple(theme)
         private val win = col.win.toInt()
         private val wText = col.winText.toInt()
         private val wMuted = col.winMuted.toInt()
         private val wLine = col.winLine.toInt()
         // Frame: the main colour on Cosmic / Orrery black, the shadow colour on the light themes.
-        private val frame = if (AppTheme.isLight(theme)) col.shadow.toInt() else col.text.toInt()
+        // Simple: a quiet line colour, no shadow, no dot grid.
+        private val frame = if (simple) wLine else if (AppTheme.isLight(theme)) col.shadow.toInt() else col.text.toInt()
         private val shadow = col.shadow.toInt()
         private val p = Paint(Paint.ANTI_ALIAS_FLAG)
         private fun font(id: Int) = ResourcesCompat.getFont(ctx, id) ?: Typeface.DEFAULT
-        private val dots = font(R.font.ui_dots)
+        private val dots = font(if (simple) R.font.ui_sans_bold else R.font.ui_dots)
         private val mono = font(R.font.ui_mono)
         private val monoBold = font(R.font.ui_mono_bold)
         private val sansBold = font(R.font.ui_sans_bold)
@@ -162,12 +164,12 @@ open class GlucoseWidget(private val kind: Int) : AppWidgetProvider() {
             val cw = w - off
             val ch = h - off
             p.color = shadow
-            c.drawRect(off, off, w, h, p)
+            if (!simple) c.drawRect(off, off, w, h, p)
             p.color = win
             c.drawRect(0f, 0f, cw, ch, p)
             p.color = (wText and 0xFFFFFF) or 0x21000000
             var y = 4.5f * k
-            while (y < ch) { var x = 4.5f * k; while (x < cw) { c.drawCircle(x, y, k, p); x += 9 * k }; y += 9 * k }
+            while (!simple && y < ch) { var x = 4.5f * k; while (x < cw) { c.drawCircle(x, y, k, p); x += 9 * k }; y += 9 * k }
             p.style = Paint.Style.STROKE
             p.strokeWidth = 2 * k
             p.color = frame

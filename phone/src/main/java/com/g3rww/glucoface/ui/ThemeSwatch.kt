@@ -22,6 +22,9 @@ class ThemeSwatch(context: Context, private val theme: Int) : View(context) {
         if (theme == AppTheme.AUTO) {
             canvas.save(); canvas.clipRect(0f, 0f, w / 2, h); look(canvas, AppTheme.COSMIC, w, h); canvas.restore()
             canvas.save(); canvas.clipRect(w / 2, 0f, w, h); look(canvas, AppTheme.DAWN, w, h); canvas.restore()
+        } else if (theme == AppTheme.SIMPLE_AUTO) {
+            canvas.save(); canvas.clipRect(0f, 0f, w / 2, h); look(canvas, AppTheme.SIMPLE_DARK, w, h); canvas.restore()
+            canvas.save(); canvas.clipRect(w / 2, 0f, w, h); look(canvas, AppTheme.SIMPLE_LIGHT, w, h); canvas.restore()
         } else look(canvas, theme, w, h)
     }
 
@@ -30,6 +33,23 @@ class ThemeSwatch(context: Context, private val theme: Int) : View(context) {
         c.drawColor(bg)
         val r = Random(t)
         p.style = Paint.Style.FILL
+        if (AppTheme.isSimple(t)) {
+            // Plain: a small accent bar at the top right, then the card below without a shadow.
+            p.color = Pal.colorsOf(t).accent.toInt()
+            c.drawRect(w - 22 * d, 8 * d, w - 8 * d, 14 * d, p)
+            val x = 8 * d
+            val y = h - 24 * d
+            p.color = win
+            c.drawRect(x, y, x + 26 * d, y + 16 * d, p)
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = d
+            p.color = Pal.colorsOf(t).line.toInt()
+            c.drawRect(x, y, x + 26 * d, y + 16 * d, p)
+            p.style = Paint.Style.FILL
+            p.color = Pal.IN_RANGE
+            c.drawRect(x + 5 * d, y + 5 * d, x + 16 * d, y + 11 * d, p)
+            return
+        }
         if (AppTheme.isOrrery(t)) {
             p.style = Paint.Style.STROKE
             p.strokeWidth = d * 0.8f
