@@ -122,18 +122,21 @@ class DataPage(host: MainActivity) : Page(host) {
     private fun themePicker(): View = ui.column(10).apply {
         addView(ui.h2(tr("Theme")))
         val current = store.settings().theme
-        val names = listOf(
-            AppTheme.AUTO to tr("Auto"), AppTheme.COSMIC to tr("Cosmic"), AppTheme.DAWN to tr("Dawn"),
-            AppTheme.ORRERY_BLACK to tr("Orrery ●"), AppTheme.ORRERY_WHITE to tr("Orrery ○"),
+        // Grouped by family (design "Theme picker, grouped"): Simple, Cosmic, Orrery.
+        val groups = listOf(
+            tr("Simple") to listOf(AppTheme.SIMPLE_AUTO to tr("Auto"), AppTheme.SIMPLE_DARK to tr("Dark"), AppTheme.SIMPLE_LIGHT to tr("Light")),
+            tr("Cosmic") to listOf(AppTheme.AUTO to tr("Auto"), AppTheme.COSMIC to tr("Cosmic"), AppTheme.DAWN to tr("Dawn")),
+            tr("Orrery") to listOf(AppTheme.ORRERY_BLACK to tr("Orrery ●"), AppTheme.ORRERY_WHITE to tr("Orrery ○")),
         )
-        names.chunked(3).forEach { row ->
+        for ((group, row) in groups) {
+            addView(ui.label(group.uppercase(), 11f, Pal.MUTED))
             addView(ui.row(10).apply {
                 gravity = Gravity.TOP
                 for ((t, name) in row) addView(themeCell(t, name, t == current), ui.weight())
                 repeat(3 - row.size) { addView(View(host), ui.weight()) }
             })
         }
-        addView(ui.text(tr("The watch app follows: Dawn and Orrery stay on a black background there (OLED); alerts, charging and always-on stay black. Home-screen widgets follow too."), 13f, color = Pal.MUTED))
+        addView(ui.text(tr("Same layout in every theme. Simple has no decoration; Auto follows the phone's dark mode. The watch app and the home-screen widgets follow, the watch on a black background."), 13f, color = Pal.MUTED))
     }
 
     private fun themeCell(theme: Int, name: String, selected: Boolean): View = LinearLayout(host).apply {

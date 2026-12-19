@@ -48,7 +48,7 @@ class WatchUi(private val activity: Activity) {
     val size: Int = activity.resources.displayMetrics.let { minOf(it.widthPixels, it.heightPixels) }
     private val k = size / 450f
 
-    val dots: Typeface by lazy { font(R.font.ui_dots) }
+    val dots: Typeface by lazy { font(if (W.simple) R.font.ui_sans_bold else R.font.ui_dots) }
     val mono: Typeface by lazy { font(R.font.ui_mono) }
     val monoBold: Typeface by lazy { font(R.font.ui_mono_bold) }
     val sansBold: Typeface by lazy { font(R.font.ui_sans_bold) }
@@ -243,6 +243,7 @@ class Starfield(context: Context) : Drawable() {
         val h = b.height().toFloat()
         canvas.drawColor(W.BG)
         val s = w / 450f
+        if (W.simple) return // plain black
         if (W.orrery) {
             // Orrery: thin orbits round a sun above the screen, three planets, fine star dust.
             line.strokeWidth = s.coerceAtLeast(1f)
@@ -294,19 +295,29 @@ class Starfield(context: Context) : Drawable() {
  */
 object W {
     const val BG = 0xFF000000.toInt()
-    const val TEXT = 0xFFF7EEF8.toInt()
-    const val MUTED = 0xFFBB99B5.toInt()
-    const val LINE = 0xFF8E6C9E.toInt()
+    @JvmField var TEXT = 0xFFF7EEF8.toInt()
+    @JvmField var MUTED = 0xFFBB99B5.toInt()
+    @JvmField var LINE = 0xFF8E6C9E.toInt()
     @JvmField var LILAC = 0xFFE0B0FF.toInt()
     @JvmField var GLOW = 0x8C59285C.toInt()
     @JvmField var orrery = false
-    const val DOT_OFF = 0xFF5A3D6B.toInt()
+    /** Simple themes: plain black, grey text, indigo accent, plain sans numbers. */
+    @JvmField var simple = false
+    @JvmField var DOT_OFF = 0xFF5A3D6B.toInt()
 
     /** Auto is Cosmic here: the watch is always dark. */
     fun apply(theme: Int) {
-        when (AppTheme.resolve(theme, systemDark = true)) {
+        val t = AppTheme.resolve(theme, systemDark = true)
+        simple = AppTheme.isSimple(t)
+        if (simple) {
+            TEXT = 0xFFEDEDED.toInt(); MUTED = 0xFFA3A3A3.toInt(); LINE = 0xFF3D3D3D.toInt(); DOT_OFF = 0xFF3D3D3D.toInt()
+        } else {
+            TEXT = 0xFFF7EEF8.toInt(); MUTED = 0xFFBB99B5.toInt(); LINE = 0xFF8E6C9E.toInt(); DOT_OFF = 0xFF5A3D6B.toInt()
+        }
+        when (t) {
             AppTheme.DAWN -> { LILAC = 0xFFFFB38A.toInt(); GLOW = 0x8CC8704F.toInt(); orrery = false }
             AppTheme.ORRERY_BLACK, AppTheme.ORRERY_WHITE -> { LILAC = 0xFFFFFFFF.toInt(); GLOW = 0; orrery = true }
+            AppTheme.SIMPLE_DARK -> { LILAC = 0xFFA5B4FC.toInt(); GLOW = 0; orrery = false }
             else -> { LILAC = 0xFFE0B0FF.toInt(); GLOW = 0x8C59285C.toInt(); orrery = false }
         }
     }

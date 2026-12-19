@@ -79,6 +79,42 @@
         <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="31">@android:color/transparent</item>
     </style>
 
+    <style name="Theme.GlucoFace.SimpleDark" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">#FFA5B4FC</item>
+        <item name="colorOnPrimary">#FF121212</item>
+        <item name="colorSecondary">#FFA5B4FC</item>
+        <item name="colorSurface">#FF1C1C1C</item>
+        <item name="colorOnSurface">#FFEDEDED</item>
+        <item name="colorOnSurfaceVariant">#FFA3A3A3</item>
+        <item name="colorSurfaceContainerHigh">#FF222222</item>
+        <item name="colorSurfaceContainerHighest">#FF262626</item>
+        <item name="colorOutline">#FF3D3D3D</item>
+        <item name="android:colorBackground">#FF121212</item>
+        <item name="android:windowBackground">@color/simple_dark_bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/space</item>
+        <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="31">@android:color/transparent</item>
+    </style>
+
+    <style name="Theme.GlucoFace.SimpleLight" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">#FF4F46E5</item>
+        <item name="colorOnPrimary">#FFFFFFFF</item>
+        <item name="colorSecondary">#FF4F46E5</item>
+        <item name="colorSurface">#FFFFFFFF</item>
+        <item name="colorOnSurface">#FF18181B</item>
+        <item name="colorOnSurfaceVariant">#FF5B5B63</item>
+        <item name="colorSurfaceContainerHigh">#FFFFFFFF</item>
+        <item name="colorSurfaceContainerHighest">#FFE9E9EB</item>
+        <item name="colorOutline">#FFD4D4D8</item>
+        <item name="android:colorBackground">#FFF4F4F5</item>
+        <item name="android:windowBackground">@color/simple_light_bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/space</item>
+        <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="31">@android:color/transparent</item>
+    </style>
+
     <style name="SectionTitle">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>

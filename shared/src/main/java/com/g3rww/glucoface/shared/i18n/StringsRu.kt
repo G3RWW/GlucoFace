@@ -511,5 +511,10 @@ object StringsRu {
         "Orrery ●" to "Планетарий ●",
         "The watch app follows: Dawn and Orrery stay on a black background there (OLED); alerts, charging and always-on stay black. Home-screen widgets follow too." to "Приложение на часах следует теме: Рассвет и Планетарий там остаются на чёрном фоне (OLED); оповещения, зарядка и постоянный экран остаются чёрными. Виджеты на главном экране тоже следуют.",
         "Theme" to "Тема",
+        "Dark" to "Тёмная",
+        "Light" to "Светлая",
+        "Orrery" to "Планетарий",
+        "Simple" to "Простая",
+        "Same layout in every theme. Simple has no decoration; Auto follows the phone's dark mode. The watch app and the home-screen widgets follow, the watch on a black background." to "Во всех темах одинаковая раскладка. Простая тема без украшений; Авто следует тёмному режиму телефона. Приложение на часах и виджеты на главном экране следуют теме, часы — на чёрном фоне.",
     )
 }
