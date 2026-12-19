@@ -58,6 +58,9 @@ object DataMapCodec {
         w.putString(DataPaths.KEY_VIB_HIGH, s.vibHigh.encode())
         w.putString(DataPaths.KEY_VIB_NO_DATA, s.vibNoData.encode())
         w.putString(DataPaths.KEY_CUSTOM_PATTERN, VibrationPattern.encode(s.customPattern))
+        w.putBoolean(DataPaths.KEY_QUIET_CHARGING, s.quietCharging)
+        w.putBoolean(DataPaths.KEY_URGENT_CHARGING, s.urgentWhileCharging)
+        w.putLong(DataPaths.KEY_ALERT_SCREEN_SEC, s.alertScreenSec.toLong())
     }
 
     fun readSettings(r: KeyValueReader): GlucoseSettings {
@@ -79,6 +82,9 @@ object DataMapCodec {
             vibHigh = AlertVibration.decode(r.getString(DataPaths.KEY_VIB_HIGH, ""), d.vibHigh),
             vibNoData = AlertVibration.decode(r.getString(DataPaths.KEY_VIB_NO_DATA, ""), d.vibNoData),
             customPattern = VibrationPattern.decode(r.getString(DataPaths.KEY_CUSTOM_PATTERN, "")),
+            quietCharging = r.getBoolean(DataPaths.KEY_QUIET_CHARGING, d.quietCharging),
+            urgentWhileCharging = r.getBoolean(DataPaths.KEY_URGENT_CHARGING, d.urgentWhileCharging),
+            alertScreenSec = r.getLong(DataPaths.KEY_ALERT_SCREEN_SEC, d.alertScreenSec.toLong()).toInt().coerceIn(15, 600),
         )
     }
 }

@@ -73,12 +73,54 @@ object AutoUpdater {
                     UpdatePlan.Step.UP_TO_DATE ->
                         tr("%1\$s: up to date (watch app %2\$s, watch face v%3\$s).", name, report?.appVersionName, report?.faceVersion)
                 }
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
+                // Errors too (out of memory, a class the build left out): never close the app.
+                if (e is kotlinx.coroutines.CancellationException) throw e
                 Log.w(TAG, "Updating $name failed", e)
-                tr("%1\$s: sending failed: %2\$s", name, e.message ?: e.javaClass.simpleName)
+                tr("%1\$s: sending failed: %2\$s", name, FacePhotoBuilder.describe(e))
             }
         }
     }
+
+    /**
+     * "Force update watch face": rebuild and resend the face to every connected watch, even when
+     * it reports the same version. A watch app too old to take a forced face gets the watch app
+     * first. Returns the phone's report, step by step; each watch answers with its own.
+     */
+    suspend fun forceFace(context: Context): List<String> {
+        val nodes = Wearable.getCapabilityClient(context)
+            .getCapability(DataPaths.WATCH_APP_CAPABILITY, CapabilityClient.FILTER_REACHABLE)
+            .await().nodes
+        if (nodes.isEmpty()) return listOf(tr("No watch with the GlucoFace watch app is connected."))
+        val bundledApp = WatchAppSender.bundledVersion(context)
+        val reports = runCatching { VersionInfo.watches(context) }.getOrDefault(emptyList()).associateBy { it.nodeId }
+        val lines = mutableListOf<String>()
+        for (node in nodes) {
+            val report = reports[node.id]
+            lines += "— ${node.displayName}"
+            lines += report?.let {
+                tr("Watch reports: watch app %1\$s, face %2\$s, photo %3\$s.", it.appVersionName,
+                    it.faceVersion?.let { v -> "v$v" } ?: tr("not installed"),
+                    if ((it.facePhoto ?: 0L) != 0L) tr("yes") else tr("no"))
+            } ?: tr("The watch hasn't reported its versions yet.")
+            try {
+                if (report != null && bundledApp != null && report.appVersionCode < FORCE_NEEDS_APP && report.appVersionCode < bundledApp) {
+                    WatchAppSender.sendTo(context, node.id)
+                    lines += tr("Its watch app is too old for a forced face: sending watch app v%1\$s first. Press Force update again once it has updated (about a minute).", bundledApp)
+                    continue
+                }
+                lines += WatchFaceSender.forceTo(context, node.id)
+            } catch (e: Throwable) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                Log.w(TAG, "Forced face update for ${node.displayName} failed", e)
+                lines += tr("Sending failed: %1\$s", FacePhotoBuilder.describe(e))
+            }
+        }
+        return lines
+    }
+
+    /** First watch app version that understands DataPaths.FACE_STREAM_FORMAT_FORCED (2.9). */
+    private const val FORCE_NEEDS_APP = 31L
 
     /** The watch answers "sync" by publishing its versions (DataLayerListenerService). */
     private suspend fun askToReport(context: Context, nodeId: String) {

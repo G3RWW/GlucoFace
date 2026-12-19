@@ -138,11 +138,22 @@ object GlucoseAlerts {
         store.putString(KEY_LAST_KIND, kind.name)
         store.putLong(KEY_LAST_AT, now)
         store.saveAlertLog(AlertLog.add(store.alertLog(), AlertEntry(now, kind.name, mgdl)))
-        play(context, patternFor(kind, store.settings()))
+        val s = store.settings()
+        if (!quietNow(context, kind, s)) play(context, patternFor(kind, s))
         notify(context, kind, text)
         publishLog(context)
         Tiles.refresh(context)
     }
+
+    /**
+     * On the charger the watch stays still (the screen and notification still show, the phone
+     * keeps alerting). Urgent low can be set to buzz anyway.
+     */
+    fun quietNow(context: Context, kind: Kind, s: GlucoseSettings): Boolean =
+        s.quietCharging && isCharging(context) && !(kind == Kind.URGENT_LOW && s.urgentWhileCharging)
+
+    fun isCharging(context: Context): Boolean =
+        context.getSystemService(android.os.BatteryManager::class.java)?.isCharging == true
 
     /** The buzzes this alert plays (urgent low always at full strength). */
     fun patternFor(kind: Kind, s: GlucoseSettings): List<Buzz> {

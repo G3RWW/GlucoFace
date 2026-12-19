@@ -27,7 +27,7 @@ class FeelActivity : Activity() {
         super.onCreate(savedInstanceState)
         ui = WatchUi(this)
         val screen = ui.screen().apply {
-            setBackgroundColor(W.BG)
+            background = Starfield(this@FeelActivity)
             heading = ui.label("")
             name = ui.text("", 24, ui.sansBold)
             info = ui.text("", 13, color = W.MUTED)

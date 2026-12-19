@@ -39,6 +39,19 @@ class AlertsPage(host: MainActivity) : Page(host) {
         host.applySettings(store.settings().copy(alertsEnabled = on), quiet = true)
         render()
     }
+    private val quietSwitch = ui.switchRow(tr("No vibration"), tr("Alerts still show on the watch. Your phone (xDrip+) keeps alerting."), true) { on ->
+        host.applySettings(store.settings().copy(quietCharging = on), quiet = true)
+        urgentSwitch.alpha = if (on) 1f else 0.45f
+    }
+    private val urgentSwitch = ui.switchRow(tr("Urgent low still vibrates"), tr("Below 3.1 mmol/L the watch buzzes even on the charger."), false) { on ->
+        host.applySettings(store.settings().copy(urgentWhileCharging = on), quiet = true)
+    }
+    private val chargingFaceSwitch = ui.switchRow(tr("Charging face"), tr("A ring of dots fills with the battery; time and glucose stay big. Always-on shows it still, without the moving dot."), true) { on ->
+        val style = store.faceStyle().copy(chargingFace = on)
+        store.saveFaceStyle(style)
+        host.lifecycleScope.launch { runCatching { com.g3rww.glucoface.sync.WearSync.sendFaceStyle(host, style) } }
+    }
+    private val closeChips = mutableListOf<Pair<Int, TextView>>()
     private val snoozeChips = mutableListOf<Pair<Int, TextView>>()
     private val snoozeState = ui.text("", 13f, color = Pal.MUTED)
     private val logBox = ui.column(0)
@@ -48,6 +61,29 @@ class AlertsPage(host: MainActivity) : Page(host) {
         add(ui.column(12).apply {
             addView(enabledSwitch)
             addView(rowsBox)
+        })
+        // Design "While charging" (Update 2.9 page).
+        add(ui.card(padDp = 0, gapDp = 0).apply {
+            addView(ui.h2(tr("While the watch charges").uppercase()).apply { setPadding(ui.dp(16), ui.dp(14), ui.dp(16), ui.dp(2)) })
+            for ((i, row) in listOf(quietSwitch, urgentSwitch, chargingFaceSwitch).withIndex()) {
+                if (i > 0) addView(ui.dottedRule())
+                row.setPadding(ui.dp(16), ui.dp(10), ui.dp(16), ui.dp(10))
+                addView(row)
+            }
+        })
+        add(ui.column(10).apply {
+            addView(ui.h2(tr("Alert screen closes after").uppercase()))
+            addView(ui.row(8).apply {
+                for ((sec, label) in listOf(30 to tr("30 s"), 60 to tr("1 min"), 120 to tr("2 min"))) {
+                    val chip = ui.chip(label.uppercase()) {
+                        host.applySettings(store.settings().copy(alertScreenSec = sec), quiet = true)
+                        markClose(sec)
+                    }
+                    closeChips += sec to chip
+                    addView(chip, ui.weight())
+                }
+            })
+            addView(ui.text(tr("Then the watch face is back, on the lock screen too. The alert itself stays active until glucose is back in range, you snooze or tap OK; the tile and the face still show it."), 13f, color = Pal.MUTED))
         })
         add(ui.column(10).apply {
             addView(ui.h2(tr("Snooze all alerts")))
@@ -77,12 +113,22 @@ class AlertsPage(host: MainActivity) : Page(host) {
         (enabledSwitch.getChildAt(1) as androidx.appcompat.widget.SwitchCompat).apply {
             if (isChecked != s.alertsEnabled) isChecked = s.alertsEnabled
         }
+        fun sync(row: LinearLayout, on: Boolean) = (row.getChildAt(1) as androidx.appcompat.widget.SwitchCompat).let { if (it.isChecked != on) it.isChecked = on }
+        sync(quietSwitch, s.quietCharging)
+        sync(urgentSwitch, s.urgentWhileCharging)
+        sync(chargingFaceSwitch, store.faceStyle().chargingFace)
+        urgentSwitch.alpha = if (s.quietCharging) 1f else 0.45f
+        markClose(s.alertScreenSec)
         rowsBox.removeAllViews()
         rowsBox.alpha = if (s.alertsEnabled) 1f else 0.45f
         Kind.entries.forEachIndexed { i, kind ->
             if (i > 0) rowsBox.addView(ui.dottedRule())
             rowsBox.addView(alertRow(kind, s))
         }
+    }
+
+    private fun markClose(sec: Int) {
+        closeChips.forEach { (v, chip) -> ui.setChip(chip, v == sec) }
     }
 
     private fun alertRow(kind: Kind, s: GlucoseSettings): View = ui.row(12).apply {

@@ -14,3 +14,4 @@ build/
 
 # Release signing (see buildSrc/src/main/kotlin/ReleaseSigning.kt)
 keystore.properties
+.kotlin/

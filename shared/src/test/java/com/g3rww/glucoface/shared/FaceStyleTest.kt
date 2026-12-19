@@ -17,7 +17,8 @@ class FaceStyleTest {
             clockStyle = 2, handStyle = FaceStyle.HAND_ORBIT_DOTS, accent = FaceStyle.ACCENTS.size - 1,
             glucoseStyle = 2, glucoseColors = FaceStyle.GLUCOSE_COLORS.size - 1, ring = 2,
             timeFont = FaceStyle.TIME_FONTS.size - 1, nightMode = 4, seconds = 1,
-            background = FaceStyle.BACKGROUNDS.size - 1, glucoseFont = 1,
+            background = FaceStyle.BACKGROUNDS.size - 1, glucoseFont = 1, chargingFace = false,
+            itemTopLeft = 4, itemTopRight = 3, itemBottomLeft = 2, itemBottomRight = 1,
         )
         assertEquals(last, FaceStyle.fromCodes(last.code1(), last.code2()))
         for (h in FaceStyle.HAND_STYLES.indices) for (a in FaceStyle.ACCENTS.indices) {
@@ -81,5 +82,27 @@ class FaceStyleTest {
         assertEquals(style.code2(), rest % FaceStyle.COLORS_FLAG)
         assertEquals(1, rest / FaceStyle.COLORS_FLAG)
         assertTrue(style.rangeMax() < (1 shl 24))
+    }
+
+    /** 2.9 fields ride above the colours digit: older faces still read the first five and the flag. */
+    @Test fun newFieldsSitAboveTheColoursDigit() {
+        val style = FaceStyle(timeFont = 4, background = 3, chargingFace = false, itemTopLeft = 3, itemBottomRight = 2)
+        val rest = style.rangeMax().toInt() - FaceStyle.MAX_BASE
+        val flag = FaceStyle.COLORS_FLAG
+        assertEquals(FaceStyle(timeFont = 4, background = 3).code2(), rest % flag)
+        assertEquals(1, rest / flag % 2)
+        val high = rest / (flag * 2)
+        assertEquals(1, high % 2)               // no charging face
+        assertEquals(3, high / 2 % 5)           // upper left: heart rate
+        assertEquals(2, high / (2 * 125) % 5)   // lower right: steps
+        assertTrue(FaceStyle(chargingFace = false, itemTopLeft = 4, itemTopRight = 4, itemBottomLeft = 4, itemBottomRight = 4,
+            timeFont = 10, nightMode = 4, seconds = 1, background = 6, glucoseFont = 1).rangeMax() < (1 shl 24))
+    }
+
+    /** Styles saved before 2.9 get the charging face and leave every slot to its app. */
+    @Test fun oldCodesGetChargingFaceAndAppSlots() {
+        val s = FaceStyle.fromCodes(0, 3 + 2 * 11)
+        assertTrue(s.chargingFace)
+        assertEquals(listOf(0, 0, 0, 0), s.items())
     }
 }

@@ -341,12 +341,15 @@ class MainActivity : AppCompatActivity() {
         return "$sourcePart, $watchPart"
     }
 
+    /** Set while "Force update watch face" shows its report; returns true when it took the answer. */
+    var faceResultHandler: ((String) -> Boolean)? = null
+
     /** The watch reports the outcome of a watch face install/update. */
     private val faceResultListener = MessageClient.OnMessageReceivedListener { event ->
         if (event.path == DataPaths.FACE_RESULT) {
             val text = event.data.decodeToString()
             runOnUiThread {
-                toast(text)
+                if (faceResultHandler?.invoke(text) != true) toast(text)
                 if (current >= 0) pages[current]?.onShow()
             }
         }

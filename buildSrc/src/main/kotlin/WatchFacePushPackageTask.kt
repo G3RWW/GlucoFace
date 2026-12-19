@@ -171,26 +171,36 @@ abstract class WatchFacePushPackageTask : DefaultTask() {
     private fun validate(apk: File, packageName: String): String {
         val urls = validatorClasspath.files.map { it.toURI().toURL() }.toTypedArray()
         URLClassLoader(urls, ClassLoader.getPlatformClassLoader()).use { loader ->
-            val factoryClass = loader.loadClass(
-                "com.google.android.wearable.watchface.validator.client.DwfValidatorFactory",
-            )
-            // Works whether create() is a Java static, @JvmStatic, or a Kotlin object member.
-            val factory = runCatching { factoryClass.getField("INSTANCE").get(null) }.getOrNull()
-            val validator = call(factory ?: factoryClass, "create")
-                ?: throw GradleException("Validator factory returned null")
-            val result = call(validator, "validate", apk, packageName)
-                ?: throw GradleException("Validator returned no result for ${apk.name}")
-            val failures = call(result, "failures") as Collection<*>
-            if (failures.isNotEmpty()) {
-                throw GradleException(
-                    "Watch face failed Watch Face Push validation (${failures.size} problem(s)):\n" +
-                        failures.joinToString("\n") { "  - $it" } +
-                        "\nFix watchface.xml, or build without a bundled face using -Pglucoface.skipWatchFacePush=true",
+            // The validator finds its XML schema checker through the context class loader. Point
+            // it at the validator's own Xerces (XSD 1.1), the one the phone app runs: with Gradle's
+            // loader it got the JDK's and passed faces the phone then rejected (2.8.6–2.8.7).
+            val thread = Thread.currentThread()
+            val previous = thread.contextClassLoader
+            thread.contextClassLoader = loader
+            try {
+                val factoryClass = loader.loadClass(
+                    "com.google.android.wearable.watchface.validator.client.DwfValidatorFactory",
                 )
+                // Works whether create() is a Java static, @JvmStatic, or a Kotlin object member.
+                val factory = runCatching { factoryClass.getField("INSTANCE").get(null) }.getOrNull()
+                val validator = call(factory ?: factoryClass, "create")
+                    ?: throw GradleException("Validator factory returned null")
+                val result = call(validator, "validate", apk, packageName)
+                    ?: throw GradleException("Validator returned no result for ${apk.name}")
+                val failures = call(result, "failures") as Collection<*>
+                if (failures.isNotEmpty()) {
+                    throw GradleException(
+                        "Watch face failed Watch Face Push validation (${failures.size} problem(s)):\n" +
+                            failures.joinToString("\n") { "  - $it" } +
+                            "\nFix watchface.xml, or build without a bundled face using -Pglucoface.skipWatchFacePush=true",
+                    )
+                }
+                val token = call(result, "validationToken") as String
+                if (token.isBlank()) throw GradleException("The validator returned no token for ${apk.name}")
+                return token
+            } finally {
+                thread.contextClassLoader = previous
             }
-            val token = call(result, "validationToken") as String
-            if (token.isBlank()) throw GradleException("The validator returned no token for ${apk.name}")
-            return token
         }
     }
 
