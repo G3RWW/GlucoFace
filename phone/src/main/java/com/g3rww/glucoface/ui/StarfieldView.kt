@@ -26,6 +26,8 @@ import kotlin.random.Random
  * Dawn: violet and peach stars on a sunrise glow. Orrery: fine star dust and thin orrery line art
  * (orbits with planets) in the main colour, white on black or black on white.
  *
+ * Simple themes draw nothing (and so never animate).
+ *
  * Runs only while the screen is visible, at about 30 fps, and stands still when Android's
  * "Remove animations" setting is on.
  */
@@ -85,7 +87,7 @@ class StarfieldView @JvmOverloads constructor(
     override fun onDraw(canvas: Canvas) {
         val w = width.toFloat()
         val h = height.toFloat()
-        if (w <= 0f || h <= 0f) return
+        if (w <= 0f || h <= 0f || Pal.simple) return // Simple: plain page colour, nothing animates
         val now = SystemClock.uptimeMillis()
         val dt = if (lastFrame == 0L) 0f else ((now - lastFrame).coerceAtMost(100L)) / 1000f
         lastFrame = now

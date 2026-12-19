@@ -52,6 +52,8 @@ object Pal {
     /** The resolved [AppTheme] (never AUTO). */
     @JvmField var theme = AppTheme.COSMIC
     @JvmField var light = false
+    /** Simple themes: no art, dot grids or hard shadows; plain sans numbers. */
+    @JvmField var simple = false
 
     const val LOW = 0xFFFF3B5C.toInt()
     const val IN_RANGE = 0xFF5CE1FF.toInt()
@@ -74,6 +76,12 @@ object Pal {
             0xFFFFFFFF, 0xFF000000, 0xFFFFFFFF, 0xFF0E0E0E, 0xFFFFFFFF, 0xFFA6A6A6, 0xFF5C5C5C),
         AppTheme.ORRERY_WHITE to Colors(0xFFF5F4F0, 0xFFFFFFFF, 0xFFE9E8E3, 0xFF000000, 0xFF5E5E5E, 0xFFA6A6A6,
             0xFF000000, 0xFFFFFFFF, 0xFF000000, 0xFF0E0E0E, 0xFFFFFFFF, 0xFFA6A6A6, 0xFF5C5C5C),
+        // 3.1 Simple (design "Simple themes: same layout, no decoration"): neutral greys, one calm
+        // indigo accent that stays apart from the blue "in range". Shadow = page colour (none drawn).
+        AppTheme.SIMPLE_DARK to Colors(0xFF121212, 0xFF1C1C1C, 0xFF262626, 0xFFEDEDED, 0xFFA3A3A3, 0xFF3D3D3D,
+            0xFFA5B4FC, 0xFF121212, 0xFF121212, 0xFF1C1C1C, 0xFFEDEDED, 0xFFA3A3A3, 0xFF3D3D3D),
+        AppTheme.SIMPLE_LIGHT to Colors(0xFFF4F4F5, 0xFFFFFFFF, 0xFFE9E9EB, 0xFF18181B, 0xFF5B5B63, 0xFFD4D4D8,
+            0xFF4F46E5, 0xFFFFFFFF, 0xFFF4F4F5, 0xFF1C1C1E, 0xFFF4F4F5, 0xFFA1A1AA, 0xFF3F3F46),
     )
 
     /** Sets the colours for [choice] (an [AppTheme], AUTO resolved with the system's dark mode). */
@@ -81,6 +89,7 @@ object Pal {
         val dark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_NO
         theme = AppTheme.resolve(choice, dark)
         light = AppTheme.isLight(theme)
+        simple = AppTheme.isSimple(theme)
         val c = THEMES.getValue(theme)
         BG = c.bg.toInt(); CARD = c.card.toInt(); RAISED = c.raised.toInt(); TEXT = c.text.toInt()
         MUTED = c.muted.toInt(); LINE = c.line.toInt(); ACCENT = c.accent.toInt(); ON_ACCENT = c.onAccent.toInt()
@@ -116,7 +125,8 @@ class Ui(val ctx: Context) {
     val sansBold: Typeface by lazy { font(R.font.ui_sans_bold) }
     val mono: Typeface by lazy { font(R.font.ui_mono) }
     val monoBold: Typeface by lazy { font(R.font.ui_mono_bold) }
-    val dots: Typeface by lazy { font(R.font.ui_dots) }
+    /** Big numbers: the dot-matrix font, or plain bold sans on the Simple themes. */
+    val dots: Typeface by lazy { font(if (Pal.simple) R.font.ui_sans_bold else R.font.ui_dots) }
 
     private fun font(res: Int) = ResourcesCompat.getFont(ctx, res) ?: Typeface.DEFAULT
 
@@ -340,7 +350,7 @@ private class HeroBackground(private val ui: Ui) : Drawable() {
     private val fill = Paint().apply { color = Pal.WIN }
     private val shadow = Paint().apply { color = Pal.SHADOW }
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Pal.WIN_TEXT; style = Paint.Style.STROKE; strokeWidth = ui.dpf(2f)
+        color = if (Pal.simple) Pal.WIN_LINE else Pal.WIN_TEXT; style = Paint.Style.STROKE; strokeWidth = ui.dpf(2f)
     }
     private val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = (Pal.WIN_TEXT and 0xFFFFFF) or 0x21000000 }
 
@@ -349,11 +359,12 @@ private class HeroBackground(private val ui: Ui) : Drawable() {
         val off = ui.dpf(6f)
         val r = b.right - off
         val bt = b.bottom - off
-        canvas.drawRect(b.left + off, b.top + off, b.right.toFloat(), b.bottom.toFloat(), shadow)
+        // Simple: no hard shadow and no dot grid, a quiet frame; the card keeps its size.
+        if (!Pal.simple) canvas.drawRect(b.left + off, b.top + off, b.right.toFloat(), b.bottom.toFloat(), shadow)
         canvas.drawRect(b.left.toFloat(), b.top.toFloat(), r, bt, fill)
         val step = ui.dpf(10f)
         var y = b.top + step / 2
-        while (y < bt) {
+        while (!Pal.simple && y < bt) {
             var x = b.left + step / 2
             while (x < r) { canvas.drawCircle(x, y, ui.dpf(1.2f), dot); x += step }
             y += step
