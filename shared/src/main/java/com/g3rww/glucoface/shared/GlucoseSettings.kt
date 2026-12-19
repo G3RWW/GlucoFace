@@ -30,4 +30,10 @@ data class GlucoseSettings(
     val vibNoData: AlertVibration = AlertVibration(VibrationPattern.Preset.FLUTTER, 1),
     /** "My pattern", recorded on the phone. */
     val customPattern: List<Buzz> = emptyList(),
+    /** No watch vibration while the watch charges (alerts still show; the phone keeps alerting). */
+    val quietCharging: Boolean = true,
+    /** Urgent low still vibrates on the charger. */
+    val urgentWhileCharging: Boolean = false,
+    /** The alert screen gives the watch face back after this many seconds without a touch. */
+    val alertScreenSec: Int = 60,
 )

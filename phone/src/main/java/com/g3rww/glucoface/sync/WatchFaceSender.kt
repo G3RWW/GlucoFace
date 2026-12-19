@@ -2,6 +2,7 @@ package com.g3rww.glucoface.sync
 
 import android.content.Context
 import com.g3rww.glucoface.shared.DataPaths
+import com.g3rww.glucoface.shared.i18n.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
@@ -28,23 +29,67 @@ object WatchFaceSender {
         val photo = FacePhotoBuilder.stamp(context)
         val wanted = FacePhotoBuilder.wantedStamp(context) != 0L || (watchFacePhoto ?: 0L) != 0L
         if (watchFacePhoto != null && photo != 0L && wanted) {
-            val version = bundledVersion(context) ?: throw IOException("No watch face bundled in this build")
-            val built = withContext(Dispatchers.Default) { FacePhotoBuilder.build(context) }
-            try {
-                ApkAssets.stream(context, nodeId, DataPaths.FACE_CHANNEL, version, DataPaths.FACE_STREAM_FORMAT_PHOTO,
-                    { built.apk.inputStream() }) { out ->
-                    out.writeLong(built.stamp)
-                    val tokenBytes = built.token.toByteArray()
-                    out.writeInt(tokenBytes.size)
-                    out.write(tokenBytes)
-                }
-            } finally {
-                built.apk.delete()
-            }
+            val built = withContext(Dispatchers.IO) { FacePhotoBuilder.build(context) }
+            sendBuilt(context, nodeId, built, DataPaths.FACE_STREAM_FORMAT_PHOTO)
             return true
         }
         sendStock(context, nodeId)
         return false
+    }
+
+    /**
+     * "Force update watch face": builds the face again (with the photo when "My photo" is on)
+     * and sends it so the watch reinstalls it even at the same version. When the photo build
+     * fails the stock face goes instead, so the watch always ends up with a working face.
+     * Returns the phone's side of the story, one line per step; the watch answers on its own
+     * (DataPaths.FACE_RESULT).
+     */
+    suspend fun forceTo(context: Context, nodeId: String): List<String> {
+        val lines = mutableListOf<String>()
+        val version = bundledVersion(context) ?: throw IOException("No watch face bundled in this build")
+        lines += tr("Phone carries watch face v%1\$s.", version)
+        val wantsPhoto = FacePhotoBuilder.wantedStamp(context) != 0L
+        if (wantsPhoto) {
+            val started = System.currentTimeMillis()
+            try {
+                val built = withContext(Dispatchers.IO) { FacePhotoBuilder.build(context) }
+                lines += tr("Built the face with your photo and validated it (%1\$s s).", (System.currentTimeMillis() - started) / 1000)
+                sendBuilt(context, nodeId, built, DataPaths.FACE_STREAM_FORMAT_FORCED)
+                lines += tr("Sent it to the watch; the watch reinstalls it now.")
+                return lines
+            } catch (e: FacePhotoBuilder.BuildFailed) {
+                lines += tr("Building the face with your photo failed while %1\$s: %2\$s", e.step, e.message ?: "")
+                lines += tr("Sending the face without the photo instead.")
+            }
+        } else {
+            lines += tr("Background is not \"My photo\": sending the face as built.")
+        }
+        val token = withContext(Dispatchers.IO) {
+            context.assets.open(TOKEN_ASSET).use { it.readBytes() }.decodeToString().trim()
+        }
+        ApkAssets.stream(context, nodeId, DataPaths.FACE_CHANNEL, version, DataPaths.FACE_STREAM_FORMAT_FORCED,
+            { context.assets.open(APK_ASSET) }) { out ->
+            out.writeLong(0L)
+            val tokenBytes = token.toByteArray()
+            out.writeInt(tokenBytes.size)
+            out.write(tokenBytes)
+        }
+        lines += tr("Sent it to the watch; the watch reinstalls it now.")
+        return lines
+    }
+
+    private suspend fun sendBuilt(context: Context, nodeId: String, built: FacePhotoBuilder.Built, format: Int) {
+        val version = bundledVersion(context) ?: throw IOException("No watch face bundled in this build")
+        try {
+            ApkAssets.stream(context, nodeId, DataPaths.FACE_CHANNEL, version, format, { built.apk.inputStream() }) { out ->
+                out.writeLong(built.stamp)
+                val tokenBytes = built.token.toByteArray()
+                out.writeInt(tokenBytes.size)
+                out.write(tokenBytes)
+            }
+        } finally {
+            built.apk.delete()
+        }
     }
 
     private suspend fun sendStock(context: Context, nodeId: String) {

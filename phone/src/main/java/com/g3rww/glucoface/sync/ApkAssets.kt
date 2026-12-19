@@ -77,6 +77,5 @@ object ApkAssets {
             runCatching { channelClient.close(channel).await() }
             throw e
         }
-        Unit
     }
 }

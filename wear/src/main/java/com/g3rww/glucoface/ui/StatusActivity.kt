@@ -7,10 +7,14 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.text.format.DateFormat
+import android.view.Gravity
+import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.DecelerateInterpolator
 import android.view.animation.OvershootInterpolator
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -39,22 +43,27 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
- * The watch app: four round screens you scroll through with the bezel or a swipe, each snapping
- * into place: Now (the reading), Graph (3 h + time in range), Watch battery, and Sync & update.
- * Opened from the app list, a tile, or by tapping the glucose on the face.
+ * The watch app: four round screens you scroll through with the bezel (one click = one screen)
+ * or a swipe, each snapping into place: Now (the reading), Graph (3 h + time in range), Watch
+ * battery, and Actions. Opened from the app list, a tile, or by tapping the glucose on the face.
+ * Layout and motion follow the design's "Update 2.9" page (W2Now, W2Actions, Feedback and motion).
  */
 class StatusActivity : Activity() {
 
     private val scope = MainScope()
     private lateinit var ui: WatchUi
     private lateinit var store: PrefsStore
-    private lateinit var scroll: ScrollView
+    private lateinit var scroll: SnapScrollView
+    private lateinit var pageDots: PageDots
 
     // Now
     private lateinit var source: TextView
     private lateinit var value: TextView
+    private lateinit var arrow: TextView
+    private lateinit var valueRow: View
     private lateinit var delta: TextView
     private lateinit var state: TextView
+    private lateinit var spark: Sparkline
     private lateinit var snoozed: TextView
     // Graph
     private lateinit var graph: GlucoseGraphView
@@ -65,27 +74,35 @@ class StatusActivity : Activity() {
     private lateinit var batteryGraph: BatteryGraphView
     private lateinit var wakes: TextView
     // Actions
-    private lateinit var actionsSource: TextView
-    private lateinit var syncButton: TextView
-    private lateinit var updateButton: TextView
+    private lateinit var syncButton: Pressable
+    private lateinit var snoozeButton: Pressable
+    private lateinit var updateButton: Pressable
     private lateinit var about: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ui = WatchUi(this)
         store = PrefsStore(this)
+        val screens = listOf(nowScreen(), graphScreen(), batteryScreen(), actionsScreen())
         val pages = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        for (page in listOf(nowScreen(), graphScreen(), batteryScreen(), actionsScreen())) {
+        for (page in screens) {
             pages.addView(page, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ui.size))
         }
-        scroll = SnapScrollView(this, ui.size).apply {
+        pageDots = PageDots(this, ui, screens.size)
+        scroll = SnapScrollView(this, ui.size) { pageDots.select(it) }.apply {
             isVerticalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
             isFocusable = true
             isFocusableInTouchMode = true
             setBackgroundColor(W.BG)
             addView(pages)
         }
-        setContentView(scroll)
+        val root = FrameLayout(this)
+        root.addView(scroll, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        root.addView(pageDots, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ui.px(6), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
+            bottomMargin = ui.px(34)
+        })
+        setContentView(root)
     }
 
     override fun onResume() {
@@ -102,67 +119,66 @@ class StatusActivity : Activity() {
         super.onDestroy()
     }
 
-    // ---- screens ----
+    // ---- screens (design px, 450 screen; tops are fixed lines) ----
 
-    private fun nowScreen(): View = ui.screen().apply {
-        source = ui.text("", 15, color = W.MUTED)
-        value = ui.text("—", 128, ui.dots)
+    private fun nowScreen(): View = ui.frame().apply {
+        source = ui.label("", 15)
+        value = ui.text("—", 120, ui.dots)
+        arrow = ui.text("", 40, ui.sansBold).apply { setPadding(0, ui.px(14), 0, 0) }
+        valueRow = ui.row(value, arrow, gap = 6, alignTop = true).apply { setOnClickListener { refresh() } }
         delta = ui.text("", 17)
-        state = ui.label("", 13, W.BG).apply { setPadding(ui.px(10), ui.px(3), ui.px(10), ui.px(3)) }
-        snoozed = ui.text("", 13, color = W.MUTED)
-        addView(source)
-        addView(value)
-        addView(delta)
-        addView(ui.gap(10))
-        addView(state, ui.wrap())
-        addView(ui.gap(8))
-        addView(snoozed)
-        value.setOnClickListener { refresh() }
+        state = ui.label("", 13, W.BG).apply { setPadding(ui.px(10), ui.px(4), ui.px(10), ui.px(4)) }
+        spark = Sparkline(this@StatusActivity, ui)
+        snoozed = ui.text("", 12, color = W.MUTED)
+        ui.place(this, source, 64)
+        ui.place(this, valueRow, 104)
+        ui.place(this, delta, 236)
+        ui.place(this, state, 266)
+        ui.place(this, spark, 318, ui.px(200), ui.px(44))
+        ui.place(this, snoozed, 372)
     }
 
-    private fun graphScreen(): View = ui.screen().apply {
-        addView(ui.label(tr("Last 3 h")))
+    private fun graphScreen(): View = ui.frame().apply {
+        ui.place(this, ui.label(tr("Last 3 h")), 84)
         graph = GlucoseGraphView(this@StatusActivity).apply { hours = 3 }
-        addView(graph, LinearLayout.LayoutParams(ui.px(330), ui.px(170)))
-        addView(ui.gap(8))
+        ui.place(this, graph, 116, ui.px(330), ui.px(170))
         tir = ui.text("", 15)
-        addView(tir)
+        ui.place(this, tir, 304)
     }
 
-    private fun batteryScreen(): View = ui.screen().apply {
-        addView(ui.label(tr("Watch battery")))
+    private fun batteryScreen(): View = ui.frame().apply {
+        ui.place(this, ui.label(tr("Watch battery")), 84)
         battery = ui.text("—", 96, ui.dots)
         batteryRate = ui.text("", 16)
         batteryGraph = BatteryGraphView(this@StatusActivity).apply { hours = 24 }
         wakes = ui.text("", 13, color = W.MUTED)
-        addView(battery)
-        addView(batteryRate)
-        addView(ui.gap(6))
-        addView(batteryGraph, LinearLayout.LayoutParams(ui.px(300), ui.px(70)))
-        addView(ui.gap(6))
-        addView(wakes)
+        ui.place(this, battery, 112)
+        ui.place(this, batteryRate, 220)
+        ui.place(this, batteryGraph, 252, ui.px(300), ui.px(70))
+        ui.place(this, wakes, 336)
     }
 
-    private fun actionsScreen(): View = ui.screen().apply {
-        actionsSource = ui.text("", 13, color = W.MUTED)
-        syncButton = ui.button(tr("Sync now"), filled = true) { refresh() }
-        updateButton = ui.button(tr("Update"), filled = false) {
-            updateButton.isEnabled = false
+    private fun actionsScreen(): View = ui.frame().apply {
+        syncButton = ui.button(tr("Sync now"), filled = false) { refresh() }
+        val feel = ui.button(tr("Feel vibration"), filled = false) {
+            startActivity(Intent(this@StatusActivity, FeelActivity::class.java))
+        }
+        snoozeButton = ui.button(tr("Snooze 30 min"), filled = false) {
+            GlucoseAlerts.snooze(this@StatusActivity, 30)
+            snoozeButton.done(tr("Snoozed ✓"))
+            render()
+        }
+        updateButton = ui.button(tr("Update"), filled = true, width = 230, height = 48) {
             // In the foreground, so Android can show its "allow" / "install" prompts.
             runCatching { AppUpdater.install(this@StatusActivity) }
         }
-        val feel = ui.button(tr("Feel vibrations"), filled = false) {
-            startActivity(Intent(this@StatusActivity, FeelActivity::class.java))
-        }
         about = ui.text("", 13, color = W.MUTED)
-        addView(actionsSource)
-        addView(ui.gap(10))
-        addView(syncButton, ui.wrap())
-        addView(ui.gap(8))
-        addView(updateButton, ui.wrap())
-        addView(feel, ui.wrap())
-        addView(ui.gap(6))
-        addView(about)
+        ui.place(this, ui.label(tr("Actions")), 82)
+        ui.place(this, syncButton, 110)
+        ui.place(this, feel, 180)
+        ui.place(this, snoozeButton, 250)
+        ui.place(this, about, 328)
+        ui.place(this, updateButton, 318)
     }
 
     // ---- data ----
@@ -181,17 +197,18 @@ class StatusActivity : Activity() {
 
     private fun renderNow(s: GlucoseSettings) {
         val r = store.latestReading()
+        val clock = DateFormat.getTimeFormat(this).format(System.currentTimeMillis())
+        spark.setData(store.history(), s)
         if (r == null) {
-            source.text = tr("NO READING YET")
-            value.text = "---"
-            value.setTextColor(W.LINE)
+            source.text = "$clock · ${tr("NO READING YET")}"
+            setValue("---", "", W.LINE)
             delta.text = tr("Set up xDrip+ or Nightscout\nin GlucoFace on your phone")
             state.visibility = View.GONE
             snoozed.text = ""
             return
         }
         val ageMin = (r.ageMillis() / 60_000L).toInt()
-        source.text = "${r.source} · ${if (ageMin < 1) tr("just now") else tr("%1\$s min ago", ageMin)}"
+        source.text = "$clock · ${r.source.uppercase()}"
         val zone = GlucoseZone.of(r, s)
         val (color, label) = when {
             zone > 3f -> W.LINE to tr("STALE")
@@ -199,15 +216,46 @@ class StatusActivity : Activity() {
             zone < 1f -> W.LOW to tr("LOW")
             else -> W.IN_RANGE to tr("IN RANGE")
         }
-        value.text = GlucoseFormat.value(r.mgdl, s.unit) + if (zone > 3f) "" else GlucoseFormat.arrow(r.direction)
-        value.setTextColor(color)
-        value.contentDescription = "${GlucoseFormat.value(r.mgdl, s.unit)} ${GlucoseFormat.unitLabel(s.unit)}, $label"
-        delta.text = "${GlucoseFormat.delta(r.deltaMgdl, s.unit)} ${GlucoseFormat.unitLabel(s.unit)}"
+        setValue(GlucoseFormat.value(r.mgdl, s.unit), if (zone > 3f) "" else GlucoseFormat.arrow(r.direction), color)
+        valueRow.contentDescription = "${GlucoseFormat.value(r.mgdl, s.unit)} ${GlucoseFormat.unitLabel(s.unit)}, $label"
+        delta.text = "${GlucoseFormat.delta(r.deltaMgdl, s.unit)} · ${if (ageMin < 1) tr("just now") else tr("%1\$s min ago", ageMin)}"
         state.visibility = View.VISIBLE
         state.text = label
         state.setBackgroundColor(color)
         val until = GlucoseAlerts.snoozedUntil(this)
         snoozed.text = if (s.alertsEnabled && until > 0) tr("Alerts snoozed until %1\$s", DateFormat.getTimeFormat(this).format(until)) else ""
+    }
+
+    /** A new reading glides in from the old number (300 ms); colour changes cross-fade. */
+    private fun setValue(number: String, trend: String, color: Int) {
+        val changed = value.text.toString() != number && value.text.toString() != "—"
+        val oldColor = value.currentTextColor
+        val apply = {
+            value.text = number
+            arrow.text = trend
+            arrow.visibility = if (trend.isEmpty()) View.GONE else View.VISIBLE
+        }
+        if (!changed || !WatchUi.animate()) {
+            apply()
+            value.setTextColor(color)
+            arrow.setTextColor(color)
+            return
+        }
+        val lift = ui.pxf(14f)
+        valueRow.animate().alpha(0f).translationY(-lift).setDuration(120L).withEndAction {
+            apply()
+            valueRow.translationY = lift
+            valueRow.animate().alpha(1f).translationY(0f).setDuration(180L).setInterpolator(DecelerateInterpolator()).start()
+        }.start()
+        if (oldColor != color) {
+            ValueAnimator.ofArgb(oldColor, color).apply {
+                duration = 300L
+                addUpdateListener { val c = it.animatedValue as Int; value.setTextColor(c); arrow.setTextColor(c) }
+            }.start()
+        } else {
+            value.setTextColor(color)
+            arrow.setTextColor(color)
+        }
     }
 
     private fun renderBattery() {
@@ -228,16 +276,12 @@ class StatusActivity : Activity() {
     }
 
     private fun renderActions() {
-        val s = store.settings()
-        val r = store.latestReading()
-        val via = if (s.source == DataSource.NIGHTSCOUT) "Nightscout" else tr("xDrip+ via phone")
-        actionsSource.text = via + (r?.let { tr(" · %1\$s min ago", (it.ageMillis() / 60_000L)) } ?: "")
         val pending = AppUpdater.pendingVersion(this)
         updateButton.visibility = if (pending != null) View.VISIBLE else View.GONE
-        updateButton.isEnabled = true
-        if (pending != null) updateButton.text = tr("UPDATE TO v%1\$s", pending)
+        if (pending != null) updateButton.setLabel(tr("UPDATE TO v%1\$s", pending))
         val info = WatchInfo.read(this)
         about.text = tr("GlucoFace %1\$s · face %2\$s", info.appVersionName, info.faceVersion ?: "—")
+        about.visibility = if (pending != null) View.GONE else View.VISIBLE
         runCatching { WatchInfo.publish(this) }
         FaceCatchUp.runInBackground(this)
     }
@@ -247,32 +291,33 @@ class StatusActivity : Activity() {
     /** Manual refresh: re-renders, and fetches Nightscout directly if that is configured. */
     private fun refresh() {
         val s = store.settings()
+        syncButton.busy(tr("Syncing…"))
         if (s.source != DataSource.NIGHTSCOUT || s.nightscoutUrl.isBlank()) {
             GlucoseUpdates.refreshComplications(this)
             Tiles.refresh(this)
             render()
+            syncButton.postDelayed({ syncButton.done(tr("Synced ✓")) }, 500L)
             return
         }
-        syncButton.isEnabled = false
         scope.launch {
-            runCatching { NightscoutClient.fetchLatest(s.nightscoutUrl, s.nightscoutToken) }
-                .getOrNull()
-                ?.let { GlucoseUpdates.onNewReading(this@StatusActivity, it.copy(source = "Nightscout (watch)")) }
+            val reading = runCatching { NightscoutClient.fetchLatest(s.nightscoutUrl, s.nightscoutToken) }.getOrNull()
+            reading?.let { GlucoseUpdates.onNewReading(this@StatusActivity, it.copy(source = "Nightscout (watch)")) }
             Tiles.refresh(this@StatusActivity)
             render()
-            syncButton.isEnabled = true
+            if (reading != null) syncButton.done(tr("Synced ✓")) else syncButton.done(tr("No answer"), ok = false)
         }
     }
 
     /** The value pops in and the graphs draw from left to right; only while you look at it. */
     private fun animateIn() {
         if (!ValueAnimator.areAnimatorsEnabled()) return
-        value.scaleX = 0.8f
-        value.scaleY = 0.8f
-        value.alpha = 0f
-        value.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(380L).setInterpolator(OvershootInterpolator(2f)).start()
-        graph.animateIn(700L)
-        batteryGraph.animateIn(900L)
+        valueRow.scaleX = 0.9f
+        valueRow.scaleY = 0.9f
+        valueRow.alpha = 0f
+        valueRow.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(300L).setInterpolator(OvershootInterpolator(1.6f)).start()
+        spark.animateIn(400L)
+        graph.animateIn(400L)
+        batteryGraph.animateIn(400L)
     }
 
     /** Alert notifications need this permission on Wear OS 4+; vibration works without it. */
@@ -285,17 +330,32 @@ class StatusActivity : Activity() {
     }
 }
 
-/** Vertical scroll that settles on whole screens (after a swipe or a bezel turn). */
-class SnapScrollView(context: android.content.Context, private val page: Int) : ScrollView(context) {
+/**
+ * Vertical scroll that settles on whole screens: a swipe snaps to the nearest one, one bezel
+ * click moves exactly one screen (200 ms slide). [onPage] gets the screen index.
+ */
+class SnapScrollView(context: android.content.Context, private val page: Int, private val onPage: (Int) -> Unit) : ScrollView(context) {
     private val settle = Runnable { snap() }
+    private var slide: ValueAnimator? = null
+    private var current = 0
 
     override fun onScrollChanged(l: Int, t: Int, oldl: Int, oldt: Int) {
         super.onScrollChanged(l, t, oldl, oldt)
-        removeCallbacks(settle)
-        postDelayed(settle, 160L)
+        if (page > 0) {
+            val p = (t + page / 2) / page
+            if (p != current) {
+                current = p
+                onPage(p)
+            }
+        }
+        if (slide?.isRunning != true) {
+            removeCallbacks(settle)
+            postDelayed(settle, 160L)
+        }
     }
 
     override fun onTouchEvent(ev: MotionEvent): Boolean {
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) slide?.cancel()
         val r = super.onTouchEvent(ev)
         if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) {
             removeCallbacks(settle)
@@ -304,9 +364,118 @@ class SnapScrollView(context: android.content.Context, private val page: Int) : 
         return r
     }
 
+    override fun onGenericMotionEvent(event: MotionEvent): Boolean {
+        if (event.action == MotionEvent.ACTION_SCROLL && event.isFromSource(InputDevice.SOURCE_ROTARY_ENCODER) && page > 0) {
+            val v = event.getAxisValue(MotionEvent.AXIS_SCROLL)
+            if (v != 0f) {
+                val pages = (getChildAt(0)?.height ?: 0) / page
+                val from = if (slide?.isRunning == true) target else (scrollY + page / 2) / page * page
+                target = (from + if (v < 0) page else -page).coerceIn(0, maxOf(0, (pages - 1) * page))
+                slideTo(target)
+            }
+            return true
+        }
+        return super.onGenericMotionEvent(event)
+    }
+
+    private var target = 0
+
+    private fun slideTo(y: Int) {
+        slide?.cancel()
+        if (y == scrollY) return
+        slide = ValueAnimator.ofInt(scrollY, y).apply {
+            duration = 200L
+            interpolator = DecelerateInterpolator()
+            addUpdateListener { scrollTo(0, it.animatedValue as Int) }
+            start()
+        }
+    }
+
     private fun snap() {
         if (page <= 0) return
-        val target = ((scrollY + page / 2) / page) * page
-        if (target != scrollY) smoothScrollTo(0, target)
+        val t = ((scrollY + page / 2) / page) * page
+        if (t != scrollY) slideTo(t)
+    }
+}
+
+/** Page dots at the bottom; the current one stretches to a bar (200 ms). */
+class PageDots(context: android.content.Context, private val ui: WatchUi, private val count: Int) : View(context) {
+    private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    private var pos = 0f
+    private var anim: ValueAnimator? = null
+
+    fun select(i: Int) {
+        anim?.cancel()
+        anim = ValueAnimator.ofFloat(pos, i.toFloat()).apply {
+            duration = 200L
+            addUpdateListener { pos = it.animatedValue as Float; invalidate() }
+            start()
+        }
+    }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        setMeasuredDimension(ui.px(18 + (count - 1) * 6 + (count - 1) * 8), ui.px(6))
+    }
+
+    override fun onDraw(canvas: android.graphics.Canvas) {
+        val d = ui.pxf(6f)
+        val gap = ui.pxf(8f)
+        val extra = ui.pxf(12f)
+        var x = 0f
+        for (i in 0 until count) {
+            val on = (1f - kotlin.math.abs(pos - i)).coerceIn(0f, 1f)
+            val w = d + extra * on
+            paint.color = if (on > 0.5f) W.LILAC else W.DOT_OFF
+            canvas.drawRect(x, 0f, x + w, d, paint)
+            x += w + gap
+        }
+    }
+}
+
+/** 3 h of glucose as a dotted line over the target band (design W2Now). */
+class Sparkline(context: android.content.Context, private val ui: WatchUi) : View(context) {
+    private var points: List<com.g3rww.glucoface.shared.GlucosePoint> = emptyList()
+    private var settings = GlucoseSettings()
+    private val band = android.graphics.Paint().apply { color = 0x145CE1FF }
+    private val dot = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    private var reveal = 1f
+
+    fun setData(points: List<com.g3rww.glucoface.shared.GlucosePoint>, settings: GlucoseSettings) {
+        this.points = points
+        this.settings = settings
+        invalidate()
+    }
+
+    fun animateIn(ms: Long) {
+        if (!WatchUi.animate()) return
+        ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = ms
+            addUpdateListener { reveal = it.animatedValue as Float; invalidate() }
+            start()
+        }
+    }
+
+    override fun onDraw(canvas: android.graphics.Canvas) {
+        val w = width.toFloat()
+        val h = height.toFloat()
+        val now = System.currentTimeMillis()
+        val start = now - 3 * 3_600_000L
+        val shown = points.filter { it.timestamp >= start }
+        val lo = minOf(54.0, shown.minOfOrNull { it.mgdl } ?: 54.0)
+        val hi = maxOf(250.0, shown.maxOfOrNull { it.mgdl } ?: 250.0)
+        fun y(g: Double) = (h - (g - lo) / (hi - lo) * h).toFloat()
+        canvas.drawRect(0f, y(settings.highMgdl), w, y(settings.lowMgdl), band)
+        val r = ui.pxf(1.6f)
+        val shownUntil = start + (now - start) * reveal
+        for ((i, p) in shown.withIndex()) {
+            if (p.timestamp > shownUntil) break
+            val x = (p.timestamp - start).toFloat() / (now - start) * w
+            dot.color = when {
+                p.mgdl < settings.lowMgdl -> W.LOW
+                p.mgdl > settings.highMgdl -> W.HIGH
+                else -> W.IN_RANGE
+            }
+            canvas.drawCircle(x.coerceIn(r, w - r), y(p.mgdl).coerceIn(r, h - r), if (i == shown.lastIndex) r * 3 else r, dot)
+        }
     }
 }

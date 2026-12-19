@@ -37,7 +37,9 @@ GLIDE = '<Animation interpolation="EASE_OUT" duration="0.8" fps="30" />'
 # ---------------------------------------------------------------------------------------------
 CODE1 = [("clockStyle", 3), ("handStyle", 9), ("accent", 16), ("glucoseStyle", 3), ("glucoseColors", 6), ("ring", 3)]
 CODE2 = [("timeFont", 11), ("nightMode", 5), ("seconds", 2), ("background", 7), ("glucoseFont", 2),
-         ("colors", 2)]  # colors: set by watch apps 2.8+ that send the colour list (FaceStyle.COLORS_FLAG)
+         ("colors", 2),  # colors: set by watch apps 2.8+ that send the colour list (FaceStyle.COLORS_FLAG)
+         # 2.9: charging face (0 = on) and the items the face draws itself (FaceStyle.COMP_ITEMS)
+         ("noChargingFace", 2), ("itemTL", 5), ("itemTR", 5), ("itemBL", 5), ("itemBR", 5)]
 _A = "(-1 - [COMPLICATION.RANGED_VALUE_MIN])"
 _B = "([COMPLICATION.RANGED_VALUE_MAX] - 1000)"
 FIELD = {}
@@ -562,12 +564,31 @@ hands = "<!-- Analog hands (analog and analog + digital): decor, hour, minute, c
 
 # ------------------------------------------------------------------ digital time
 def time_text(y, h, family, size, color):
+    """hh:mm drawn as text: 12 or 24 hours as the watch is set. Not DigitalClock/TimeText: its
+    Font can't hold the Transform that paints your own colour (strict schema check on the phone,
+    phone/sync/FacePhotoBuilder), and a complication can't hold a DigitalClock directly."""
     weight = ' weight="BOLD"' if family == "SYNC_TO_DEVICE" else ""
-    return f'''<DigitalClock x="0" y="{y}" width="{W}" height="{h}">
-  <TimeText x="0" y="0" width="{W}" height="{h}" format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER">
-    <Font family="{family}" size="{size}"{weight} color="{color}" />
-  </TimeText>
-</DigitalClock>'''
+    def part(hour):
+        return f'''<PartText x="0" y="{y}" width="{W}" height="{h}">
+  <Text align="CENTER">
+    <Font family="{family}" size="{size}"{weight} color="{color}">
+      <Template>%s:%s<Parameter expression="{hour}" /><Parameter expression="[MINUTE_Z]" /></Template>
+    </Font>
+  </Text>
+</PartText>'''
+    return f'''<Group name="hhmm" x="0" y="0" width="{W}" height="{W}">
+  <Condition>
+    <Expressions>
+      <Expression name="h24">[IS_24_HOUR_MODE]</Expression>
+    </Expressions>
+    <Compare expression="h24">
+{ind(part("[HOUR_0_23_Z]"), 6)}
+    </Compare>
+    <Default>
+{ind(part("[HOUR_1_12_Z]"), 6)}
+    </Default>
+  </Condition>
+</Group>'''
 
 # Default (also used before the first style arrives): digital, system font, mint.
 DEFAULT_TIME = time_text(200, 108, "SYNC_TO_DEVICE", 84, ACCENTS[0])
@@ -665,6 +686,113 @@ night = "<!-- Night mode: dark veil between the chosen hours (always-on is dim a
     (f"night{i}", all_of(is_("nightMode", i), f"([HOUR_0_23] &gt;= {a} || [HOUR_0_23] &lt; {b})"), veil) for i, a, b in NIGHT_HOURS
 ] + [("nightAlways", is_("nightMode", 4), veil)], ambient_alpha=0)
 
+# ------------------------------------------------------------------ face-drawn items
+# Design "Complications in GlucoFace style": battery, steps, heart rate and weather drawn by the
+# face itself, in the GlucoFace text font and accent, at the spots of slots 6 / 7 (upper sides)
+# and 1 / 2 (lower). Item 0 leaves the spot to the slot's own app complication. Uses only data
+# the watch already has (no extra sensor work).
+ITEM_SPOTS = [  # (field, x, y, w, h)
+    ("itemTL", 24, 136, 70, 58), ("itemTR", 356, 136, 70, 58),
+    ("itemBL", 100, 304, 120, 64), ("itemBR", 230, 304, 120, 64),
+]
+DOT_ICONS = {  # 5 x 5 dot matrix, like the phone app's icons
+    1: ["..XX.", ".XX..", "XXXXX", "..XX.", ".XX.."],   # battery: bolt
+    2: ["XX...", "XX.XX", ".X.XX", "...X.", "....."],   # steps: two feet
+    3: [".X.X.", "XXXXX", "XXXXX", ".XXX.", "..X.."],   # heart
+    4: [".....", ".XX..", "XXXX.", "XXXXX", "....."],   # weather: cloud
+}
+ITEM_TEXT = {1: "[BATTERY_PERCENT]", 2: "[STEP_COUNT]", 3: "[HEART_RATE]", 4: "[WEATHER.TEMPERATURE]"}
+ITEM_SUFFIX = {1: "%", 2: "", 3: "", 4: "°"}
+ITEM_BAR = {1: "[BATTERY_PERCENT]", 2: "clamp([STEP_PERCENT], 0, 100)"}
+TEXT_LIGHT = "#FFF7EEF8"
+
+def dot_icon(item, x, y, color, dot=3, step=4):
+    out = []
+    for r, line in enumerate(DOT_ICONS[item]):
+        for c, ch in enumerate(line):
+            if ch == "X":
+                out.append(f'  <Ellipse x="{x + c * step}" y="{y + r * step}" width="{dot}" height="{dot}">\n    <Fill color="{color}" />\n  </Ellipse>')
+    return "\n".join(out)
+
+def item_icon(item, w, h, color):
+    """Dot icon on top, plus a progress bar at the bottom for battery and steps."""
+    body = dot_icon(item, (w - 19) // 2, 0, color)
+    if item in ITEM_BAR:
+        bw = min(76, w - 16)
+        bx = (w - bw) // 2
+        body += (f'\n  <Rectangle x="{bx}" y="{h - 6}" width="{bw}" height="5">\n    <Fill color="#FF2A1238" />\n  </Rectangle>'
+                 f'\n  <Rectangle x="{bx}" y="{h - 6}" width="{bw}" height="5">'
+                 f'\n    <Transform target="width" value="{ITEM_BAR[item]} / 100 * {bw}" />'
+                 f'\n    <Fill color="{color}" />\n  </Rectangle>')
+    return f'<PartDraw x="0" y="0" width="{w}" height="{h}">\n{body}\n</PartDraw>'
+
+def fixed_text(x, y, w, h, size, color, template, params=(), family="SYNC_TO_DEVICE", weight="BOLD"):
+    weight_attr = f' weight="{weight}"' if family == "SYNC_TO_DEVICE" else ""
+    p = "".join(f'<Parameter expression="{e}" />' for e in params)
+    return (f'<PartText x="{x}" y="{y}" width="{w}" height="{h}">\n  <Text align="CENTER" ellipsis="TRUE">\n'
+            f'    <Font family="{family}" size="{size}"{weight_attr} color="{color}">\n'
+            f'      <Template>{template}{p}</Template>\n    </Font>\n  </Text>\n</PartText>')
+
+def item_value(item, w, h, family, size, color):
+    return fixed_text(0, 20, w, h - 26, size, color, "%s" + ITEM_SUFFIX[item], [ITEM_TEXT[item]], family)
+
+def spot_condition(name, x, y, w, h, branches, ambient_alpha):
+    g = flat_condition(name, branches, ambient_alpha=ambient_alpha)
+    return g.replace(f'x="0" y="0" width="{W}" height="{W}">', f'x="{x}" y="{y}" width="{w}" height="{h}">', 1)
+
+item_layers = []
+for field, x, y, w, h in ITEM_SPOTS:
+    icons = []
+    for item in DOT_ICONS:
+        icons += own_or_fixed(f"{field}Icon{item}", is_(field, item), lambda a, b, c, item=item: item_icon(item, w, h, a))
+    texts = [(f"{field}NoWeather", all_of(is_(field, 4), "![WEATHER.IS_AVAILABLE]"), f'<PartDraw x="0" y="0" width="{w}" height="{h}">\n  <Rectangle x="{w // 2 - 12}" y="{20 + (h - 26) // 2 - 2}" width="24" height="4">\n    <Fill color="{TEXT_LIGHT}" />\n  </Rectangle>\n</PartDraw>')]  # no weather yet: a dash
+    for item in ITEM_TEXT:
+        for f, (fam, _, _) in enumerate(TIME_FONTS):
+            size = round((24 if w < 100 else 27) * font_scale(f, 0.7, 1.05))
+            test = all_of(is_(field, item), font_used(f))
+            # Values in light text; the dot icon (and the bar) carry the accent.
+            texts.append((f"{field}T{item}f{f}", test, item_value(item, w, h, fam, size, TEXT_LIGHT)))
+    item_layers.append(spot_condition(f"{field}Icon", x, y, w, h, icons, 150))
+    item_layers.append(spot_condition(f"{field}Text", x, y, w, h, texts, 170))
+items = "<!-- Items the face draws itself (battery, steps, heart rate, weather), dimmed in always-on -->\n" + "\n".join(item_layers)
+
+# ------------------------------------------------------------------ charging face
+# Design W2Charging: while the watch charges, a ring of dots fills with the battery, a dot runs
+# round it (interactive only), time and glucose stay big. Covers the face (and the items) with
+# black; your own app complications still draw on top. Off with FaceStyle.chargingFace.
+CHG = all_of("[BATTERY_CHARGING_STATUS]", is_("noChargingFace", 0))
+CHG_R = 208
+CHG_DASH = f'dashIntervals="0.01 {2 * math.pi * CHG_R / 60:.2f}"'
+
+def chg_arc(color, fill=False):
+    t = '\n    <Transform target="endAngle" value="[BATTERY_PERCENT] * 3.6" />' if fill else ""
+    return (f'<PartDraw x="0" y="0" width="{W}" height="{W}">\n'
+            f'  <Arc centerX="{C}" centerY="{C}" width="{2 * CHG_R}" height="{2 * CHG_R}" startAngle="0" endAngle="360">{t}\n'
+            f'    <Stroke color="{color}" thickness="10" cap="ROUND" {CHG_DASH} />\n  </Arc>\n</PartDraw>')
+
+chg_base = "\n".join([
+    BLACK,
+    chg_arc("#FF2A1238"),
+    fixed_text(85, 92, 280, 30, 22, "#FFBB99B5", "%s %s %s", ["[DAY_OF_WEEK_S]", "[DAY]", "[MONTH_S]"]),
+    fixed_text(75, 274, 300, 28, 20, TEXT_LIGHT, "%s", ["[COMPLICATION.TITLE]"], weight="NORMAL"),
+    f'<PartDraw x="0" y="0" width="{W}" height="{W}">\n{dot_icon(1, 166, 334, "#FFE0B0FF")}\n</PartDraw>',
+    fixed_text(188, 326, 100, 34, 24, TEXT_LIGHT, "%s%%".replace("%%", "%"), ["[BATTERY_PERCENT]"]),
+])
+chg_glucose = []
+for t, pal in enumerate(GLUCOSE_COLORS):
+    for state, idx, test in STATES:
+        chg_glucose.append((f"chg{t}_{state}", all_of(CHG, is_("glucoseColors", t), test),
+                            fixed_text(75, 214, 300, 58, 48, pal[idx], "%s", ["[COMPLICATION.TEXT]"], "time_dots")))
+chg_dot = (f'<PartDraw x="0" y="0" width="{W}" height="{W}" pivotX="0.5" pivotY="0.5">\n'
+           f'  <Transform target="angle" value="([SECOND_MILLISECOND] % 3) * 120" />\n'
+           f'  <Ellipse x="{C - 9}" y="{C - CHG_R - 9}" width="18" height="18">\n    <Fill color="{TEXT_LIGHT}" />\n  </Ellipse>\n</PartDraw>')
+charging = "<!-- Charging face (design W2Charging) -->\n" + "\n".join([
+    flat_condition("chargeBase", [("chgBase", CHG, chg_base)]),
+    flat_condition("chargeAccent", own_or_fixed("chgAccent", CHG, lambda a, b, c: chg_arc(a, fill=True) + "\n" + time_text(122, 96, "time_dots", 92, a))),
+    flat_condition("chargeGlucose", chg_glucose),
+    flat_condition("chargeDot", [("chgDot", CHG, chg_dot)], ambient_alpha=0),
+])
+
 # ------------------------------------------------------------------ photo layer
 # Two ways to a photo, both through WFF's own Photos element:
 # - photos picked in the watch face editor (PhotosConfiguration "bgPhotos"), and
@@ -707,6 +835,8 @@ main_slot = f'''<!--
 {ind(time_layer, 4)}
 {ind(hands, 4)}
 {ind(seconds, 4)}
+{ind(items, 4)}
+{ind(charging, 4)}
 {ind(night, 4)}
   </Complication>
   <!-- Another provider in this slot (e.g. xDrip+'s complication): plain default look -->
@@ -898,6 +1028,10 @@ xml = f'''<?xml version="1.0" encoding="utf-8"?>
           3 next calendar event   4 / 5 left / right edge arcs (empty)
           6 top left (weather, you pick the app)   7 top right (heart rate)
   Background photo: picked in the watch face editor (PhotosConfiguration "bgPhotos"), else bg_photo (set by the phone app).
+  Inside slot 0 (2.9): the corner items the face draws itself (battery / steps / heart / weather,
+  style digits itemTL..itemBR) and the charging face ([BATTERY_CHARGING_STATUS], unless
+  noChargingFace). Digital time is PartText, not DigitalClock: a TimeText Font can't hold the
+  colour Transform, and the phone's validator (strict XSD 1.1) rejects it.
 -->
 <WatchFace width="{W}" height="{W}">
   <Metadata key="CLOCK_TYPE" value="DIGITAL" />

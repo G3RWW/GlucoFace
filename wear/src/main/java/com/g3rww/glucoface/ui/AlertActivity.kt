@@ -2,13 +2,16 @@ package com.g3rww.glucoface.ui
 
 import android.app.Activity
 import android.content.Intent
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
-import android.widget.LinearLayout
 import android.widget.TextView
 import com.g3rww.glucoface.alert.GlucoseAlerts
 import com.g3rww.glucoface.alert.GlucoseAlerts.Kind
@@ -32,18 +35,24 @@ class AlertActivity : Activity() {
     private var choice = 1
     private val choiceViews = mutableListOf<TextView>()
 
+    private var lastTouch = 0L
+    private var ring: CountdownRing? = null
+    private var countdown: TextView? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         ui = WatchUi(this)
         root = FrameLayout(this).apply { setBackgroundColor(W.BG) }
         setContentView(root)
+        lastTouch = SystemClock.uptimeMillis()
         show()
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        lastTouch = SystemClock.uptimeMillis()
         show()
     }
 
@@ -56,15 +65,56 @@ class AlertActivity : Activity() {
         }
     }
 
+    /**
+     * Gives the watch face back (design: "Alert fits the circle, closes itself"): after the time
+     * set on the phone without a touch, the screen closes. The alert itself stays: the face, the
+     * tile and the notification still show it until you snooze, tap OK or glucose is back in
+     * range. Without this the alert sat over the face and the lock screen for hours.
+     */
+    private val ticker = object : Runnable {
+        override fun run() {
+            if (updateCountdown()) root.postDelayed(this, 250L)
+        }
+    }
+
+    /** False once the time is up (the screen then closes). */
+    private fun updateCountdown(): Boolean {
+        val total = closeAfterMs()
+        val left = total - (SystemClock.uptimeMillis() - lastTouch)
+        if (left <= 0) {
+            finish()
+            return false
+        }
+        ring?.fraction = left.toFloat() / total
+        countdown?.text = tr("face again in %1\$s s", (left + 999) / 1000)
+        return true
+    }
+
+    private fun closeAfterMs() = PrefsStore(this).settings().alertScreenSec.coerceIn(15, 600) * 1000L
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        lastTouch = SystemClock.uptimeMillis()
+        return super.dispatchTouchEvent(ev)
+    }
+
     override fun onResume() {
         super.onResume()
         root.removeCallbacks(refresher)
-        root.post(refresher)
+        root.postDelayed(refresher, REFRESH_MS)
+        root.removeCallbacks(ticker)
+        root.post(ticker)
     }
 
     override fun onPause() {
         root.removeCallbacks(refresher)
+        root.removeCallbacks(ticker)
         super.onPause()
+    }
+
+    /** Screen off (or another app on top): close, so always-on and the lock screen show the face. */
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) finish()
     }
 
     private fun show() {
@@ -90,7 +140,8 @@ class AlertActivity : Activity() {
         return if (r.isStale()) Kind.NO_DATA else GlucoseAlerts.kindFor(r, store.settings())
     }
 
-    private fun alertScreen(): View = ui.screen().apply {
+    /** Design W2Alert: fixed lines, buttons inside the safe circle, countdown ring at the edge. */
+    private fun alertScreen(): View = ui.frame(starfield = false).apply {
         val store = PrefsStore(this@AlertActivity)
         val s = store.settings()
         val r = store.latestReading()
@@ -105,46 +156,50 @@ class AlertActivity : Activity() {
             Kind.HIGH -> tr("HIGH")
             Kind.NO_DATA -> tr("NO DATA")
         }
-        addView(ui.text(title, if (kind == Kind.URGENT_LOW) 28 else 34, ui.dots, color).apply { letterSpacing = 0.1f })
-        if (kind == Kind.NO_DATA || r == null) {
-            addView(ui.text("---", 104, ui.dots, color))
-            val ago = r?.let { (it.ageMillis() / 60_000L).toString() }
-            addView(ui.text(
-                if (r == null) tr("No reading yet") else tr("Last reading %1\$s\n%2\$s min ago", GlucoseFormat.value(r.mgdl, s.unit), ago), 16,
-            ))
-            addView(ui.text(tr("Is the phone nearby?"), 13, color = W.MUTED))
-        } else {
-            addView(ui.text(GlucoseFormat.value(r.mgdl, s.unit) + GlucoseFormat.arrow(r.direction), 112, ui.dots, color).apply {
-                contentDescription = "${GlucoseFormat.value(r.mgdl, s.unit)} ${GlucoseFormat.unitLabel(s.unit)}"
-            })
-            val ageMin = r.ageMillis() / 60_000L
-            addView(ui.text("${GlucoseFormat.delta(r.deltaMgdl, s.unit)} · ${if (ageMin < 1) tr("just now") else tr("%1\$s min ago", ageMin)}", 16))
+        ring = CountdownRing(this@AlertActivity, ui, color).also {
+            addView(it, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         }
-        addView(ui.gap(18))
-        addView(LinearLayout(this@AlertActivity).apply {
-            orientation = LinearLayout.HORIZONTAL
-            val first = if (kind == Kind.NO_DATA) {
-                ui.button(tr("Retry"), filled = true, width = 150) {
-                    GlucoseUpdates.refreshComplications(this@AlertActivity)
-                    Tiles.refresh(this@AlertActivity)
-                    finish()
-                }
-            } else {
-                ui.button(tr("Snooze"), filled = true, width = 150) { openPicker() }
-            }
-            addView(first)
-            addView(View(this@AlertActivity), LinearLayout.LayoutParams(ui.px(10), 1))
-            addView(ui.button(tr("OK"), filled = false, width = 100) {
-                GlucoseAlerts.dismiss(this@AlertActivity)
+        ui.place(this, ui.text(title, if (kind == Kind.URGENT_LOW) 26 else 32, ui.dots, color).apply { letterSpacing = 0.1f }, 84)
+        if (kind == Kind.NO_DATA || r == null) {
+            ui.place(this, ui.text("---", 96, ui.dots, color), 124)
+            val ago = r?.let { (it.ageMillis() / 60_000L).toString() }
+            ui.place(this, ui.text(
+                if (r == null) tr("No reading yet") else tr("Last reading %1\$s · %2\$s min ago", GlucoseFormat.value(r.mgdl, s.unit), ago), 15,
+            ).apply { maxWidth = ui.px(320) }, 232)
+            ui.place(this, ui.text(tr("Is the phone nearby?"), 13, color = W.MUTED), 262)
+        } else {
+            val number = ui.text(GlucoseFormat.value(r.mgdl, s.unit), 108, ui.dots, color)
+            val arrow = ui.text(GlucoseFormat.arrow(r.direction), 38, ui.sansBold, color).apply { setPadding(0, ui.px(12), 0, 0) }
+            ui.place(this, ui.row(number, arrow, gap = 6, alignTop = true).apply {
+                contentDescription = "${GlucoseFormat.value(r.mgdl, s.unit)} ${GlucoseFormat.unitLabel(s.unit)}"
+            }, 122)
+            val ageMin = r.ageMillis() / 60_000L
+            ui.place(this, ui.text("${GlucoseFormat.delta(r.deltaMgdl, s.unit)} · ${if (ageMin < 1) tr("just now") else tr("%1\$s min ago", ageMin)}", 16), 240)
+        }
+        val first = if (kind == Kind.NO_DATA) {
+            ui.button(tr("Retry"), filled = true, width = 140, height = 56) {
+                GlucoseUpdates.refreshComplications(this@AlertActivity)
+                Tiles.refresh(this@AlertActivity)
                 finish()
-            })
-        })
+            }
+        } else {
+            ui.button(tr("Snooze"), filled = true, width = 140, height = 56) { openPicker() }
+        }
+        val ok = ui.button(tr("OK"), filled = false, width = 100, height = 56) {
+            GlucoseAlerts.dismiss(this@AlertActivity)
+            finish()
+        }
+        ui.place(this, ui.row(first, ok, gap = 10), 296)
+        countdown = ui.text("", 12, color = W.MUTED).also { ui.place(this, it, 368) }
+        updateCountdown()
     }
 
     // ---- bezel snooze picker ----
 
     private fun openPicker() {
         picking = true
+        ring = null
+        countdown = null
         choice = 1
         choiceViews.clear()
         root.removeAllViews()
@@ -190,12 +245,35 @@ class AlertActivity : Activity() {
             val v = event.getAxisValue(MotionEvent.AXIS_SCROLL)
             val steps = if (v < 0) 1 else if (v > 0) -1 else 0
             if (steps != 0) {
+                lastTouch = SystemClock.uptimeMillis()
+                ui.tick()
                 choice = (choice + steps).coerceIn(0, OPTIONS.lastIndex)
                 renderChoice()
             }
             return true
         }
         return super.onGenericMotionEvent(event)
+    }
+
+    /** Thin ring at the edge that empties as the screen's time runs out. */
+    private class CountdownRing(context: android.content.Context, ui: WatchUi, color: Int) : View(context) {
+        var fraction = 1f
+            set(v) { field = v.coerceIn(0f, 1f); invalidate() }
+        private val stroke = ui.pxf(6f)
+        private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE; strokeWidth = stroke; this.color = (color and 0x00FFFFFF) or 0x40000000
+        }
+        private val arc = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE; strokeWidth = stroke; this.color = color
+        }
+        private val box = RectF()
+
+        override fun onDraw(canvas: Canvas) {
+            val inset = stroke / 2f + width * (9f / 450f)
+            box.set(inset, inset, width - inset, height - inset)
+            canvas.drawOval(box, track)
+            canvas.drawArc(box, -90f, 360f * fraction, false, arc)
+        }
     }
 
     companion object {

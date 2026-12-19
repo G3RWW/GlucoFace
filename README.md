@@ -164,8 +164,10 @@ Things that commonly drain a Galaxy Watch far more than the face:
 
 ## Build and install (Android Studio)
 
-1. **Open** this folder in Android Studio (Narwhal or newer). Let it sync. If it offers to
-   bump AGP or library versions, accepting is fine.
+1. **Open** this folder in a current Android Studio (one that supports AGP 9.5; since 2.9 the
+   project uses Gradle 9.9, AGP 9.5 with its built-in Kotlin 2.5, compileSdk 37 and JDK 21).
+   Let it sync; it downloads the Android 37 platform if missing. If it offers to bump AGP or
+   library versions, accepting is fine.
 2. **Connect the watch** (Galaxy Watch8 Classic):
    - On the watch, go to Settings → About watch → Software information → tap
      *Software version* 5× to enable Developer options.
@@ -302,17 +304,31 @@ Four round screens; turn the bezel or swipe, and each one snaps into place:
 1. **Now**: the reading, trend, delta, source and age, the range as a tag.
 2. **Graph**: the last 3 h (dots coloured by range) and time in range today.
 3. **Watch battery**: level, drain rate, time left, 24 h chart, GlucoFace wakeups.
-4. **Sync & update**: Sync now, Update (when the phone delivered a newer app), Feel vibrations,
-   versions.
+4. **Actions**: Sync now, Feel vibration, Snooze 30 min, Update (when the phone delivered a newer
+   app), versions.
 
 With Nightscout as the source, Sync fetches right away. Otherwise it redraws with the latest
-stored reading. The watch app uses white as its accent (lilac is the phone's).
+stored reading. Since 2.9 the app follows the design file: a quiet starfield behind the normal
+screens (alert, charging and always-on screens stay pure black), every element on a fixed line
+of the round screen, page dots, a short tick and a lilac press state on every button, and Sync
+showing Syncing… then Synced ✓ or No answer.
 
 **Alerts** fill the screen (also with the display off): the value in its colour, **Snooze**
 (turn the bezel to pick 15 min / 30 min / 1 h / 2 h, tap to set) and **OK**. A no-data alert
 offers **Retry**. The alert notification keeps its 30 / 60 min snooze buttons. The screen always labels the
 latest reading (LOW / HIGH / URGENT LOW / NO DATA, redrawn every 30 s) and closes itself once
 glucose is back in range; before 2.8.7 a screen left open could say HIGH over a low reading.
+
+Since 2.9 the alert screen also closes after a while without a touch (1 min by default; 30 s /
+1 min / 2 min on the phone's Alerts page, a ring counts down) and when the display goes off, so
+the lock screen shows the watch face, not the alert. The alert itself stays active until glucose
+is back in range, you snooze or tap OK; the tile and the face keep showing it.
+
+**While the watch charges** (phone, Alerts page): no vibration by default (alerts still show,
+the phone keeps alerting), with an option to let an urgent low (below 3.1 mmol/L) still
+vibrate. The face switches to a **charging face**: a ring of dots fills with the battery, the
+time in big dot digits, glucose and the battery percentage; always-on shows it still. It can be
+turned off there too.
 
 ### Tiles
 Swipe from the watch face to add them (long-press a tile → add):
@@ -440,6 +456,26 @@ gets the old fixed colours. The photo is different: it is built into the face it
   then reused with every reading);
 - **other apps' complications can't follow your font or accent**: a watch face can't hand its
   style to another app's slot, so they keep the watch's own font. GlucoFace's texts do follow it.
+
+### Presets (2.9)
+The Face page opens on **Presets**: GlucoFace's own looks (Cosmic, Midnight, My photo, Analog,
+Orbit, Night) and yours. **Save current** keeps the whole look (clock, hands, fonts, colours,
+background, the items the face draws, and the photo of a photo preset); tap a preset to use it,
+long-press one of yours to rename, update or delete it.
+
+### Items drawn by the face (2.9)
+Slots tab → **Drawn by GlucoFace**: the four corner spots (top left / top right / bottom left /
+bottom right) can show battery, steps, heart rate or weather drawn by the face itself, in your
+font and accent, instead of the system complication. Set that slot to **Empty** in the watch's
+Customise screen so its app doesn't draw on top.
+
+### Force update watch face (2.9)
+Face page, under Update: **Force update watch face** builds the face again (with your photo
+when "My photo" is on), removes and adds it on the watch even at the same version, and shows a
+report: what the watch had, each build step, and the watch's answer (installed or not, active or
+not). If the photo build fails, it says at which step and why, and sends the face without the
+photo so the watch always has a working face. Complications you changed go back to their
+defaults.
 
 ## Customising on the watch
 
@@ -583,6 +619,20 @@ signs, and publishes `GlucoFace-<ver>-phone.apk`, `GlucoFace-<ver>-watch.apk` an
 - **"Watch face failed Watch Face Push validation"** while building: the list under it names
   each problem in `watchface.xml`. Fix it in the generator and regenerate. Needs internet the
   first time, to download the validator from Google Maven and one helper from JitPack.
+  Since 2.9 the build runs the validator with its own XML schema checker (Xerces, XSD 1.1), the
+  same one the phone app runs when it builds the face with your photo. Before, the build used
+  the JDK's checker, which let through a face the phone then rejected: on 2.8.6–2.8.7 "My photo"
+  never reached the watch. To see the exact line, validate the XML against the schema in the
+  validator's `watch_face_format_validation/docs.zip` (version 4) with Xerces' XSD 1.1 factory.
+- **"My photo" closes the phone app / the photo never arrives** (2.8.6–2.8.7): fixed in 2.9.
+  The face failed the phone's validator (see above), and an Error thrown while building it was
+  not caught. Now every failure is reported with its step ("Building the face with your photo
+  failed while validating: …"); use **Force update watch face** to see the whole story.
+- **The watch shows a system face instead of GlucoFace**: run **Force update watch face** on the
+  phone's Face page; its report says whether the face is installed and active on the watch. If
+  it is installed but not active, long-press the watch face → GlucoFace. For a log, connect the
+  watch over Wireless debugging and run
+  `adb logcat -d -b crash,main | Select-String "GlucoFace|WatchFace|wff"` (PowerShell).
 - **"Watch face install failed: …"**: the message names the exception and error code. The
   watch logs details under the tag `GlucoFaceFacePush`:
   `adb logcat -s GlucoFaceFacePush`. If the face was installed earlier with a different key,

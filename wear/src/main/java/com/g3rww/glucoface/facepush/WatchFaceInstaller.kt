@@ -37,18 +37,18 @@ object WatchFaceInstaller {
             val incoming = channelClient.getInputStream(channel).await().use { raw ->
                 DataInputStream(BufferedInputStream(raw)).use { input ->
                     val format = input.readInt()
-                    require(format == DataPaths.FACE_STREAM_FORMAT || format == DataPaths.FACE_STREAM_FORMAT_PHOTO) {
+                    require(format in DataPaths.FACE_STREAM_FORMAT..DataPaths.FACE_STREAM_FORMAT_FORCED) {
                         "Unsupported transfer format $format, update both apps"
                     }
                     val version = input.readLong()
-                    val photo = if (format == DataPaths.FACE_STREAM_FORMAT_PHOTO) input.readLong() else 0L
+                    val photo = if (format != DataPaths.FACE_STREAM_FORMAT) input.readLong() else 0L
                     val token = ByteArray(input.readInt()).also { input.readFully(it) }.decodeToString()
                     apk.outputStream().use { input.copyTo(it) }
-                    Incoming(version, photo, token)
+                    Incoming(version, photo, token, forced = format == DataPaths.FACE_STREAM_FORMAT_FORCED)
                 }
             }
-            install(context, apk, incoming)
-        } catch (e: Exception) {
+            if (incoming.forced) forceInstall(context, apk, incoming) else install(context, apk, incoming)
+        } catch (e: Throwable) {
             Log.w(TAG, "Watch face install failed", e)
             tr("Watch face install failed: %1\$s", describe(e))
         } finally {
@@ -63,7 +63,7 @@ object WatchFaceInstaller {
      * Exception class, error code and cause, so "an error occurred" becomes something actionable.
      * The error code is read reflectively because its accessor differs between library versions.
      */
-    private fun describe(e: Throwable): String {
+    fun describe(e: Throwable): String {
         val code = runCatching { e.javaClass.getMethod("getErrorCode").invoke(e) }.getOrNull()
         return buildString {
             append(e.javaClass.simpleName)
@@ -73,7 +73,51 @@ object WatchFaceInstaller {
         }
     }
 
-    private class Incoming(val version: Long, val photo: Long, val token: String)
+    private class Incoming(val version: Long, val photo: Long, val token: String, val forced: Boolean = false)
+
+    /**
+     * "Force update watch face" from the phone: install this face whatever version the watch
+     * has. Same or lower version: remove and add (an update needs a higher version). Answers
+     * with each step and the end state, so a face that won't show can be traced.
+     */
+    private suspend fun forceInstall(context: Context, apk: File, incoming: Incoming): String {
+        if (Build.VERSION.SDK_INT < 36) return tr("This watch needs Wear OS 6 for watch face updates.")
+        val manager = WatchFacePushManagerFactory.createWatchFacePushManager(context)
+        val lines = mutableListOf<String>()
+        val state = manager.listWatchFaces()
+        val ours = state.installedWatchFaceDetails.firstOrNull { it.packageName == DataPaths.FACE_PACKAGE }
+        lines += tr("Watch: received face v%1\$s (%2\$s KB%3\$s).", incoming.version, apk.length() / 1024,
+            if (incoming.photo != 0L) tr(", with your photo") else "")
+        lines += if (ours == null) tr("Watch: GlucoFace face was not installed; free slots: %1\$s.", state.remainingSlotCount)
+        else tr("Watch: had GlucoFace face v%1\$s, active: %2\$s.", ours.versionCode,
+            if (runCatching { manager.isWatchFaceActive(DataPaths.FACE_PACKAGE) }.getOrDefault(false)) tr("yes") else tr("no"))
+        fun open() = ParcelFileDescriptor.open(apk, ParcelFileDescriptor.MODE_READ_ONLY)
+        when {
+            ours != null && ours.versionCode < incoming.version -> try {
+                open().use { manager.updateWatchFace(ours.slotId, it, incoming.token) }
+                lines += tr("Watch: updated in place.")
+            } catch (e: Exception) {
+                lines += tr("Watch: update in place failed (%1\$s), reinstalling.", describe(e))
+                lines += reinstall(context, manager, ours.slotId, apk, incoming.token)
+            }
+            ours != null -> lines += reinstall(context, manager, ours.slotId, apk, incoming.token)
+            state.remainingSlotCount > 0 -> {
+                open().use { manager.addWatchFace(it, incoming.token) }
+                lines += tr("Watch: installed. Long-press the face → + → GlucoFace.")
+            }
+            else -> {
+                val slot = state.installedWatchFaceDetails.first()
+                open().use { manager.updateWatchFace(slot.slotId, it, incoming.token) }
+                lines += tr("Watch: installed, replacing %1\$s.", slot.packageName)
+            }
+        }
+        WatchInfo.setFacePhoto(context, incoming.photo)
+        val after = runCatching { manager.listWatchFaces().installedWatchFaceDetails.firstOrNull { it.packageName == DataPaths.FACE_PACKAGE } }.getOrNull()
+        val active = runCatching { manager.isWatchFaceActive(DataPaths.FACE_PACKAGE) }.getOrDefault(false)
+        lines += if (after == null) tr("Watch: GlucoFace face is NOT installed now.")
+        else tr("Watch: GlucoFace face v%1\$s installed, active: %2\$s.", after.versionCode, if (active) tr("yes") else tr("no"))
+        return lines.joinToString("\n")
+    }
 
     private suspend fun install(context: Context, apk: File, incoming: Incoming): String {
         if (Build.VERSION.SDK_INT < 36) return tr("This watch needs Wear OS 6 for watch face updates.")
@@ -91,7 +135,7 @@ object WatchFaceInstaller {
 
         fun open() = ParcelFileDescriptor.open(apk, ParcelFileDescriptor.MODE_READ_ONLY)
         val message = when {
-            ours != null && ours.versionCode.toLong() >= version && incoming.photo == photoNow ->
+            ours != null && ours.versionCode >= version && incoming.photo == photoNow ->
                 return tr("Watch face already up to date (version %1\$s).", ours.versionCode)
             ours != null -> try {
                 open().use { manager.updateWatchFace(ours.slotId, it, incoming.token) }
