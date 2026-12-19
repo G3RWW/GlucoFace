@@ -2,6 +2,7 @@ package com.g3rww.glucoface.ui
 
 import android.content.Context
 import android.content.res.ColorStateList
+import android.content.res.Configuration
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ColorFilter
@@ -23,19 +24,84 @@ import android.widget.TextView
 import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.res.ResourcesCompat
 import com.g3rww.glucoface.R
+import com.g3rww.glucoface.shared.AppTheme
 
 /** Design palette (docs/REDESIGN_PLAN.md). Lilac is only for things you tap. */
+/**
+ * The app's colours for the current theme (design "Themes: same layout, four looks"). [apply]
+ * sets them before any screen is built; changing the theme recreates the screen. WIN* are the
+ * dark "window" colours of the glucose card, the graphs and the widget: dark in every theme, so
+ * the range colours stay as they are and stay readable on the light themes.
+ */
 object Pal {
-    const val BG = 0xFF12041C.toInt()
-    const val CARD = 0xFF200A30.toInt()
-    const val RAISED = 0xFF2A1238.toInt()
-    const val TEXT = 0xFFF7EEF8.toInt()
-    const val MUTED = 0xFFBB99B5.toInt()
-    const val LINE = 0xFF8E6C9E.toInt()
-    const val ACCENT = 0xFFE0B0FF.toInt()
+    @JvmField var BG = 0xFF12041C.toInt()
+    @JvmField var CARD = 0xFF200A30.toInt()
+    @JvmField var RAISED = 0xFF2A1238.toInt()
+    @JvmField var TEXT = 0xFFF7EEF8.toInt()
+    @JvmField var MUTED = 0xFFBB99B5.toInt()
+    @JvmField var LINE = 0xFF8E6C9E.toInt()
+    @JvmField var ACCENT = 0xFFE0B0FF.toInt()
+    /** Text on an [ACCENT] fill. */
+    @JvmField var ON_ACCENT = 0xFF12041C.toInt()
+    /** The hard shadow of the glucose card. */
+    @JvmField var SHADOW = 0xFFE0B0FF.toInt()
+    @JvmField var WIN = 0xFF200A30.toInt()
+    @JvmField var WIN_TEXT = 0xFFF7EEF8.toInt()
+    @JvmField var WIN_MUTED = 0xFFBB99B5.toInt()
+    @JvmField var WIN_LINE = 0xFF8E6C9E.toInt()
+    /** The resolved [AppTheme] (never AUTO). */
+    @JvmField var theme = AppTheme.COSMIC
+    @JvmField var light = false
+
     const val LOW = 0xFFFF3B5C.toInt()
     const val IN_RANGE = 0xFF5CE1FF.toInt()
     const val HIGH = 0xFFFFD43B.toInt()
+    /** Text on a range colour (tags): always dark. */
+    const val ON_RANGE = 0xFF12041C.toInt()
+
+    class Colors(
+        val bg: Long, val card: Long, val raised: Long, val text: Long, val muted: Long, val line: Long,
+        val accent: Long, val onAccent: Long, val shadow: Long,
+        val win: Long, val winText: Long, val winMuted: Long, val winLine: Long,
+    )
+
+    private val THEMES = mapOf(
+        AppTheme.COSMIC to Colors(0xFF12041C, 0xFF200A30, 0xFF2A1238, 0xFFF7EEF8, 0xFFBB99B5, 0xFF8E6C9E,
+            0xFFE0B0FF, 0xFF12041C, 0xFFE0B0FF, 0xFF200A30, 0xFFF7EEF8, 0xFFBB99B5, 0xFF8E6C9E),
+        AppTheme.DAWN to Colors(0xFFF7EDF0, 0xFFFFF8F7, 0xFFF0E1EA, 0xFF2A1238, 0xFF7A5C80, 0xFFB79AC4,
+            0xFF7B3FA0, 0xFFFFFFFF, 0xFFF2A27E, 0xFF2A1238, 0xFFF7EEF8, 0xFFC9A9C8, 0xFF8E6C9E),
+        AppTheme.ORRERY_BLACK to Colors(0xFF000000, 0xFF0E0E0E, 0xFF1A1A1A, 0xFFFFFFFF, 0xFFA6A6A6, 0xFF5C5C5C,
+            0xFFFFFFFF, 0xFF000000, 0xFFFFFFFF, 0xFF0E0E0E, 0xFFFFFFFF, 0xFFA6A6A6, 0xFF5C5C5C),
+        AppTheme.ORRERY_WHITE to Colors(0xFFF5F4F0, 0xFFFFFFFF, 0xFFE9E8E3, 0xFF000000, 0xFF5E5E5E, 0xFFA6A6A6,
+            0xFF000000, 0xFFFFFFFF, 0xFF000000, 0xFF0E0E0E, 0xFFFFFFFF, 0xFFA6A6A6, 0xFF5C5C5C),
+    )
+
+    /** Sets the colours for [choice] (an [AppTheme], AUTO resolved with the system's dark mode). */
+    fun apply(context: Context, choice: Int) {
+        val dark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_NO
+        theme = AppTheme.resolve(choice, dark)
+        light = AppTheme.isLight(theme)
+        val c = THEMES.getValue(theme)
+        BG = c.bg.toInt(); CARD = c.card.toInt(); RAISED = c.raised.toInt(); TEXT = c.text.toInt()
+        MUTED = c.muted.toInt(); LINE = c.line.toInt(); ACCENT = c.accent.toInt(); ON_ACCENT = c.onAccent.toInt()
+        SHADOW = c.shadow.toInt(); WIN = c.win.toInt(); WIN_TEXT = c.winText.toInt(); WIN_MUTED = c.winMuted.toInt()
+        WIN_LINE = c.winLine.toInt()
+    }
+
+    /** Colours of a resolved theme, without changing the app's (the widget draws with these). */
+    fun colorsOf(theme: Int): Colors = THEMES[theme] ?: THEMES.getValue(AppTheme.COSMIC)
+
+    /** Page background, window, shadow and main (text) colour of [theme], for the picker. */
+    fun swatch(theme: Int): IntArray = THEMES.getValue(theme).let {
+        intArrayOf(it.bg.toInt(), it.win.toInt(), it.shadow.toInt(), it.text.toInt())
+    }
+
+    /** Text colour that reads on [fill]. */
+    fun on(fill: Int): Int = when (fill) {
+        LOW, IN_RANGE, HIGH -> ON_RANGE
+        ACCENT -> ON_ACCENT
+        else -> if (fill == TEXT) BG else ON_RANGE
+    }
 }
 
 /**
@@ -120,7 +186,14 @@ class Ui(val ctx: Context) {
 
     /** Bordered card section. */
     fun card(stroke: Int = Pal.LINE, padDp: Int = 16, gapDp: Int = 10): LinearLayout = column(gapDp).apply {
-        background = box(stroke)
+        // Slightly see-through card colour, so text stays clear over the background art.
+        background = box(stroke, (Pal.CARD and 0xFFFFFF) or 0xD9000000.toInt())
+        setPadding(dp(padDp), dp(padDp), dp(padDp), dp(padDp))
+    }
+
+    /** A dark "window" card (graphs): the same in every theme, so range colours read on it. */
+    fun window(padDp: Int = 16, gapDp: Int = 10): LinearLayout = column(gapDp).apply {
+        background = box(Pal.LINE, Pal.WIN)
         setPadding(dp(padDp), dp(padDp), dp(padDp), dp(padDp))
     }
 
@@ -135,7 +208,7 @@ class Ui(val ctx: Context) {
 
     /** Filled lilac button. */
     fun primary(name: String, icon: String? = null, onClick: () -> Unit): TextView =
-        button(name, icon, Pal.BG, box(Pal.ACCENT, Pal.ACCENT), onClick)
+        button(name, icon, Pal.ON_ACCENT, box(Pal.ACCENT, Pal.ACCENT), onClick)
 
     /** Outlined white button. */
     fun outline(name: String, icon: String? = null, color: Int = Pal.TEXT, onClick: () -> Unit): TextView =
@@ -170,22 +243,31 @@ class Ui(val ctx: Context) {
         Motion.pressable(this)
     }
 
+    /** A chip inside a dark window: on light themes the selected one is light on dark. */
+    fun setWindowChip(v: TextView, selected: Boolean) {
+        val fill = if (Pal.light) Pal.WIN_TEXT else Pal.ACCENT
+        v.background = if (selected) box(fill, fill, 1.5f) else box(Pal.WIN_LINE, 0, 1.5f)
+        v.setTextColor(if (selected) (if (Pal.light) Pal.WIN else Pal.ON_ACCENT) else Pal.WIN_MUTED)
+        v.typeface = if (selected) monoBold else mono
+        v.isSelected = selected
+    }
+
     fun setChip(v: TextView, selected: Boolean, fill: Int = Pal.ACCENT) {
         v.background = if (selected) box(fill, fill, 1.5f) else box(Pal.LINE, 0, 1.5f)
-        v.setTextColor(if (selected) Pal.BG else Pal.MUTED)
+        v.setTextColor(if (selected) Pal.on(fill) else Pal.MUTED)
         v.typeface = if (selected) monoBold else mono
         v.isSelected = selected
     }
 
     /** Small filled tag: "IN RANGE". */
-    fun tag(s: String, fill: Int): TextView = label(s, 12f, Pal.BG, bold = true).apply {
+    fun tag(s: String, fill: Int): TextView = label(s, 12f, Pal.on(fill), bold = true).apply {
         setBackgroundColor(fill)
         setPadding(dp(10), dp(4), dp(10), dp(4))
     }
 
     /** Small outlined tag: "TARGET 3.9–10.0". */
-    fun outlineTag(s: String): TextView = label(s, 12f, Pal.MUTED).apply {
-        background = box(Pal.LINE, 0, 1.5f)
+    fun outlineTag(s: String, onWindow: Boolean = false): TextView = label(s, 12f, if (onWindow) Pal.WIN_MUTED else Pal.MUTED).apply {
+        background = box(if (onWindow) Pal.WIN_LINE else Pal.LINE, 0, 1.5f)
         setPadding(dp(10), dp(3), dp(10), dp(3))
     }
 
@@ -255,12 +337,12 @@ class Ui(val ctx: Context) {
 
 /** White-bordered card with a 10 dp dot grid inside and a solid lilac shadow. */
 private class HeroBackground(private val ui: Ui) : Drawable() {
-    private val fill = Paint().apply { color = Pal.CARD }
-    private val shadow = Paint().apply { color = Pal.ACCENT }
+    private val fill = Paint().apply { color = Pal.WIN }
+    private val shadow = Paint().apply { color = Pal.SHADOW }
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Pal.TEXT; style = Paint.Style.STROKE; strokeWidth = ui.dpf(2f)
+        color = Pal.WIN_TEXT; style = Paint.Style.STROKE; strokeWidth = ui.dpf(2f)
     }
-    private val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x21F7EEF8 }
+    private val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = (Pal.WIN_TEXT and 0xFFFFFF) or 0x21000000 }
 
     override fun draw(canvas: Canvas) {
         val b = bounds

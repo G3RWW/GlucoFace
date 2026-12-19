@@ -36,4 +36,6 @@ data class GlucoseSettings(
     val urgentWhileCharging: Boolean = false,
     /** The alert screen gives the watch face back after this many seconds without a touch. */
     val alertScreenSec: Int = 60,
+    /** App theme, [AppTheme] (3.0). The watch app follows it on a black background. */
+    val theme: Int = AppTheme.AUTO,
 )

@@ -16,4 +16,10 @@
     <string name="exported">Settings exported</string>
     <string name="imported">Settings imported and sent to the watch</string>
     <string name="backup_failed">Couldn\'t read or write the file: %1$s</string>
+    <string name="widget_small_label">GlucoFace · small</string>
+    <string name="widget_medium_label">GlucoFace · graph</string>
+    <string name="widget_wide_label">GlucoFace · wide</string>
+    <string name="widget_small_description">Glucose, trend and change</string>
+    <string name="widget_medium_description">Glucose with the last 3 hours</string>
+    <string name="widget_wide_description">Glucose, range, time in range and the last 3 hours</string>
 </resources>

@@ -71,6 +71,7 @@ object DataPaths {
     const val KEY_QUIET_CHARGING = "quietCharging"
     const val KEY_URGENT_CHARGING = "urgentCharging"
     const val KEY_ALERT_SCREEN_SEC = "alertScreenSec"
+    const val KEY_THEME = "appTheme"
     const val KEY_CUSTOM_PATTERN = "customPattern"
 
     /**
