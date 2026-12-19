@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Lets the phone app find watches that have the GlucoFace watch app installed. -->
-<resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@array/android_wear_capabilities">
+<!-- Kept from resource shrinking by res/raw/glucoface_keep.xml. -->
+<resources>
     <string-array name="android_wear_capabilities" translatable="false">
         <item>glucoface_watch_app</item>
     </string-array>

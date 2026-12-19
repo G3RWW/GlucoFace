@@ -1,7 +1,5 @@
 package com.g3rww.glucoface.ui
 
-import android.content.ActivityNotFoundException
-import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.drawable.GradientDrawable
@@ -19,6 +17,7 @@ import com.g3rww.glucoface.shared.DataPaths
 import com.g3rww.glucoface.shared.FaceStyle
 import com.g3rww.glucoface.shared.i18n.tr
 import com.g3rww.glucoface.sync.AutoUpdater
+import com.g3rww.glucoface.sync.PhotoBuild
 import com.g3rww.glucoface.sync.WatchAppSender
 import com.g3rww.glucoface.sync.WatchCommands
 import com.g3rww.glucoface.sync.WatchFaceSender
@@ -52,6 +51,13 @@ class FacePage(host: MainActivity) : Page(host) {
     private val updateNote = ui.text("", 13f, color = Pal.MUTED)
     private lateinit var updateButton: TextView
     private val photoInfo = ui.text("", 13f, color = Pal.MUTED)
+
+    // Photos picked in the watch's own editor show at once, with no rebuild: point there clearly.
+    private val watchPhotos = ui.card(stroke = Pal.ACCENT, padDp = 14, gapDp = 8).apply {
+        addView(ui.label(tr("Faster: photos on the watch"), 11f, Pal.ACCENT, bold = true))
+        addView(ui.text(tr("On the watch: long-press the face → Customise → Background photos. They show at once and need no rebuild, and they take the place of the photo above while they are set."), 13f, color = Pal.MUTED))
+        addView(ui.outline(tr("Show me on the watch"), "face") { editOnWatch() })
+    }
     private lateinit var photoColours: TextView
     private lateinit var anotherPhoto: TextView
     private lateinit var customCell: TextView
@@ -116,18 +122,22 @@ class FacePage(host: MainActivity) : Page(host) {
                 markState()
             }
             chip.tag = state
-            fitOneLine(chip)
             stateChips += chip
             tryRow.addView(chip, ui.weight())
         }
         slotsButton = ui.chip(tr("Slots").uppercase()) { toggleSlots() }
-        fitOneLine(slotsButton)
         tryRow.addView(slotsButton, ui.weight())
-        add(tryRow)
+        fitRow(tryRow)
+        // The preview buttons belong to the preview: keep them close under it, and give the
+        // tabs their own labelled block so the two chip rows no longer run into each other.
+        add(ui.column(10).apply {
+            addView(ui.label(tr("Try on the preview"), 11f))
+            addView(tryRow)
+        })
         markState()
 
-        // Tabs: four equal cells.
-        val tabRow = ui.row(8)
+        // Tabs: equal cells, one text size for all.
+        val tabRow = ui.row(6)
         val pages = listOf(
             tr("Presets") to presetsTab(),
             tr("Clock") to clockTab(),
@@ -137,11 +147,15 @@ class FacePage(host: MainActivity) : Page(host) {
         )
         for ((name, view) in pages) {
             val chip = ui.chip(name.uppercase()) { showTab(name) }
-            fitOneLine(chip)
+            chip.setPadding(ui.dp(4), chip.paddingTop, ui.dp(4), chip.paddingBottom)
             tabRow.addView(chip, ui.weight())
             tabs += chip to view
         }
-        add(tabRow)
+        fitRow(tabRow)
+        add(ui.column(10).apply {
+            addView(ui.label(tr("Style"), 11f))
+            addView(tabRow)
+        })
         for ((_, view) in tabs) add(view)
         showTab(tr("Presets"))
 
@@ -251,6 +265,28 @@ class FacePage(host: MainActivity) : Page(host) {
                 tv.paint.textSize = size
             }
             if (size != tv.textSize) tv.post { tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size) }
+        }
+    }
+
+    /**
+     * A row of chips that share one text size: the largest size at which every label fits on one
+     * line in bold (the selected style), so labels don't change size between chips or on tap.
+     */
+    private fun fitRow(row: LinearLayout) {
+        val chips = (0 until row.childCount).map { row.getChildAt(it) as TextView }
+        chips.forEach { it.isSingleLine = true; it.ellipsize = null }
+        val full = chips.first().textSize
+        val probe = android.graphics.Paint(chips.first().paint).apply { typeface = ui.monoBold }
+        row.addOnLayoutChangeListener { _, l, _, r, _, ol, _, or, _ ->
+            if (r - l == or - ol) return@addOnLayoutChangeListener
+            var size = full
+            fun fits() = chips.all { c ->
+                probe.textSize = size
+                probe.letterSpacing = c.letterSpacing
+                probe.measureText(c.text.toString()) <= c.width - c.paddingLeft - c.paddingRight
+            }
+            while (size > full * 0.5f && !fits()) size *= 0.94f
+            row.post { chips.forEach { it.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size) } }
         }
     }
 
@@ -387,7 +423,7 @@ class FacePage(host: MainActivity) : Page(host) {
         addView(ui.h2(tr("Drawn by GlucoFace").uppercase()))
         addView(ui.text(tr("The face can draw these itself, in your font and accent. Pick one, then set that slot to Empty on the watch so its app doesn't draw on top."),
             13f, color = Pal.MUTED))
-        val spots = listOf(tr("Top left · slot 6"), tr("Top right · slot 7"), tr("Bottom left · slot 1"), tr("Bottom right · slot 2"))
+        val spots = listOf(tr("Left side · slot 4"), tr("Right side · slot 5"), tr("Bottom left · slot 1"), tr("Bottom right · slot 2"))
         val names = listOf(tr("App"), tr("Battery"), tr("Steps"), tr("Heart"), tr("Weather"))
         spots.forEachIndexed { spot, title ->
             addView(ui.label(title.uppercase(), 11f, Pal.TEXT, bold = true))
@@ -403,6 +439,10 @@ class FacePage(host: MainActivity) : Page(host) {
     }
 
     private fun setItem(spot: Int, item: Int) {
+        // The face draws the item exactly where the slot draws: the slot must be Empty or both show.
+        if (item != FaceStyle.ITEM_APP && style.items()[spot] != item) {
+            host.toast(tr("Now set slot %1\$s to Empty on the watch: long-press the face → Customise", intArrayOf(4, 5, 1, 2)[spot]))
+        }
         update(when (spot) {
             0 -> style.copy(itemTopLeft = item)
             1 -> style.copy(itemTopRight = item)
@@ -461,6 +501,7 @@ class FacePage(host: MainActivity) : Page(host) {
         }.apply { background = DashedBox(ui) }
         addView(anotherPhoto)
         addView(photoInfo)
+        addView(watchPhotos)
 
         // Accent: 16 presets and one cell for own colours (the RGB wheel).
         val accents = grid(accentOption, tr("Accent"), 6, showNames = false, art = { i ->
@@ -538,15 +579,10 @@ class FacePage(host: MainActivity) : Page(host) {
         addView(list)
         addView(itemsSection())
         addView(ui.text(
-            tr("• Slots stay where they are; styles can't move them.\n• Other apps' complications keep their own colours and the watch's font. GlucoFace's own texts follow your font (Glucose tab).\n• Slot 6 starts empty: Wear OS has no built-in weather, so pick your weather app there."),
+            tr("• Slots stay where they are; styles can't move them.\n• Other apps' complications keep their own colours and the watch's font. GlucoFace's own texts follow your font (Glucose tab).\n• Slot 4 starts empty: Wear OS has no built-in weather, so pick your weather app there.\n• 2.9.1 merged the old edge and upper side slots into slots 4 and 5: set them again once if they are empty."),
             13f, color = Pal.MUTED,
         ))
         addView(ui.primary(tr("Change complications on the watch"), "face") { editOnWatch() })
-        addView(ui.text(tr("or open Galaxy Wearable on this phone ›"), 14f, ui.sansBold, Pal.ACCENT).apply {
-            setPadding(0, ui.dp(4), 0, ui.dp(4))
-            isClickable = true
-            setOnClickListener { openWearable() }
-        })
         addView(ui.label(tr("Keep slot G on GlucoFace: it carries your style to the watch."), 11f, Pal.ACCENT))
     }
 
@@ -563,17 +599,6 @@ class FacePage(host: MainActivity) : Page(host) {
                 if (n > 0) tr("Check your watch: long-press the face, then Customise")
                 else tr("Watch not reachable. On the watch: long-press the face → Customise"),
             )
-        }
-    }
-
-    private fun openWearable() {
-        val launch = host.packageManager.getLaunchIntentForPackage(WEARABLE_PACKAGE)
-        try {
-            host.startActivity(
-                launch ?: Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$WEARABLE_PACKAGE")),
-            )
-        } catch (e: ActivityNotFoundException) {
-            host.toast(tr("Galaxy Wearable isn't installed"))
         }
     }
 
@@ -694,9 +719,10 @@ class FacePage(host: MainActivity) : Page(host) {
     private fun renderPhoto() {
         val usesPhoto = style.background == FaceStyle.BACKGROUND_PHOTO
         photoInfo.visibility = if (usesPhoto) View.VISIBLE else View.GONE
+        watchPhotos.visibility = photoInfo.visibility
         anotherPhoto.visibility = if (usesPhoto && photoFile.exists()) View.VISIBLE else View.GONE
         photoColours.visibility = if (photoFile.exists()) View.VISIBLE else View.GONE
-        photoInfo.text = tr("Your photo is built into the watch face and sent to the watch (about a minute). The first time, the face reinstalls once and complications you changed go back to their defaults. Photos picked on the watch (Customise → Background photos) show instead while they are set.")
+        photoInfo.text = tr("Your photo is built into the watch face and sent to the watch (about a minute). The first time, the face reinstalls once and complications you changed go back to their defaults.")
     }
 
     /** Palettes from the photo (any colour, not just the presets): pick one of 3 to 5. */
@@ -756,19 +782,14 @@ class FacePage(host: MainActivity) : Page(host) {
 
     /**
      * Builds the face with the photo inside and sends it (AutoUpdater sees the new photo). Only
-     * on a photo change: colours and the rest keep travelling with the readings.
+     * on a photo change: colours and the rest keep travelling with the readings. Runs in
+     * [PhotoBuild], outside this screen: it keeps going when you leave the app, and the face on
+     * the watch keeps working until the new one is installed.
      */
     private fun sendPhoto() {
-        setStatus(tr("PHOTO → WATCH…"), Pal.TEXT)
-        host.lifecycleScope.launch {
-            val message = try {
-                withContext(Dispatchers.IO) { AutoUpdater.check(host.applicationContext, manual = true) }.joinToString("\n")
-            } catch (e: Throwable) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                host.getString(R.string.face_send_failed, com.g3rww.glucoface.sync.FacePhotoBuilder.describe(e))
-            }
-            host.toast(message)
-        }
+        setStatus(tr("BUILDING PHOTO…"), Pal.TEXT)
+        host.toast(tr("Building the face with your photo in the background (about a minute). The current face keeps working until then."))
+        PhotoBuild.start(host.applicationContext)
     }
 
     private fun refreshRows() {
@@ -842,17 +863,14 @@ class FacePage(host: MainActivity) : Page(host) {
 
     companion object {
         private const val PHOTO_PX = 450
-        private const val WEARABLE_PACKAGE = "com.samsung.android.app.watchmanager"
 
         private val SLOTS = listOf(
             Slot("G", tr("Glucose"), tr("Number + ring · keep on GlucoFace"), "GLUCOFACE"),
             Slot("1", tr("Bottom left"), tr("Small · text or gauge"), tr("BATTERY")),
             Slot("2", tr("Bottom right"), tr("Small · text or gauge"), tr("STEPS")),
             Slot("3", tr("Bottom line"), tr("Long text"), tr("NEXT EVENT")),
-            Slot("4", tr("Left edge"), tr("Curved along the bezel"), tr("EMPTY")),
-            Slot("5", tr("Right edge"), tr("Curved along the bezel"), tr("EMPTY")),
-            Slot("6", tr("Top left"), tr("Small · icon + value"), tr("WEATHER APP")),
-            Slot("7", tr("Top right"), tr("Small · icon + value"), tr("HEART RATE")),
+            Slot("4", tr("Left side"), tr("Big · ring, icon, value and title"), tr("WEATHER APP")),
+            Slot("5", tr("Right side"), tr("Big · ring, icon, value and title"), tr("HEART RATE")),
         )
     }
 }

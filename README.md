@@ -186,7 +186,7 @@ Things that commonly drain a Galaxy Watch far more than the face:
 4. **Install the face:** in the phone app press **Install / update watch face on watch**. The
    watch confirms with a message on the phone.
 5. **Choose the face:** long-press the current face → swipe to the end → **+** → *GlucoFace*.
-   You can also do this in the Galaxy Wearable app → Watch faces.
+   You can also do this in your watch's companion app on the phone, if it has one.
 
 > Coming from an older version that installed the face with adb
 > (`com.g3rww.glucoface.watchface`)? Remove it once:
@@ -421,7 +421,7 @@ lightness as well as hue, so they stay apart with red-green colour blindness.
 
 ## Watch face builder (phone app)
 
-You style the face in the phone app, not in the Samsung / Galaxy Wearable app: **GlucoFace →
+You style the face in the GlucoFace phone app, not in the watch maker's app: **GlucoFace →
 Face** tab. You get a live preview (chips under it try low, in range, high and no data, and
 show the slots), the options in four tabs (**Clock**, **Glucose**, **Look**, **Slots**), and
 each change is on the watch a moment later.
@@ -464,10 +464,12 @@ background, the items the face draws, and the photo of a photo preset); tap a pr
 long-press one of yours to rename, update or delete it.
 
 ### Items drawn by the face (2.9)
-Slots tab → **Drawn by GlucoFace**: the four corner spots (top left / top right / bottom left /
-bottom right) can show battery, steps, heart rate or weather drawn by the face itself, in your
-font and accent, instead of the system complication. Set that slot to **Empty** in the watch's
-Customise screen so its app doesn't draw on top.
+Slots tab → **Drawn by GlucoFace**: the spots of slots 4, 5, 1 and 2 (left side / right side /
+bottom left / bottom right) can show battery, steps, heart rate or weather drawn by the face
+itself, in your font and accent, instead of the system complication. The item sits exactly where
+the slot draws, so set that slot to **Empty** in the watch's Customise screen (the app reminds
+you which one) or both show on top of each other. The battery item showed "Error" in 2.9; fixed
+in 2.9.1.
 
 ### Force update watch face (2.9)
 Face page, under Update: **Force update watch face** builds the face again (with your photo
@@ -489,20 +491,19 @@ Complication slots:
 | G Glucose | covers the whole screen (the face is drawn inside it, see below) | Glucose (GlucoFace) | value + trend, delta + age, colour by range, optional ring |
 | 1 / 2 Bottom left / right | below the time | watch battery / steps | short text or a value with a bar |
 | 3 Bottom | lowest line | next calendar event | long text |
-| 4 / 5 Left / right edge | curved along the lower bezel | empty | curved, readable text (value + label, e.g. "82% Battery"); ranged values also get a progress band along the edge |
-| 6 Top left | beside the glucose number | empty: pick your **weather** app | icon + short value |
-| 7 Top right | beside the glucose number | heart rate | icon + short value |
+| 4 Left side | tall slot left of the time | empty: pick your **weather** app | icon (in a progress ring for ranged values), big value, title |
+| 5 Right side | tall slot right of the time | heart rate | same as 4 |
 
-That is 8 slots, the most a watch face can have. Wear OS has no built-in weather source, so
-slot 6 starts empty: Customise → tap the top-left slot → pick your weather app (Samsung
-Weather, for example). The phone app's Face tab shows the slots on its preview (**Slots**).
+Six slots (a face may have eight). 2.9.1 merged the old edge arcs (4 / 5) with the small upper
+slots (6 / 7) into the two big side slots, so complications set there before may need setting
+once more. Wear OS has no built-in weather source, so slot 4 starts empty: Customise → tap the
+left slot → pick your weather app. The phone app's Face tab shows the slots on its preview (**Slots**).
 
 Tapping the face anywhere outside the other slots opens GlucoFace: the glucose slot has to cover
-the whole screen, because Samsung's renderer only draws a slot inside its tap area.
+the whole screen, because the watch's renderer (at least on Galaxy watches) only draws a slot inside its tap area.
 
-To use an edge slot: Customise → Complications → tap the left or right edge → pick a data
-source. Any complication works there, including Glucose (GlucoFace), e.g. as a
-second, compact glucose readout.
+Any complication works in the side slots, including Glucose (GlucoFace), e.g. as a second,
+compact glucose readout.
 
 Glucose colours (Classic theme): **red** = below range, **green** = in range, **amber** =
 above range, **grey** = no reading for 11+ min. Other themes swap these colours. *Colour-blind
@@ -527,10 +528,10 @@ have to pick GlucoFace again (long-press the face). Later photos update it in pl
 app is reinstalled it makes a new key, and the same one-time reinstall happens.
 
 You can also pick photos on the watch: long-press the face → **Customise** → **Background
-photos** (or Galaxy Wearable → Watch faces → GlucoFace → Customise). While those are set they show
+photos** (or the same screen in your watch's companion app, if it has one). While those are set they show
 instead of the phone's photo; a tap or waking the watch shows the next one, every third time.
 
-History: 2.6–2.8.4 sent the photo through a hidden complication, which Samsung's renderer never
+History: 2.6–2.8.4 sent the photo through a hidden complication, which the Galaxy Watch renderer never
 drew; 2.8.5 went back to the editor's photos only; 2.8.6 adds the photo from the app.
 
 ### Fonts
@@ -628,6 +629,14 @@ signs, and publishes `GlucoFace-<ver>-phone.apk`, `GlucoFace-<ver>-watch.apk` an
   The face failed the phone's validator (see above), and an Error thrown while building it was
   not caught. Now every failure is reported with its step ("Building the face with your photo
   failed while validating: …"); use **Force update watch face** to see the whole story.
+- **"No watch with the GlucoFace watch app is connected"** although the watch app is installed
+  (2.9): fixed in 2.9.1. AGP 9's resource shrinker removed the watch app's
+  `android_wear_capabilities`, the tag the phone looks for, from release builds. The watch app
+  now keeps it via `wear/src/main/res/raw/glucoface_keep.xml`, and the phone build fails if the
+  bundled watch app lacks it. Install 2.9.1 on the phone, then the watch app (Face page →
+  Install the watch app), once.
+- **The photo build** runs in the background since 2.9.1: you can leave the app, and the watch
+  keeps the current face until the new one is installed.
 - **The watch shows a system face instead of GlucoFace**: run **Force update watch face** on the
   phone's Face page; its report says whether the face is installed and active on the watch. If
   it is installed but not active, long-press the watch face → GlucoFace. For a log, connect the
