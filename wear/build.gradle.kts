@@ -2,14 +2,13 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
 }
 
 val releaseKeys = ReleaseSigning.load(rootDir)
 
 android {
     namespace = "com.g3rww.glucoface"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         // Must match the phone app's applicationId (and signing key) for the Data Layer to connect.
@@ -48,8 +47,8 @@ android {
     // Default watch face (installed with this app) + its validation token, from
     // :watchface:packageWatchFacePush.
     sourceSets.getByName("main") {
-        assets.srcDir(rootProject.layout.buildDirectory.dir("watchfacepush/wear-assets").get().asFile)
-        res.srcDir(rootProject.layout.buildDirectory.dir("watchfacepush/wear-res").get().asFile)
+        assets.directories.add(rootProject.layout.buildDirectory.dir("watchfacepush/wear-assets").get().asFile.path)
+        res.directories.add(rootProject.layout.buildDirectory.dir("watchfacepush/wear-res").get().asFile.path)
     }
 
     compileOptions {

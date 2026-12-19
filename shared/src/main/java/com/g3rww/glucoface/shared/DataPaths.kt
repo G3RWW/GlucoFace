@@ -36,6 +36,12 @@ object DataPaths {
      * phone's photo (signed with the phone's key) when non-zero, else it is the stock face.
      */
     const val FACE_STREAM_FORMAT_PHOTO = 2
+    /**
+     * Format 3 (watch app 2.9+): the same fields as format 2, sent by "Force update watch face":
+     * the watch installs it even when it already has this version (remove and add again), and
+     * answers with what it found and did, step by step.
+     */
+    const val FACE_STREAM_FORMAT_FORCED = 3
 
     const val KEY_MGDL = "mgdl"
     const val KEY_TIMESTAMP = "ts"
@@ -62,6 +68,9 @@ object DataPaths {
     const val KEY_VIB_LOW = "vibLow"
     const val KEY_VIB_HIGH = "vibHigh"
     const val KEY_VIB_NO_DATA = "vibNoData"
+    const val KEY_QUIET_CHARGING = "quietCharging"
+    const val KEY_URGENT_CHARGING = "urgentCharging"
+    const val KEY_ALERT_SCREEN_SEC = "alertScreenSec"
     const val KEY_CUSTOM_PATTERN = "customPattern"
 
     /**

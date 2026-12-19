@@ -2,14 +2,13 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
 }
 
 val releaseKeys = ReleaseSigning.load(rootDir)
 
 android {
     namespace = "com.g3rww.glucoface"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         // Must match the wear app's applicationId (and signing key) for the Data Layer to connect.
@@ -56,7 +55,7 @@ android {
     }
 
     // Validated watch face + token from :watchface:packageWatchFacePush ("Update watch face").
-    sourceSets.getByName("main").assets.srcDir(rootProject.layout.buildDirectory.dir("watchfacepush/phone-assets").get().asFile)
+    sourceSets.getByName("main").assets.directories.add(rootProject.layout.buildDirectory.dir("watchfacepush/phone-assets").get().asFile.path)
 }
 
 // The watch app (release build, same key as this app) travels inside the phone app, so updating
@@ -82,7 +81,7 @@ val bundleWearApk = tasks.register<Sync>("bundleWearApk") {
         File(dir, "glucoface_wear.version").writeText(versionCode)
     }
 }
-android.sourceSets.getByName("main").assets.srcDir(wearApkDir.get().asFile)
+android.sourceSets.getByName("main").assets.directories.add(wearApkDir.get().asFile.path)
 
 tasks.named("preBuild") {
     dependsOn(":watchface:packageWatchFacePush")
