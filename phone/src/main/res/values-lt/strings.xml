@@ -16,4 +16,10 @@
     <string name="exported">Nustatymai eksportuoti</string>
     <string name="imported">Nustatymai importuoti ir išsiųsti į laikrodį</string>
     <string name="backup_failed">Nepavyko perskaityti ar įrašyti failo: %1$s</string>
+    <string name="widget_small_label">GlucoFace · mažas</string>
+    <string name="widget_medium_label">GlucoFace · grafikas</string>
+    <string name="widget_wide_label">GlucoFace · platus</string>
+    <string name="widget_small_description">Gliukozė, kryptis ir pokytis</string>
+    <string name="widget_medium_description">Gliukozė ir paskutinės 3 valandos</string>
+    <string name="widget_wide_description">Gliukozė, ribos, laikas ribose ir paskutinės 3 valandos</string>
 </resources>

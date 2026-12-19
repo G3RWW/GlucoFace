@@ -16,4 +16,10 @@
     <string name="exported">Настройки экспортированы</string>
     <string name="imported">Настройки импортированы и отправлены на часы</string>
     <string name="backup_failed">Не удалось прочитать или записать файл: %1$s</string>
+    <string name="widget_small_label">GlucoFace · маленький</string>
+    <string name="widget_medium_label">GlucoFace · график</string>
+    <string name="widget_wide_label">GlucoFace · широкий</string>
+    <string name="widget_small_description">Глюкоза, тренд и изменение</string>
+    <string name="widget_medium_description">Глюкоза и последние 3 часа</string>
+    <string name="widget_wide_description">Глюкоза, диапазон, время в диапазоне и последние 3 часа</string>
 </resources>

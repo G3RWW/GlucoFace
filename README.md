@@ -267,11 +267,32 @@ Four tabs at the bottom (dot-matrix icons, an orbit marks the open tab):
   pick each alert's vibration, snooze all alerts (30 min / 1 h / 2 h) and see the last alerts
   with what you did about them (snoozed, dismissed, back in range).
 - **Data**: source (xDrip+ or Nightscout), units, target range (tap a field for the dial), the watch battery over 3 days,
-  export / import of all settings, the app language (Auto · English · Lietuvių · Русский) and
+  export / import of all settings, the theme, the app language (Auto · English · Lietuvių · Русский) and
   versions.
 
 Tabs open with a circle growing from the tab you tapped; with Android's *Remove animations* on,
 screens switch at once. Fonts: Space Grotesk, Space Mono and Doto (SIL Open Font License).
+
+### Themes (3.0)
+
+**Data → Theme** picks the look; only colours and the background art change, never the layout:
+- **Auto** (default): Cosmic when the phone is in dark mode, Dawn when it is light.
+- **Cosmic**: the dark violet starfield.
+- **Dawn**: the same in light colours (peach and violet).
+- **Orrery ●** / **Orrery ○**: black or white with star dust and thin orbit line art; the two
+  differ only in the main colour.
+
+The glucose card, graphs and widgets stay on a dark "window" in every theme, so the range
+colours (low / in range / high) read the same everywhere. The watch app follows the theme
+(Auto = Cosmic there) but keeps a black background (OLED); alerts, charging and always-on stay
+black.
+
+### Home-screen widget (3.0)
+
+Long-press the home screen → Widgets → GlucoFace. Three sizes: **small 2×1** (value and arrow),
+**medium 2×2** (adds the change and time in range) and **wide 4×2** (adds a 3 h graph). They
+redraw only when a new reading arrives (and once when it turns old), so they cost no battery
+in between. Tap a widget to open the app.
 
 ### Languages
 

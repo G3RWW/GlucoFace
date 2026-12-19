@@ -503,5 +503,13 @@ object StringsLt {
         "Try on the preview" to "Išbandykite peržiūroje",
         "Your photo is built into the watch face and sent to the watch (about a minute). The first time, the face reinstalls once and complications you changed go back to their defaults." to "Jūsų nuotrauka įdedama į ciferblatą ir išsiunčiama į laikrodį (apie minutę). Pirmą kartą ciferblatas įdiegiamas iš naujo, o pakeistos komplikacijos grįžta į numatytąsias.",
         "• Slots stay where they are; styles can't move them.\n• Other apps' complications keep their own colours and the watch's font. GlucoFace's own texts follow your font (Glucose tab).\n• Slot 4 starts empty: Wear OS has no built-in weather, so pick your weather app there.\n• 2.9.1 merged the old edge and upper side slots into slots 4 and 5: set them again once if they are empty." to "• Vietos nejuda; stiliai jų neperkelia.\n• Kitų programų komplikacijos išlaiko savo spalvas ir laikrodžio šriftą. GlucoFace tekstai naudoja jūsų šriftą (skirtukas Gliukozė).\n• Vieta 4 pradžioje tuščia: Wear OS neturi įtaisytų orų, todėl ten pasirinkite savo orų programą.\n• 2.9.1 sujungė senas krašto ir viršutines šonines vietas į vietas 4 ir 5: jei jos tuščios, nustatykite jas iš naujo.",
+        "%1\$s%% in range" to "%1\$s%% ribose",
+        "Cosmic" to "Kosmosas",
+        "Dawn" to "Aušra",
+        "OLD" to "SENA",
+        "Orrery ○" to "Planetariumas ○",
+        "Orrery ●" to "Planetariumas ●",
+        "The watch app follows: Dawn and Orrery stay on a black background there (OLED); alerts, charging and always-on stay black. Home-screen widgets follow too." to "Laikrodžio programa seka: Aušra ir Planetariumas ten lieka juodame fone (OLED); įspėjimai, krovimas ir visada įjungtas ekranas lieka juodi. Pradžios ekrano valdikliai taip pat seka.",
+        "Theme" to "Tema",
     )
 }
