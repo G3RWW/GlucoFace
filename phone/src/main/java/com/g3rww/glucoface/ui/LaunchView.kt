@@ -20,7 +20,7 @@ import kotlin.random.Random
 
 /**
  * Opening animation, played once when the app starts: the fox logo assembles from dots flying in
- * from the starfield, "GLUCOFACE" types in letter by letter, then the whole thing zooms past and
+ * from the starfield, "GLUCOFACE" types in letter by letter with the version under it, then the whole thing zooms past and
  * fades to reveal the app. About 1.6 s; a tap skips it. Not shown with "Remove animations".
  */
 class LaunchView(context: Context, private val ui: Ui, private val onDone: () -> Unit) : View(context) {
@@ -36,6 +36,16 @@ class LaunchView(context: Context, private val ui: Ui, private val onDone: () ->
         color = Pal.TEXT
         letterSpacing = 0.08f
     }
+    private val version = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        typeface = ui.mono
+        textAlign = Paint.Align.CENTER
+        color = Pal.MUTED
+        textSize = ui.dpf(13f)
+        letterSpacing = 0.12f
+    }
+    private val versionText = "v" + runCatching {
+        context.packageManager.getPackageInfo(context.packageName, 0).versionName
+    }.getOrNull().orEmpty()
     private var t = 0f                         // 0..1 over the whole animation
     private var animator: ValueAnimator? = null
     private var finished = false
@@ -137,6 +147,12 @@ class LaunchView(context: Context, private val ui: Ui, private val onDone: () ->
             text.textAlign = Paint.Align.LEFT
             canvas.drawText(shown, w / 2 - full / 2, y, text)
             text.textAlign = Paint.Align.CENTER
+            // The version fades in under the name once it is typed.
+            val v = ((t - 0.72f) / 0.08f).coerceIn(0f, 1f)
+            if (v > 0f) {
+                version.alpha = (255 * v * fade).toInt()
+                canvas.drawText(versionText, w / 2, y + ui.dpf(30f), version)
+            }
         }
         if (t < 1f) postInvalidateOnAnimation()
     }

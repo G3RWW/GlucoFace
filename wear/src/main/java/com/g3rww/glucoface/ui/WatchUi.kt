@@ -83,10 +83,17 @@ class WatchUi(private val activity: Activity) {
 
     fun dp(v: Int) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), activity.resources.displayMetrics).toInt()
 
-    /** A round screen whose children sit on fixed lines: add them with [place]. */
-    fun frame(starfield: Boolean = true): FrameLayout = FrameLayout(activity).apply {
-        background = if (starfield) Starfield(activity) else null
-        if (!starfield) setBackgroundColor(W.BG)
+    /**
+     * A round screen whose children sit on fixed lines: add them with [place]. [clear] leaves the
+     * background to the parent (the main app's pages share one fixed starfield, so scrolling
+     * between pages shows no seam).
+     */
+    fun frame(starfield: Boolean = true, clear: Boolean = false): FrameLayout = FrameLayout(activity).apply {
+        when {
+            clear -> background = null
+            starfield -> background = Starfield(activity)
+            else -> setBackgroundColor(W.BG)
+        }
     }
 
     /** Puts [view] centred horizontally with its top at design y [top]. */

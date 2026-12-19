@@ -48,7 +48,7 @@ class FacePreviewView @JvmOverloads constructor(
             invalidate()
         }
 
-    /** Outlines and numbers the 8 complication slots (same places as the generator). */
+    /** Outlines and numbers the 6 complication slots (same places as the generator). */
     var showSlots = false
         set(value) {
             field = value
@@ -281,6 +281,11 @@ class FacePreviewView @JvmOverloads constructor(
             text.textSize = big.toFloat()
             text.color = accent
             centreText(canvas, hhmm, 200f, 108f)
+        } else if (st.handStyle == 7 || st.handStyle == 8) {
+            // Orbit hands: smaller, inside the hour orbit (generator: hybridOrbit).
+            text.textSize = Math.round(small * 0.78f).toFloat()
+            text.color = NEUTRAL
+            centreText(canvas, hhmm, 220f, 60f)
         } else {
             text.textSize = small.toFloat()
             text.color = NEUTRAL
@@ -489,7 +494,7 @@ class FacePreviewView @JvmOverloads constructor(
         val items = st.items()
         val tf = textFont(st)
         // (x, y, w, h) of the four spots, and the sample app complications.
-        val spots = listOf(floatArrayOf(24f, 136f, 70f, 58f), floatArrayOf(356f, 136f, 70f, 58f),
+        val spots = listOf(floatArrayOf(16f, 186f, 84f, 64f), floatArrayOf(350f, 186f, 84f, 64f),
             floatArrayOf(100f, 304f, 120f, 64f), floatArrayOf(230f, 304f, 120f, 64f))
         spots.forEachIndexed { i, r ->
             val item = items[i]
@@ -506,12 +511,18 @@ class FacePreviewView @JvmOverloads constructor(
         text.typeface = Typeface.DEFAULT_BOLD
         when (spot) {
             0, 1 -> {
-                val x = if (spot == 0) 59f else 391f
-                text.textSize = 24f
+                // Big side slots 4 / 5: icon, value, title, in the middle of the box.
+                val x = if (spot == 0) 58f else 392f
+                text.textSize = 30f
                 text.color = NEUTRAL
-                canvas.drawText(if (spot == 0) "☁" else "♥", x, 156f, text)
+                canvas.drawText(if (spot == 0) "☁" else "♥", x, 192f, text)
+                text.textSize = 27f
                 text.color = Color.WHITE
-                canvas.drawText(if (spot == 0) "4°" else "68", x, 186f, text)
+                canvas.drawText(if (spot == 0) "4°" else "68", x, 228f, text)
+                text.typeface = Typeface.DEFAULT
+                text.textSize = 17f
+                text.color = 0xFFBDBDBD.toInt()
+                canvas.drawText(if (spot == 0) tr("Cloudy") else "BPM", x, 254f, text)
             }
             else -> {
                 val x = if (spot == 2) 160f else 290f
@@ -571,13 +582,10 @@ class FacePreviewView @JvmOverloads constructor(
             "1" to RectF(100f, 304f, 220f, 368f),
             "2" to RectF(230f, 304f, 350f, 368f),
             "3" to RectF(90f, 370f, 360f, 414f),
-            "6" to RectF(24f, 136f, 94f, 194f),
-            "7" to RectF(356f, 136f, 426f, 194f),
+            "4" to RectF(16f, 136f, 100f, 300f),
+            "5" to RectF(350f, 136f, 434f, 300f),
         )
         for ((_, r) in boxes) canvas.drawRect(r, paint)
-        // Edge arcs: centred at 252 (left) and 108 (right) degrees from 12 o'clock, 46 degrees wide.
-        val arc = RectF(C - 200f, C - 200f, C + 200f, C + 200f)
-        for (centre in intArrayOf(252, 108)) canvas.drawArc(arc, centre - 23f - 90f, 46f, false, paint)
         paint.pathEffect = null
         paint.style = Paint.Style.FILL
         text.typeface = Typeface.DEFAULT_BOLD
@@ -590,10 +598,6 @@ class FacePreviewView @JvmOverloads constructor(
             canvas.drawText(label, x, y + 8f, text)
         }
         for ((label, r) in boxes) badge(label, r.left + 4f, r.top + 4f)
-        for ((label, centre) in listOf("4" to 252.0, "5" to 108.0)) {
-            val a = Math.toRadians(centre)
-            badge(label, C + 200f * sin(a).toFloat(), C - 200f * cos(a).toFloat())
-        }
         paint.style = Paint.Style.FILL
     }
 

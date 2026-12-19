@@ -1,5 +1,6 @@
 package com.g3rww.glucoface.ui
 
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.widget.ImageView
@@ -24,9 +25,12 @@ class HomePage(host: MainActivity) : Page(host) {
 
     private val source = ui.label("")
     private val unit = ui.label("")
-    private val value = ui.text("—", 104f, ui.dots, Pal.IN_RANGE).apply { letterSpacing = -0.02f }
-    private val arrow = ui.text("", 44f, ui.sansBold, Pal.IN_RANGE)
-    private val delta = ui.text("", 16f, ui.mono)
+    // Font padding on: the dot digits reach above the font's ascent and were clipped at the top.
+    private val value = ui.text("—", VALUE_SP, ui.dots, Pal.IN_RANGE).apply {
+        letterSpacing = -0.02f; includeFontPadding = true; setLineSpacing(0f, 1f); isSingleLine = true
+    }
+    private val arrow = ui.text("", 44f, ui.sansBold, Pal.IN_RANGE).apply { isSingleLine = true }
+    private val delta = ui.text("", 16f, ui.mono).apply { isSingleLine = true }
     private val tags = ui.row(8)
 
     private val graph = GlucoseGraphView(host)
@@ -82,7 +86,7 @@ class HomePage(host: MainActivity) : Page(host) {
         add(ui.heroCard().apply {
             contentDescription = tr("Current glucose")
             addView(ui.row().apply { addView(source, ui.weight()); addView(unit) })
-            addView(ui.row(12).apply {
+            addView(ValueRow().apply {
                 gravity = Gravity.BOTTOM
                 addView(value)
                 addView(arrow, ui.wrap().apply { bottomMargin = ui.dp(10) })
@@ -122,6 +126,34 @@ class HomePage(host: MainActivity) : Page(host) {
         syncButton = ui.outline(tr("Sync now"), "sync") { sync() }
         add(ui.pair(ui.primary(tr("Style watch face"), "out") { host.selectTab(MainActivity.TAB_FACE, null) }, syncButton))
         setHours(hours, animate = false)
+    }
+
+    /**
+     * The reading row. On narrow phones the big number pushed the arrow onto a second line;
+     * this shrinks the number (not the arrow) until number, arrow and delta fit on one line.
+     */
+    private inner class ValueRow : LinearLayout(host) {
+        init {
+            orientation = HORIZONTAL
+            showDividers = SHOW_DIVIDER_MIDDLE
+            dividerDrawable = object : android.graphics.drawable.ColorDrawable(0) {
+                override fun getIntrinsicWidth() = ui.dp(12)
+            }
+        }
+
+        override fun onMeasure(widthSpec: Int, heightSpec: Int) {
+            val avail = MeasureSpec.getSize(widthSpec) - paddingLeft - paddingRight
+            val rest = arrow.paint.measureText(arrow.text.toString()) +
+                delta.paint.measureText(delta.text.toString()) + ui.dp(12) * 3 + ui.dp(2)
+            var sp = VALUE_SP
+            value.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp)
+            while (sp > 48f && MeasureSpec.getMode(widthSpec) != MeasureSpec.UNSPECIFIED &&
+                value.paint.measureText(value.text.toString()) + rest > avail) {
+                sp -= 4f
+                value.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp)
+            }
+            super.onMeasure(widthSpec, heightSpec)
+        }
     }
 
     private fun setHours(h: Int, animate: Boolean = true) {
@@ -242,6 +274,7 @@ class HomePage(host: MainActivity) : Page(host) {
 
     companion object {
         const val STALE_MIN = 15
+        private const val VALUE_SP = 104f
 
         fun ago(min: Int) = when {
             min < 1 -> tr("just now")
