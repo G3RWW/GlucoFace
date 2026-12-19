@@ -33,7 +33,7 @@ import java.io.File
 
 /**
  * Face tab: the watch face builder. Preview on top (try low / high / no data / slots), the
- * options in four tabs (Clock, Glucose, Look, Slots) as picture cards, the watch app / face
+ * options in five tabs (Presets, Clock, Glucose, Look, Slots) as picture cards, the watch app / face
  * version in one line below. The style rides to the watch app as a small Data Layer item and
  * reaches the face through the glucose complication, so a change is on the watch a moment later.
  */
@@ -58,6 +58,9 @@ class FacePage(host: MainActivity) : Page(host) {
     private val tabs = mutableListOf<Pair<TextView, View>>()
     private var secondsSwitch: androidx.appcompat.widget.SwitchCompat? = null
     private var glucoseFontSwitch: androidx.appcompat.widget.SwitchCompat? = null
+    private val builtInBox = ui.column(10)
+    private val mineBox = ui.column(10)
+    private val itemChips = mutableListOf<Triple<Int, Int, TextView>>() // spot, item, chip
 
     private class Option(
         val labels: List<String>,
@@ -126,6 +129,7 @@ class FacePage(host: MainActivity) : Page(host) {
         // Tabs: four equal cells.
         val tabRow = ui.row(8)
         val pages = listOf(
+            tr("Presets") to presetsTab(),
             tr("Clock") to clockTab(),
             tr("Glucose") to glucoseTab(),
             tr("Look") to lookTab(),
@@ -139,7 +143,7 @@ class FacePage(host: MainActivity) : Page(host) {
         }
         add(tabRow)
         for ((_, view) in tabs) add(view)
-        showTab(tr("Clock"))
+        showTab(tr("Presets"))
 
         add(updates())
         refreshRows()
@@ -262,6 +266,150 @@ class FacePage(host: MainActivity) : Page(host) {
     }
 
     // ---- tabs ----
+
+    // Design: Update 2.9 → Presets.
+    private fun presetsTab(): View = ui.column(18).apply {
+        addView(ui.column(10).apply {
+            addView(ui.h2(tr("GlucoFace presets · tap to use").uppercase()))
+            addView(builtInBox)
+        })
+        addView(ui.column(10).apply {
+            addView(ui.h2(tr("My presets").uppercase()))
+            addView(mineBox)
+            addView(ui.text(tr("Tap a preset: the face changes at once. Long-press one of yours to rename, update or delete it. A preset keeps clock, hands, fonts, colours, background and the items the face draws; a photo preset also keeps its photo."),
+                13f, color = Pal.MUTED))
+        })
+        renderPresets()
+    }
+
+    private fun renderPresets() {
+        fun cards(box: LinearLayout, list: List<View>) {
+            box.removeAllViews()
+            list.chunked(2).forEach { pair ->
+                box.addView(ui.row(10).apply {
+                    pair.forEach { addView(it, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)) }
+                    if (pair.size == 1) addView(View(host), LinearLayout.LayoutParams(0, 1, 1f))
+                }, ui.matchWrap())
+            }
+        }
+        cards(builtInBox, Presets.BUILT_IN.map { presetCard(it) })
+        val mine = Presets.mine(host).map { presetCard(it) } + ui.column(8).apply {
+            gravity = Gravity.CENTER
+            minimumHeight = ui.dp(150)
+            background = DashedBox(ui, Pal.ACCENT)
+            addView(ui.text("+", 32f, ui.monoBold, Pal.ACCENT).apply { gravity = Gravity.CENTER })
+            addView(ui.label(tr("Save current").uppercase(), 13f, Pal.ACCENT, bold = true).apply { gravity = Gravity.CENTER })
+            isClickable = true
+            contentDescription = tr("Save current look as a preset")
+            setOnClickListener { saveCurrent() }
+            Motion.pressable(this)
+        }
+        cards(mineBox, mine)
+    }
+
+    private fun presetCard(p: Preset): View = ui.column(6).apply {
+        gravity = Gravity.CENTER
+        setPadding(ui.dp(6), ui.dp(10), ui.dp(6), ui.dp(10))
+        minimumHeight = ui.dp(150)
+        val on = p.style == style
+        background = if (on) ui.box(Pal.ACCENT, Pal.RAISED, 2.5f) else ui.box(Pal.LINE, 0, 1.5f)
+        val photo = if (p.builtIn) photoFile else p.photoFile(host)
+        addView(MiniFace(host, p.style, photo), LinearLayout.LayoutParams(ui.dp(96), ui.dp(96)))
+        addView(ui.label(p.label(), 12f, Pal.TEXT, bold = true).apply { gravity = Gravity.CENTER })
+        isClickable = true
+        contentDescription = tr("Preset %1\$s", p.label())
+        setOnClickListener { applyPreset(p) }
+        if (!p.builtIn) setOnLongClickListener { presetMenu(p); true }
+        Motion.pressable(this)
+    }
+
+    private fun applyPreset(p: Preset) {
+        val wantsPhoto = p.style.background == FaceStyle.BACKGROUND_PHOTO
+        val own = if (p.builtIn) null else p.photoFile(host).takeIf { it.exists() }
+        if (wantsPhoto && own != null && !(photoFile.exists() && photoFile.readBytes().contentEquals(own.readBytes()))) {
+            own.copyTo(photoFile, overwrite = true)
+            preview.photo = BitmapFactory.decodeFile(photoFile.path)
+            rebuildPhotoCard()
+            update(p.style)
+            sendPhoto()
+            return
+        }
+        if (wantsPhoto && !photoFile.exists()) {
+            // Built-in "My photo" without a photo yet: take the look, then pick the photo.
+            update(p.style.copy(background = 0))
+            pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            return
+        }
+        update(p.style)
+    }
+
+    private fun saveCurrent() {
+        val input = ui.input(Presets.nextName(host), number = false)
+        androidx.appcompat.app.AlertDialog.Builder(host)
+            .setTitle(tr("Save current look"))
+            .setView(LinearLayout(host).apply { setPadding(ui.dp(20), ui.dp(8), ui.dp(20), 0); addView(input, ui.matchWrap()) })
+            .setPositiveButton(tr("Save")) { _, _ ->
+                val name = input.text.toString().trim().ifEmpty { Presets.nextName(host) }
+                Presets.add(host, name, style, photoFile)
+                renderPresets()
+            }
+            .setNegativeButton(tr("Cancel"), null)
+            .show()
+    }
+
+    private fun presetMenu(p: Preset) {
+        val items = arrayOf(tr("Rename"), tr("Update with current look"), tr("Delete"))
+        androidx.appcompat.app.AlertDialog.Builder(host)
+            .setTitle(p.name)
+            .setItems(items) { _, which ->
+                when (which) {
+                    0 -> {
+                        val input = ui.input(p.name, number = false)
+                        androidx.appcompat.app.AlertDialog.Builder(host)
+                            .setTitle(tr("Rename"))
+                            .setView(LinearLayout(host).apply { setPadding(ui.dp(20), ui.dp(8), ui.dp(20), 0); addView(input, ui.matchWrap()) })
+                            .setPositiveButton(tr("Save")) { _, _ ->
+                                input.text.toString().trim().takeIf { it.isNotEmpty() }?.let { Presets.rename(host, p, it) }
+                                renderPresets()
+                            }
+                            .setNegativeButton(tr("Cancel"), null)
+                            .show()
+                    }
+                    1 -> { Presets.replace(host, p, style, photoFile); renderPresets() }
+                    else -> { Presets.delete(host, p); renderPresets() }
+                }
+            }
+            .show()
+    }
+
+    // Design: Update 2.9 → Complications in GlucoFace style.
+    private fun itemsSection(): View = ui.column(10).apply {
+        addView(ui.h2(tr("Drawn by GlucoFace").uppercase()))
+        addView(ui.text(tr("The face can draw these itself, in your font and accent. Pick one, then set that slot to Empty on the watch so its app doesn't draw on top."),
+            13f, color = Pal.MUTED))
+        val spots = listOf(tr("Top left · slot 6"), tr("Top right · slot 7"), tr("Bottom left · slot 1"), tr("Bottom right · slot 2"))
+        val names = listOf(tr("App"), tr("Battery"), tr("Steps"), tr("Heart"), tr("Weather"))
+        spots.forEachIndexed { spot, title ->
+            addView(ui.label(title.uppercase(), 11f, Pal.TEXT, bold = true))
+            addView(ui.row(6).apply {
+                names.forEachIndexed { item, name ->
+                    val chip = ui.chip(name.uppercase()) { setItem(spot, item) }
+                    fitOneLine(chip)
+                    itemChips += Triple(spot, item, chip)
+                    addView(chip, ui.weight())
+                }
+            })
+        }
+    }
+
+    private fun setItem(spot: Int, item: Int) {
+        update(when (spot) {
+            0 -> style.copy(itemTopLeft = item)
+            1 -> style.copy(itemTopRight = item)
+            2 -> style.copy(itemBottomLeft = item)
+            else -> style.copy(itemBottomRight = item)
+        })
+    }
 
     private fun clockTab(): View = ui.column(18).apply {
         addView(grid(clockOption, null, 3, art = { i ->
@@ -388,6 +536,7 @@ class FacePage(host: MainActivity) : Page(host) {
             })
         }
         addView(list)
+        addView(itemsSection())
         addView(ui.text(
             tr("• Slots stay where they are; styles can't move them.\n• Other apps' complications keep their own colours and the watch's font. GlucoFace's own texts follow your font (Glucose tab).\n• Slot 6 starts empty: Wear OS has no built-in weather, so pick your weather app there."),
             13f, color = Pal.MUTED,
@@ -441,6 +590,8 @@ class FacePage(host: MainActivity) : Page(host) {
             updateButton = ui.chip(tr("Update").uppercase()) { updateWatch() }
             addView(updateButton)
         })
+        addView(ui.outline(tr("Force update watch face"), "face") { forceFace() })
+        addView(ui.text(tr("Builds the face again, reinstalls it on the watch and shows each step, so a face that won't show can be traced."), 12f, color = Pal.MUTED))
         addView(ui.text(tr("New watch, or GlucoFace not on it yet? Install the watch app ›"), 13f, ui.sansBold, Pal.ACCENT).apply {
             setPadding(0, ui.dp(4), 0, ui.dp(4))
             isClickable = true
@@ -453,13 +604,59 @@ class FacePage(host: MainActivity) : Page(host) {
         host.lifecycleScope.launch {
             val message = try {
                 AutoUpdater.check(host.applicationContext, manual = true).joinToString("\n")
-            } catch (e: Exception) {
-                host.getString(R.string.face_send_failed, e.message ?: e.javaClass.simpleName)
+            } catch (e: Throwable) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                host.getString(R.string.face_send_failed, com.g3rww.glucoface.sync.FacePhotoBuilder.describe(e))
             }
             host.toast(message)
             updateButton.isEnabled = true
             renderUpdates()
         }
+    }
+
+    /**
+     * Rebuilds the face (with the photo when "My photo" is on), reinstalls it on the watch even
+     * at the same version, and shows the report: the phone's steps first, then the watch's
+     * answer when it arrives.
+     */
+    private fun forceFace() {
+        val report = ui.text(tr("Working…"), 13f).apply {
+            setTextIsSelectable(true)
+            setPadding(ui.dp(22), ui.dp(8), ui.dp(22), 0)
+        }
+        val lines = mutableListOf<String>()
+        fun show() { report.text = lines.joinToString("\n") }
+        androidx.appcompat.app.AlertDialog.Builder(host)
+            .setTitle(tr("Force update watch face"))
+            .setMessage(tr("The face is removed and added again on the watch: complications you changed go back to their defaults, and you may need to pick GlucoFace again."))
+            .setNegativeButton(tr("Cancel"), null)
+            .setPositiveButton(tr("Force update")) { _, _ ->
+                val scroll = android.widget.ScrollView(host).apply { addView(report) }
+                val dialog = androidx.appcompat.app.AlertDialog.Builder(host)
+                    .setTitle(tr("Force update watch face"))
+                    .setView(scroll)
+                    .setPositiveButton(tr("Close"), null)
+                    .setOnDismissListener { host.faceResultHandler = null }
+                    .show()
+                host.faceResultHandler = { text ->
+                    lines += text.lines()
+                    show()
+                    renderUpdates()
+                    dialog.isShowing
+                }
+                host.lifecycleScope.launch {
+                    val phone = try {
+                        AutoUpdater.forceFace(host.applicationContext)
+                    } catch (e: Throwable) {
+                        if (e is kotlinx.coroutines.CancellationException) throw e
+                        listOf(tr("Sending failed: %1\$s", com.g3rww.glucoface.sync.FacePhotoBuilder.describe(e)))
+                    }
+                    lines.addAll(0, phone)
+                    lines += tr("Waiting for the watch's answer…")
+                    show()
+                }
+            }
+            .show()
     }
 
     private fun renderUpdates() {
@@ -474,12 +671,21 @@ class FacePage(host: MainActivity) : Page(host) {
             val behind = w == null || (app != null && w.appVersionCode < app) || (face != null && (w.faceVersion ?: 0L) < face)
             updateNote.text = if (app == null) tr("This phone app has no watch app inside, so the watch app can't be updated. Install the phone app from the GitHub release.")
             else if (w != null && !behind) tr("Up to date. Changes here reach the watch in a few seconds.")
-            else tr("Phone carries watch app v%1\$s and face v%2\$s. The watch updates itself; Update does it now.", app ?: "—", face ?: "—")
+            else tr("Phone carries watch app v%1\$s and face v%2\$s. The watch updates itself; Update does it now.", app, face ?: "—")
             updateButton.isEnabled = app != null || face != null
         }
     }
 
-    override fun onShow() = renderUpdates()
+    override fun onShow() {
+        // The charging face switch on the Alerts tab changes the style too.
+        val saved = store.faceStyle()
+        if (saved != style) {
+            style = saved
+            preview.style = saved
+            refreshRows()
+        }
+        renderUpdates()
+    }
 
     /**
      * The photo picked here is built into the watch face (FacePhotoBuilder); photos picked in the
@@ -557,8 +763,9 @@ class FacePage(host: MainActivity) : Page(host) {
         host.lifecycleScope.launch {
             val message = try {
                 withContext(Dispatchers.IO) { AutoUpdater.check(host.applicationContext, manual = true) }.joinToString("\n")
-            } catch (e: Exception) {
-                host.getString(R.string.face_send_failed, e.message ?: e.javaClass.simpleName)
+            } catch (e: Throwable) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                host.getString(R.string.face_send_failed, com.g3rww.glucoface.sync.FacePhotoBuilder.describe(e))
             }
             host.toast(message)
         }
@@ -582,6 +789,9 @@ class FacePage(host: MainActivity) : Page(host) {
         secondsSwitch?.let { if (it.isChecked != (style.seconds == 1)) it.isChecked = style.seconds == 1 }
         glucoseFontSwitch?.let { if (it.isChecked != (style.glucoseFont == 0)) it.isChecked = style.glucoseFont == 0 }
         if (::photoColours.isInitialized) renderPhoto()
+        val items = style.items()
+        itemChips.forEach { (spot, item, chip) -> ui.setChip(chip, items[spot] == item) }
+        renderPresets()
     }
 
     /** Centre-crop to a square, shrink to 450 px, JPEG: built into the watch face, and for the preview and photo colours. */

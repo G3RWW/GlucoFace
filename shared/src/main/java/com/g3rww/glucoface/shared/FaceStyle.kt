@@ -25,6 +25,16 @@ data class FaceStyle(
     val seconds: Int = 0,       // 0 off, 1 on
     val background: Int = 0,    // 0 black, 1 gradient, 2 my photo, 3 animated, 4 cosmic fox, 5 cosmic fox animated
     val glucoseFont: Int = 0,   // 0 GlucoFace texts in the time font, 1 system font
+    /** Charging face while the watch charges (stored inverted: digit 0 = on, so older codes get it). */
+    val chargingFace: Boolean = true,
+    /**
+     * Items the face draws itself, in the time font and accent (COMP_ITEMS: 0 = the slot's own
+     * app complication). Positions: upper left / right (slots 6 / 7), lower left / right (1 / 2).
+     */
+    val itemTopLeft: Int = 0,
+    val itemTopRight: Int = 0,
+    val itemBottomLeft: Int = 0,
+    val itemBottomRight: Int = 0,
     /**
      * Own colours (ARGB): accent, second (seconds), third (hour hand). Empty = made from the
      * [accent] preset. Not in the codes: the watch app hands them to the face as the glucose
@@ -36,11 +46,30 @@ data class FaceStyle(
     fun palette(): List<Int> = if (colors.size == 3) colors else presetPalette(accent)
 
     fun code1(): Int = pack(CODE1, listOf(clockStyle, handStyle, accent, glucoseStyle, glucoseColors, ring))
-    fun code2(): Int = pack(CODE2, listOf(timeFont, nightMode, seconds, background, glucoseFont))
+    fun code2(): Int = pack(CODE2, code2Values())
+
+    private fun code2Values() = listOf(
+        timeFont, nightMode, seconds, background, glucoseFont,
+        if (chargingFace) 0 else 1, itemTopLeft, itemTopRight, itemBottomLeft, itemBottomRight,
+    )
+
+    /** The face-drawn items by position: upper left, upper right, lower left, lower right. */
+    fun items(): List<Int> = listOf(itemTopLeft, itemTopRight, itemBottomLeft, itemBottomRight)
 
     /** RANGED_VALUE min / max carrying this style. */
     fun rangeMin(): Float = (-1 - code1()).toFloat()
-    fun rangeMax(): Float = (MAX_BASE + code2() + COLORS_FLAG).toFloat()
+
+    /**
+     * max = 1000 + the first five CODE2 fields, then the "colours sent" digit, then the fields
+     * added in 2.9 (charging face, face-drawn items). Faces older than 2.9 read only the digits
+     * they know; the generator's CODE2 has the same order.
+     */
+    fun rangeMax(): Float {
+        val v = code2Values()
+        val low = pack(CODE2.take(LOW_FIELDS), v.take(LOW_FIELDS))
+        val high = pack(CODE2.drop(LOW_FIELDS), v.drop(LOW_FIELDS))
+        return (MAX_BASE + low + COLORS_FLAG + COLORS_FLAG * 2 * high).toFloat()
+    }
 
     companion object {
         const val MAX_BASE = 1000
@@ -49,11 +78,17 @@ data class FaceStyle(
          * Added to max by watch apps that send the colour list (2.8+): one more digit after
          * CODE2 ("colors" in the generator). Faces fall back to fixed colours without it.
          */
-        val COLORS_FLAG: Int get() = CODE2.fold(1) { acc, f -> acc * f.second }
+        val COLORS_FLAG: Int get() = CODE2.take(LOW_FIELDS).fold(1) { acc, f -> acc * f.second }
+
+        /** CODE2 fields that come before the colours digit on the wire. */
+        private const val LOW_FIELDS = 5
 
         // (name, radix) in digit order. Radixes leave room for a few more options.
         val CODE1 = listOf("clockStyle" to 3, "handStyle" to 9, "accent" to 16, "glucoseStyle" to 3, "glucoseColors" to 6, "ring" to 3)
-        val CODE2 = listOf("timeFont" to 11, "nightMode" to 5, "seconds" to 2, "background" to 7, "glucoseFont" to 2)
+        val CODE2 = listOf(
+            "timeFont" to 11, "nightMode" to 5, "seconds" to 2, "background" to 7, "glucoseFont" to 2,
+            "noChargingFace" to 2, "itemTL" to 5, "itemTR" to 5, "itemBL" to 5, "itemBR" to 5,
+        )
 
         /**
          * Code layout version. 1 = before v2.6 (8 hand styles, 7 accents, no glucoseFont).
@@ -92,6 +127,13 @@ data class FaceStyle(
         const val BACKGROUND_PHOTO = 2
         const val HAND_ORBIT_DOTS = 8
         val GLUCOSE_FONTS = listOf("Time font", "System")
+        /** What the face can draw itself (FaceComps board): 0 leaves the slot to its app. */
+        val COMP_ITEMS = listOf("Any app", "Battery", "Steps", "Heart rate", "Weather")
+        const val ITEM_APP = 0
+        const val ITEM_BATTERY = 1
+        const val ITEM_STEPS = 2
+        const val ITEM_HEART = 3
+        const val ITEM_WEATHER = 4
 
         private fun pack(fields: List<Pair<String, Int>>, values: List<Int>): Int {
             var code = 0
@@ -141,7 +183,12 @@ data class FaceStyle(
         fun fromCodes(code1: Int, code2: Int, layout: Int = LAYOUT): FaceStyle {
             val a = unpack(if (layout < 2) CODE1_V1 else CODE1, code1)
             val b = unpack(if (layout < 2) CODE2_V1 else CODE2, code2)
-            return FaceStyle(a[0], a[1], a[2], a[3], a[4], a[5], b[0], b[1], b[2], b[3], b.getOrElse(4) { 0 })
+            return FaceStyle(
+                a[0], a[1], a[2], a[3], a[4], a[5], b[0], b[1], b[2], b[3], b.getOrElse(4) { 0 },
+                chargingFace = b.getOrElse(5) { 0 } == 0,
+                itemTopLeft = b.getOrElse(6) { 0 }, itemTopRight = b.getOrElse(7) { 0 },
+                itemBottomLeft = b.getOrElse(8) { 0 }, itemBottomRight = b.getOrElse(9) { 0 },
+            )
         }
     }
 }

@@ -136,7 +136,7 @@ class FacePreviewView @JvmOverloads constructor(
         drawTime(canvas, st, accent, now)
         if (analog) drawHands(canvas, st.handStyle, accent, third, now)
         if (st.seconds == 1) drawSeconds(canvas, st, analog, second, now)
-        drawComplications(canvas)
+        drawComplications(canvas, st, accent)
         if (nightVeil(st.nightMode, now.hour)) canvas.drawColor(0xA6000000.toInt())
         if (showSlots) drawSlots(canvas)
         canvas.restore()
@@ -480,28 +480,85 @@ class FacePreviewView @JvmOverloads constructor(
     }
 
     /** Sample values in the other slots, so the preview shows the whole face. */
-    private fun drawComplications(canvas: Canvas) {
-        text.typeface = Typeface.DEFAULT_BOLD
-        text.textAlign = Paint.Align.CENTER
-        text.color = Color.WHITE
-        text.textSize = 28f
-        canvas.drawText("62%", 160f, 356f, text)
-        canvas.drawText("4 812", 290f, 356f, text)
-        paint.style = Paint.Style.FILL
-        paint.color = 0x55FFFFFF
-        canvas.drawRoundRect(120f, 360f, 200f, 366f, 3f, 3f, paint)
-        paint.color = Color.WHITE
-        canvas.drawRoundRect(120f, 360f, 170f, 366f, 3f, 3f, paint)
+    /**
+     * The lower and upper side spots: either a sample of the slot's app complication or, when
+     * the style picks one, the item the face draws itself (dot icon in the accent, value in the
+     * GlucoFace font, bar for battery and steps), as in the generator's ITEM_SPOTS.
+     */
+    private fun drawComplications(canvas: Canvas, st: FaceStyle, accent: Int) {
+        val items = st.items()
+        val tf = textFont(st)
+        // (x, y, w, h) of the four spots, and the sample app complications.
+        val spots = listOf(floatArrayOf(24f, 136f, 70f, 58f), floatArrayOf(356f, 136f, 70f, 58f),
+            floatArrayOf(100f, 304f, 120f, 64f), floatArrayOf(230f, 304f, 120f, 64f))
+        spots.forEachIndexed { i, r ->
+            val item = items[i]
+            if (item == FaceStyle.ITEM_APP) drawAppSample(canvas, i) else drawItem(canvas, item, r, accent, tf)
+        }
         text.typeface = Typeface.DEFAULT
         text.textSize = 24f
         text.color = NEUTRAL
         canvas.drawText(tr("14:00 Team call"), C, 400f, text)
+    }
+
+    private fun drawAppSample(canvas: Canvas, spot: Int) {
+        text.textAlign = Paint.Align.CENTER
         text.typeface = Typeface.DEFAULT_BOLD
-        canvas.drawText("☁", 59f, 156f, text)
-        canvas.drawText("♥", 391f, 156f, text)
-        text.color = Color.WHITE
-        canvas.drawText("4°", 59f, 186f, text)
-        canvas.drawText("68", 391f, 186f, text)
+        when (spot) {
+            0, 1 -> {
+                val x = if (spot == 0) 59f else 391f
+                text.textSize = 24f
+                text.color = NEUTRAL
+                canvas.drawText(if (spot == 0) "☁" else "♥", x, 156f, text)
+                text.color = Color.WHITE
+                canvas.drawText(if (spot == 0) "4°" else "68", x, 186f, text)
+            }
+            else -> {
+                val x = if (spot == 2) 160f else 290f
+                text.textSize = 28f
+                text.color = Color.WHITE
+                canvas.drawText(if (spot == 2) "62%" else "4 812", x, 356f, text)
+                if (spot == 2) {
+                    paint.style = Paint.Style.FILL
+                    paint.color = 0x55FFFFFF
+                    canvas.drawRoundRect(120f, 360f, 200f, 366f, 3f, 3f, paint)
+                    paint.color = Color.WHITE
+                    canvas.drawRoundRect(120f, 360f, 170f, 366f, 3f, 3f, paint)
+                }
+            }
+        }
+    }
+
+    private fun drawItem(canvas: Canvas, item: Int, r: FloatArray, accent: Int, tf: Int) {
+        val (x, y, w, h) = r.toList()
+        paint.style = Paint.Style.FILL
+        paint.color = accent
+        val icon = ITEM_ICONS[item - 1]
+        val ix = x + ((w - 19f) / 2f).toInt()
+        for ((row, line) in icon.withIndex()) for ((col, ch) in line.withIndex()) {
+            if (ch == 'X') canvas.drawCircle(ix + col * 4f + 1.5f, y + row * 4f + 1.5f, 1.5f, paint)
+        }
+        val (value, frac) = when (item) {
+            FaceStyle.ITEM_BATTERY -> "62%" to 0.62f
+            FaceStyle.ITEM_STEPS -> "4812" to 0.48f
+            FaceStyle.ITEM_HEART -> "68" to -1f
+            else -> "4°" to -1f
+        }
+        text.textAlign = Paint.Align.CENTER
+        text.typeface = font(tf)
+        text.textSize = (if (w < 100f) 24f else 27f) * scale(tf, 0.7f, 1.05f)
+        text.color = 0xFFF7EEF8.toInt()
+        val top = y + 20f
+        val box = h - 26f
+        canvas.drawText(value, x + w / 2f, top + box / 2f - (text.descent() + text.ascent()) / 2f, text)
+        if (frac >= 0f) {
+            val bw = minOf(76f, w - 16f)
+            val bx = x + ((w - bw) / 2f).toInt()
+            paint.color = 0xFF2A1238.toInt()
+            canvas.drawRect(bx, y + h - 6f, bx + bw, y + h - 1f, paint)
+            paint.color = accent
+            canvas.drawRect(bx, y + h - 6f, bx + bw * frac, y + h - 1f, paint)
+        }
     }
 
     private fun drawSlots(canvas: Canvas) {
@@ -555,6 +612,14 @@ class FacePreviewView @JvmOverloads constructor(
         private const val SLOT = 0xFFE0B0FF.toInt()
 
         /** Same order as FaceStyle.TIME_FONTS; 0 = system font. */
+        /** Dot icons of the face-drawn items (generator DOT_ICONS): battery, steps, heart, weather. */
+        private val ITEM_ICONS = listOf(
+            listOf("..XX.", ".XX..", "XXXXX", "..XX.", ".XX.."),
+            listOf("XX...", "XX.XX", ".X.XX", "...X.", "....."),
+            listOf(".X.X.", "XXXXX", "XXXXX", ".XXX.", "..X.."),
+            listOf(".....", ".XX..", "XXXX.", "XXXXX", "....."),
+        )
+
         val TIME_FONT_RES = intArrayOf(
             0, R.font.time_digital, R.font.time_tall, R.font.time_mono, R.font.time_rounded, R.font.time_dots,
             R.font.time_pixel, R.font.time_brutal, R.font.time_neon, R.font.time_wide, R.font.time_hairline,

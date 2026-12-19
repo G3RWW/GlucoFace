@@ -21,7 +21,7 @@ class AppUpdatedReceiver : BroadcastReceiver() {
                 AutoUpdater.check(context.applicationContext).forEach { Log.i("GlucoFaceAutoUpdate", it) }
                 // Re-send the look in the current code layout (and drop the old photo item).
                 runCatching { WearSync.resendFace(context.applicationContext) }
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 Log.w("GlucoFaceAutoUpdate", "Auto update check failed", e)
             } finally {
                 pending.finish()

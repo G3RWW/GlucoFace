@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import com.android.apksig.ApkSigner
 import com.g3rww.glucoface.shared.FaceStyle
 import com.g3rww.glucoface.shared.PrefsStore
+import com.g3rww.glucoface.shared.i18n.tr
 import com.google.android.wearable.watchface.validator.client.DwfValidatorFactory
 import org.bouncycastle.asn1.x500.X500Name
 import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter
@@ -60,21 +61,66 @@ object FacePhotoBuilder {
     fun wantedStamp(context: Context): Long =
         if (PrefsStore(context).faceStyle().background == FaceStyle.BACKGROUND_PHOTO) stamp(context) else 0L
 
-    /** Blocking (a few seconds: decode, zip, sign, validate); call off the main thread. */
+    /** A failed build: [step] says where, the message says why (exception, cause, validator findings). */
+    class BuildFailed(val step: String, message: String, cause: Throwable? = null) : IOException(message, cause)
+
+    /**
+     * Blocking (a few seconds: decode, zip, sign, validate); call off the main thread. Runs on
+     * its own thread with a large stack (the validator's XML schema checks recurse deeply on a
+     * face this size) and turns every failure, Errors included, into [BuildFailed]: a failed
+     * build must never close the app.
+     */
     fun build(context: Context): Built {
+        var result: Built? = null
+        var failure: Throwable? = null
+        val step = arrayOf("start")
+        val worker = Thread(null, {
+            try {
+                result = buildSteps(context, step)
+            } catch (t: Throwable) {
+                failure = t
+            }
+        }, "glucoface-face-build", 64L * 1024 * 1024)
+        worker.start()
+        worker.join()
+        failure?.let { t ->
+            if (t is BuildFailed) throw t
+            throw BuildFailed(step[0], describe(t), t)
+        }
+        return result ?: throw BuildFailed(step[0], "the build stopped without a result")
+    }
+
+    /** Class, message and causes, e.g. "StackOverflowError | cause: …". */
+    fun describe(t: Throwable): String = buildString {
+        var e: Throwable? = t
+        var depth = 0
+        while (e != null && depth < 4) {
+            if (depth > 0) append(" | cause: ")
+            append(e.javaClass.simpleName)
+            e.message?.takeIf { it.isNotBlank() }?.let { append(": ").append(it.take(300)) }
+            e = e.cause?.takeIf { it !== e }
+            depth++
+        }
+    }
+
+    private fun buildSteps(context: Context, step: Array<String>): Built {
+        step[0] = tr("reading the photo")
         val photo = WearSync.photoFile(context)
-        if (photo.length() <= 0) throw IOException("No photo picked")
+        if (photo.length() <= 0) throw BuildFailed(step[0], "no photo picked")
         val stamp = stamp(context)
+        step[0] = tr("unpacking the face")
         val entry = context.assets.open(ENTRY_ASSET).use { it.readBytes() }.decodeToString().trim()
         val dir = File(context.cacheDir, "face_build").apply { deleteRecursively(); mkdirs() }
         val stock = File(dir, "stock.apk")
         context.assets.open(APK_ASSET).use { input -> stock.outputStream().use { input.copyTo(it) } }
 
+        step[0] = tr("putting the photo in")
         val unsigned = File(dir, "unsigned.apk")
         replaceEntry(stock, unsigned, entry, photoPng(photo))
+        step[0] = tr("signing")
         val signed = File(dir, "glucoface_photo.apk")
         val (key, cert) = signingKey(context)
-        ApkSigner.Builder(listOf(ApkSigner.SignerConfig.Builder("GLUCOFACE", key, listOf(cert)).build()))
+        ApkSigner.Builder(listOf(ApkSigner.SignerConfig.Builder("GLUCOFACE", com.android.apksig.KeyConfig.Jca(key), listOf(cert)).build()))
             .setInputApk(unsigned)
             .setOutputApk(signed)
             .setMinSdkVersion(33)
@@ -85,13 +131,14 @@ object FacePhotoBuilder {
         stock.delete()
         unsigned.delete()
 
+        step[0] = tr("validating")
         val result = DwfValidatorFactory.create().validate(signed, MARKETPLACE_PACKAGE)
         val failures = result.failures()
         if (failures.isNotEmpty()) {
-            throw IOException("Watch face with photo failed validation: " + failures.joinToString { it.toString() })
+            throw BuildFailed(step[0], "the validator rejected the face: " + failures.joinToString("; ") { it.toString().take(400) })
         }
         val token = result.validationToken()
-        if (token.isNullOrBlank()) throw IOException("The validator issued no token")
+        if (token.isNullOrBlank()) throw BuildFailed(step[0], "the validator issued no token")
         return Built(signed, token, stamp)
     }
 
@@ -104,6 +151,10 @@ object FacePhotoBuilder {
         return ByteArrayOutputStream().use { out ->
             scaled.compress(Bitmap.CompressFormat.PNG, 100, out)
             out.toByteArray()
+        }.also {
+            if (scaled !== decoded) scaled.recycle()
+            if (square !== decoded) square.recycle()
+            decoded.recycle()
         }
     }
 
