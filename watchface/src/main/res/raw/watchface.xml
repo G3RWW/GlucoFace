@@ -9,8 +9,8 @@
  The look is set in the phone app (Watch face builder) and arrives with the glucose data.
 
  Slots:  0 glucose + whole look (GlucoFace app, full screen)   1 battery   2 steps
-     3 next calendar event   4 / 5 left / right edge arcs (empty)
-     6 top left (weather, you pick the app)   7 top right (heart rate)
+     3 next calendar event   4 left side (weather, you pick the app)   5 right side (heart rate)
+     (2.9.1 merged the old edge arcs 4 / 5 with the small upper slots 6 / 7.)
  Background photo: picked in the watch face editor (PhotosConfiguration "bgPhotos"), else bg_photo (set by the phone app).
  Inside slot 0 (2.9): the corner items the face draws itself (battery / steps / heart / weather,
  style digits itemTL..itemBR) and the charging face ([BATTERY_CHARGING_STATUS], unless
@@ -4523,6 +4523,17 @@
        <Expression name="digital9F">(floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 1) - floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 3) * 3) == 0 &amp;&amp; (floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 1) - floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 11) * 11) == 9</Expression>
        <Expression name="digital10P">(floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 1) - floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 3) * 3) == 0 &amp;&amp; (floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 1) - floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 11) * 11) == 10 &amp;&amp; (floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 1540) - floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 3080) * 2) == 1</Expression>
        <Expression name="digital10F">(floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 1) - floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 3) * 3) == 0 &amp;&amp; (floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 1) - floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 11) * 11) == 10</Expression>
+       <Expression name="hybridOrbit0">(floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 1) - floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 3) * 3) == 2 &amp;&amp; (floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 1) - floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 11) * 11) == 0 &amp;&amp; ((floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 3) - floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 27) * 9) == 7 || (floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 3) - floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 27) * 9) == 8)</Expression>
+       <Expression name="hybridOrbit1">(floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 1) - floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 3) * 3) == 2 &amp;&amp; (floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 1) - floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 11) * 11) == 1 &amp;&amp; ((floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 3) - floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 27) * 9) == 7 || (floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 3) - floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 27) * 9) == 8)</Expression>
+       <Expression name="hybridOrbit2">(floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 1) - floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 3) * 3) == 2 &amp;&amp; (floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 1) - floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 11) * 11) == 2 &amp;&amp; ((floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 3) - floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 27) * 9) == 7 || (floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 3) - floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 27) * 9) == 8)</Expression>
+       <Expression name="hybridOrbit3">(floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 1) - floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 3) * 3) == 2 &amp;&amp; (floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 1) - floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 11) * 11) == 3 &amp;&amp; ((floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 3) - floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 27) * 9) == 7 || (floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 3) - floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 27) * 9) == 8)</Expression>
+       <Expression name="hybridOrbit4">(floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 1) - floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 3) * 3) == 2 &amp;&amp; (floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 1) - floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 11) * 11) == 4 &amp;&amp; ((floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 3) - floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 27) * 9) == 7 || (floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 3) - floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 27) * 9) == 8)</Expression>
+       <Expression name="hybridOrbit5">(floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 1) - floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 3) * 3) == 2 &amp;&amp; (floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 1) - floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 11) * 11) == 5 &amp;&amp; ((floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 3) - floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 27) * 9) == 7 || (floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 3) - floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 27) * 9) == 8)</Expression>
+       <Expression name="hybridOrbit6">(floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 1) - floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 3) * 3) == 2 &amp;&amp; (floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 1) - floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 11) * 11) == 6 &amp;&amp; ((floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 3) - floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 27) * 9) == 7 || (floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 3) - floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 27) * 9) == 8)</Expression>
+       <Expression name="hybridOrbit7">(floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 1) - floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 3) * 3) == 2 &amp;&amp; (floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 1) - floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 11) * 11) == 7 &amp;&amp; ((floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 3) - floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 27) * 9) == 7 || (floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 3) - floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 27) * 9) == 8)</Expression>
+       <Expression name="hybridOrbit8">(floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 1) - floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 3) * 3) == 2 &amp;&amp; (floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 1) - floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 11) * 11) == 8 &amp;&amp; ((floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 3) - floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 27) * 9) == 7 || (floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 3) - floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 27) * 9) == 8)</Expression>
+       <Expression name="hybridOrbit9">(floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 1) - floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 3) * 3) == 2 &amp;&amp; (floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 1) - floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 11) * 11) == 9 &amp;&amp; ((floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 3) - floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 27) * 9) == 7 || (floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 3) - floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 27) * 9) == 8)</Expression>
+       <Expression name="hybridOrbit10">(floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 1) - floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 3) * 3) == 2 &amp;&amp; (floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 1) - floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 11) * 11) == 10 &amp;&amp; ((floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 3) - floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 27) * 9) == 7 || (floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 3) - floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 27) * 9) == 8)</Expression>
        <Expression name="hybrid0">(floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 1) - floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 3) * 3) == 2 &amp;&amp; (floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 1) - floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 11) * 11) == 0</Expression>
        <Expression name="hybrid1">(floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 1) - floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 3) * 3) == 2 &amp;&amp; (floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 1) - floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 11) * 11) == 1</Expression>
        <Expression name="hybrid2">(floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 1) - floor((-1 - [COMPLICATION.RANGED_VALUE_MIN]) / 3) * 3) == 2 &amp;&amp; (floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 1) - floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 11) * 11) == 2</Expression>
@@ -5122,6 +5133,303 @@
           <PartText x="0" y="200" width="450" height="108">
            <Text align="CENTER">
             <Font family="time_hairline" size="76" color="#FFE0B0FF">
+             <Template>%s:%s<Parameter expression="[HOUR_1_12_Z]" /><Parameter expression="[MINUTE_Z]" /></Template>
+            </Font>
+           </Text>
+          </PartText>
+         </Default>
+        </Condition>
+       </Group>
+      </Compare>
+      <Compare expression="hybridOrbit0">
+       <Group name="hhmm" x="0" y="0" width="450" height="450">
+        <Condition>
+         <Expressions>
+          <Expression name="h24">[IS_24_HOUR_MODE]</Expression>
+         </Expressions>
+         <Compare expression="h24">
+          <PartText x="0" y="220" width="450" height="60">
+           <Text align="CENTER">
+            <Font family="SYNC_TO_DEVICE" size="41" weight="BOLD" color="#FFE0E0E0">
+             <Template>%s:%s<Parameter expression="[HOUR_0_23_Z]" /><Parameter expression="[MINUTE_Z]" /></Template>
+            </Font>
+           </Text>
+          </PartText>
+         </Compare>
+         <Default>
+          <PartText x="0" y="220" width="450" height="60">
+           <Text align="CENTER">
+            <Font family="SYNC_TO_DEVICE" size="41" weight="BOLD" color="#FFE0E0E0">
+             <Template>%s:%s<Parameter expression="[HOUR_1_12_Z]" /><Parameter expression="[MINUTE_Z]" /></Template>
+            </Font>
+           </Text>
+          </PartText>
+         </Default>
+        </Condition>
+       </Group>
+      </Compare>
+      <Compare expression="hybridOrbit1">
+       <Group name="hhmm" x="0" y="0" width="450" height="450">
+        <Condition>
+         <Expressions>
+          <Expression name="h24">[IS_24_HOUR_MODE]</Expression>
+         </Expressions>
+         <Compare expression="h24">
+          <PartText x="0" y="220" width="450" height="60">
+           <Text align="CENTER">
+            <Font family="time_digital" size="34" color="#FFE0E0E0">
+             <Template>%s:%s<Parameter expression="[HOUR_0_23_Z]" /><Parameter expression="[MINUTE_Z]" /></Template>
+            </Font>
+           </Text>
+          </PartText>
+         </Compare>
+         <Default>
+          <PartText x="0" y="220" width="450" height="60">
+           <Text align="CENTER">
+            <Font family="time_digital" size="34" color="#FFE0E0E0">
+             <Template>%s:%s<Parameter expression="[HOUR_1_12_Z]" /><Parameter expression="[MINUTE_Z]" /></Template>
+            </Font>
+           </Text>
+          </PartText>
+         </Default>
+        </Condition>
+       </Group>
+      </Compare>
+      <Compare expression="hybridOrbit2">
+       <Group name="hhmm" x="0" y="0" width="450" height="450">
+        <Condition>
+         <Expressions>
+          <Expression name="h24">[IS_24_HOUR_MODE]</Expression>
+         </Expressions>
+         <Compare expression="h24">
+          <PartText x="0" y="220" width="450" height="60">
+           <Text align="CENTER">
+            <Font family="time_tall" size="50" color="#FFE0E0E0">
+             <Template>%s:%s<Parameter expression="[HOUR_0_23_Z]" /><Parameter expression="[MINUTE_Z]" /></Template>
+            </Font>
+           </Text>
+          </PartText>
+         </Compare>
+         <Default>
+          <PartText x="0" y="220" width="450" height="60">
+           <Text align="CENTER">
+            <Font family="time_tall" size="50" color="#FFE0E0E0">
+             <Template>%s:%s<Parameter expression="[HOUR_1_12_Z]" /><Parameter expression="[MINUTE_Z]" /></Template>
+            </Font>
+           </Text>
+          </PartText>
+         </Default>
+        </Condition>
+       </Group>
+      </Compare>
+      <Compare expression="hybridOrbit3">
+       <Group name="hhmm" x="0" y="0" width="450" height="450">
+        <Condition>
+         <Expressions>
+          <Expression name="h24">[IS_24_HOUR_MODE]</Expression>
+         </Expressions>
+         <Compare expression="h24">
+          <PartText x="0" y="220" width="450" height="60">
+           <Text align="CENTER">
+            <Font family="time_mono" size="37" color="#FFE0E0E0">
+             <Template>%s:%s<Parameter expression="[HOUR_0_23_Z]" /><Parameter expression="[MINUTE_Z]" /></Template>
+            </Font>
+           </Text>
+          </PartText>
+         </Compare>
+         <Default>
+          <PartText x="0" y="220" width="450" height="60">
+           <Text align="CENTER">
+            <Font family="time_mono" size="37" color="#FFE0E0E0">
+             <Template>%s:%s<Parameter expression="[HOUR_1_12_Z]" /><Parameter expression="[MINUTE_Z]" /></Template>
+            </Font>
+           </Text>
+          </PartText>
+         </Default>
+        </Condition>
+       </Group>
+      </Compare>
+      <Compare expression="hybridOrbit4">
+       <Group name="hhmm" x="0" y="0" width="450" height="450">
+        <Condition>
+         <Expressions>
+          <Expression name="h24">[IS_24_HOUR_MODE]</Expression>
+         </Expressions>
+         <Compare expression="h24">
+          <PartText x="0" y="220" width="450" height="60">
+           <Text align="CENTER">
+            <Font family="time_rounded" size="41" color="#FFE0E0E0">
+             <Template>%s:%s<Parameter expression="[HOUR_0_23_Z]" /><Parameter expression="[MINUTE_Z]" /></Template>
+            </Font>
+           </Text>
+          </PartText>
+         </Compare>
+         <Default>
+          <PartText x="0" y="220" width="450" height="60">
+           <Text align="CENTER">
+            <Font family="time_rounded" size="41" color="#FFE0E0E0">
+             <Template>%s:%s<Parameter expression="[HOUR_1_12_Z]" /><Parameter expression="[MINUTE_Z]" /></Template>
+            </Font>
+           </Text>
+          </PartText>
+         </Default>
+        </Condition>
+       </Group>
+      </Compare>
+      <Compare expression="hybridOrbit5">
+       <Group name="hhmm" x="0" y="0" width="450" height="450">
+        <Condition>
+         <Expressions>
+          <Expression name="h24">[IS_24_HOUR_MODE]</Expression>
+         </Expressions>
+         <Compare expression="h24">
+          <PartText x="0" y="220" width="450" height="60">
+           <Text align="CENTER">
+            <Font family="time_dots" size="41" color="#FFE0E0E0">
+             <Template>%s:%s<Parameter expression="[HOUR_0_23_Z]" /><Parameter expression="[MINUTE_Z]" /></Template>
+            </Font>
+           </Text>
+          </PartText>
+         </Compare>
+         <Default>
+          <PartText x="0" y="220" width="450" height="60">
+           <Text align="CENTER">
+            <Font family="time_dots" size="41" color="#FFE0E0E0">
+             <Template>%s:%s<Parameter expression="[HOUR_1_12_Z]" /><Parameter expression="[MINUTE_Z]" /></Template>
+            </Font>
+           </Text>
+          </PartText>
+         </Default>
+        </Condition>
+       </Group>
+      </Compare>
+      <Compare expression="hybridOrbit6">
+       <Group name="hhmm" x="0" y="0" width="450" height="450">
+        <Condition>
+         <Expressions>
+          <Expression name="h24">[IS_24_HOUR_MODE]</Expression>
+         </Expressions>
+         <Compare expression="h24">
+          <PartText x="0" y="220" width="450" height="60">
+           <Text align="CENTER">
+            <Font family="time_pixel" size="36" color="#FFE0E0E0">
+             <Template>%s:%s<Parameter expression="[HOUR_0_23_Z]" /><Parameter expression="[MINUTE_Z]" /></Template>
+            </Font>
+           </Text>
+          </PartText>
+         </Compare>
+         <Default>
+          <PartText x="0" y="220" width="450" height="60">
+           <Text align="CENTER">
+            <Font family="time_pixel" size="36" color="#FFE0E0E0">
+             <Template>%s:%s<Parameter expression="[HOUR_1_12_Z]" /><Parameter expression="[MINUTE_Z]" /></Template>
+            </Font>
+           </Text>
+          </PartText>
+         </Default>
+        </Condition>
+       </Group>
+      </Compare>
+      <Compare expression="hybridOrbit7">
+       <Group name="hhmm" x="0" y="0" width="450" height="450">
+        <Condition>
+         <Expressions>
+          <Expression name="h24">[IS_24_HOUR_MODE]</Expression>
+         </Expressions>
+         <Compare expression="h24">
+          <PartText x="0" y="220" width="450" height="60">
+           <Text align="CENTER">
+            <Font family="time_brutal" size="29" color="#FFE0E0E0">
+             <Template>%s:%s<Parameter expression="[HOUR_0_23_Z]" /><Parameter expression="[MINUTE_Z]" /></Template>
+            </Font>
+           </Text>
+          </PartText>
+         </Compare>
+         <Default>
+          <PartText x="0" y="220" width="450" height="60">
+           <Text align="CENTER">
+            <Font family="time_brutal" size="29" color="#FFE0E0E0">
+             <Template>%s:%s<Parameter expression="[HOUR_1_12_Z]" /><Parameter expression="[MINUTE_Z]" /></Template>
+            </Font>
+           </Text>
+          </PartText>
+         </Default>
+        </Condition>
+       </Group>
+      </Compare>
+      <Compare expression="hybridOrbit8">
+       <Group name="hhmm" x="0" y="0" width="450" height="450">
+        <Condition>
+         <Expressions>
+          <Expression name="h24">[IS_24_HOUR_MODE]</Expression>
+         </Expressions>
+         <Compare expression="h24">
+          <PartText x="0" y="220" width="450" height="60">
+           <Text align="CENTER">
+            <Font family="time_neon" size="34" color="#FFE0E0E0">
+             <Template>%s:%s<Parameter expression="[HOUR_0_23_Z]" /><Parameter expression="[MINUTE_Z]" /></Template>
+            </Font>
+           </Text>
+          </PartText>
+         </Compare>
+         <Default>
+          <PartText x="0" y="220" width="450" height="60">
+           <Text align="CENTER">
+            <Font family="time_neon" size="34" color="#FFE0E0E0">
+             <Template>%s:%s<Parameter expression="[HOUR_1_12_Z]" /><Parameter expression="[MINUTE_Z]" /></Template>
+            </Font>
+           </Text>
+          </PartText>
+         </Default>
+        </Condition>
+       </Group>
+      </Compare>
+      <Compare expression="hybridOrbit9">
+       <Group name="hhmm" x="0" y="0" width="450" height="450">
+        <Condition>
+         <Expressions>
+          <Expression name="h24">[IS_24_HOUR_MODE]</Expression>
+         </Expressions>
+         <Compare expression="h24">
+          <PartText x="0" y="220" width="450" height="60">
+           <Text align="CENTER">
+            <Font family="time_wide" size="30" color="#FFE0E0E0">
+             <Template>%s:%s<Parameter expression="[HOUR_0_23_Z]" /><Parameter expression="[MINUTE_Z]" /></Template>
+            </Font>
+           </Text>
+          </PartText>
+         </Compare>
+         <Default>
+          <PartText x="0" y="220" width="450" height="60">
+           <Text align="CENTER">
+            <Font family="time_wide" size="30" color="#FFE0E0E0">
+             <Template>%s:%s<Parameter expression="[HOUR_1_12_Z]" /><Parameter expression="[MINUTE_Z]" /></Template>
+            </Font>
+           </Text>
+          </PartText>
+         </Default>
+        </Condition>
+       </Group>
+      </Compare>
+      <Compare expression="hybridOrbit10">
+       <Group name="hhmm" x="0" y="0" width="450" height="450">
+        <Condition>
+         <Expressions>
+          <Expression name="h24">[IS_24_HOUR_MODE]</Expression>
+         </Expressions>
+         <Compare expression="h24">
+          <PartText x="0" y="220" width="450" height="60">
+           <Text align="CENTER">
+            <Font family="time_hairline" size="37" color="#FFE0E0E0">
+             <Template>%s:%s<Parameter expression="[HOUR_0_23_Z]" /><Parameter expression="[MINUTE_Z]" /></Template>
+            </Font>
+           </Text>
+          </PartText>
+         </Compare>
+         <Default>
+          <PartText x="0" y="220" width="450" height="60">
+           <Text align="CENTER">
+            <Font family="time_hairline" size="37" color="#FFE0E0E0">
              <Template>%s:%s<Parameter expression="[HOUR_1_12_Z]" /><Parameter expression="[MINUTE_Z]" /></Template>
             </Font>
            </Text>
@@ -7217,7 +7525,7 @@
      </Condition>
     </Group>
     <!-- Items the face draws itself (battery, steps, heart rate, weather), dimmed in always-on -->
-    <Group name="itemTLIcon" x="24" y="136" width="70" height="58">
+    <Group name="itemTLIcon" x="16" y="186" width="84" height="64">
      <Variant mode="AMBIENT" target="alpha" value="150" />
      <Condition>
       <Expressions>
@@ -7231,361 +7539,361 @@
        <Expression name="itemTLIcon4F">(floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 6160) - floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 30800) * 5) == 4</Expression>
       </Expressions>
       <Compare expression="itemTLIcon1P">
-       <PartDraw x="0" y="0" width="70" height="58">
-        <Ellipse x="33" y="0" width="3" height="3">
+       <PartDraw x="0" y="0" width="84" height="64">
+        <Ellipse x="40" y="0" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="37" y="0" width="3" height="3">
+        <Ellipse x="44" y="0" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="29" y="4" width="3" height="3">
+        <Ellipse x="36" y="4" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="33" y="4" width="3" height="3">
+        <Ellipse x="40" y="4" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="25" y="8" width="3" height="3">
+        <Ellipse x="32" y="8" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="29" y="8" width="3" height="3">
+        <Ellipse x="36" y="8" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="33" y="8" width="3" height="3">
+        <Ellipse x="40" y="8" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="37" y="8" width="3" height="3">
+        <Ellipse x="44" y="8" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="41" y="8" width="3" height="3">
+        <Ellipse x="48" y="8" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="33" y="12" width="3" height="3">
+        <Ellipse x="40" y="12" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="37" y="12" width="3" height="3">
+        <Ellipse x="44" y="12" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="29" y="16" width="3" height="3">
+        <Ellipse x="36" y="16" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="33" y="16" width="3" height="3">
+        <Ellipse x="40" y="16" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Rectangle x="8" y="52" width="54" height="5">
+        <Rectangle x="8" y="58" width="68" height="5">
          <Fill color="#FF2A1238" />
         </Rectangle>
-        <Rectangle x="8" y="52" width="54" height="5">
-         <Transform target="width" value="[BATTERY_PERCENT] / 100 * 54" />
+        <Rectangle x="8" y="58" width="68" height="5">
+         <Transform target="width" value="[BATTERY_PERCENT] / 100 * 68" />
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Rectangle>
        </PartDraw>
       </Compare>
       <Compare expression="itemTLIcon1F">
-       <PartDraw x="0" y="0" width="70" height="58">
-        <Ellipse x="33" y="0" width="3" height="3">
+       <PartDraw x="0" y="0" width="84" height="64">
+        <Ellipse x="40" y="0" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="37" y="0" width="3" height="3">
+        <Ellipse x="44" y="0" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="29" y="4" width="3" height="3">
+        <Ellipse x="36" y="4" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="33" y="4" width="3" height="3">
+        <Ellipse x="40" y="4" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="25" y="8" width="3" height="3">
+        <Ellipse x="32" y="8" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="29" y="8" width="3" height="3">
+        <Ellipse x="36" y="8" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="33" y="8" width="3" height="3">
+        <Ellipse x="40" y="8" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="37" y="8" width="3" height="3">
+        <Ellipse x="44" y="8" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="41" y="8" width="3" height="3">
+        <Ellipse x="48" y="8" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="33" y="12" width="3" height="3">
+        <Ellipse x="40" y="12" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="37" y="12" width="3" height="3">
+        <Ellipse x="44" y="12" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="29" y="16" width="3" height="3">
+        <Ellipse x="36" y="16" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="33" y="16" width="3" height="3">
+        <Ellipse x="40" y="16" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Rectangle x="8" y="52" width="54" height="5">
+        <Rectangle x="8" y="58" width="68" height="5">
          <Fill color="#FF2A1238" />
         </Rectangle>
-        <Rectangle x="8" y="52" width="54" height="5">
-         <Transform target="width" value="[BATTERY_PERCENT] / 100 * 54" />
+        <Rectangle x="8" y="58" width="68" height="5">
+         <Transform target="width" value="[BATTERY_PERCENT] / 100 * 68" />
          <Fill color="#FFE0B0FF" />
         </Rectangle>
        </PartDraw>
       </Compare>
       <Compare expression="itemTLIcon2P">
-       <PartDraw x="0" y="0" width="70" height="58">
-        <Ellipse x="25" y="0" width="3" height="3">
+       <PartDraw x="0" y="0" width="84" height="64">
+        <Ellipse x="32" y="0" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="29" y="0" width="3" height="3">
+        <Ellipse x="36" y="0" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="25" y="4" width="3" height="3">
+        <Ellipse x="32" y="4" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="29" y="4" width="3" height="3">
+        <Ellipse x="36" y="4" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="37" y="4" width="3" height="3">
+        <Ellipse x="44" y="4" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="41" y="4" width="3" height="3">
+        <Ellipse x="48" y="4" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="29" y="8" width="3" height="3">
+        <Ellipse x="36" y="8" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="37" y="8" width="3" height="3">
+        <Ellipse x="44" y="8" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="41" y="8" width="3" height="3">
+        <Ellipse x="48" y="8" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="37" y="12" width="3" height="3">
+        <Ellipse x="44" y="12" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Rectangle x="8" y="52" width="54" height="5">
+        <Rectangle x="8" y="58" width="68" height="5">
          <Fill color="#FF2A1238" />
         </Rectangle>
-        <Rectangle x="8" y="52" width="54" height="5">
-         <Transform target="width" value="clamp([STEP_PERCENT], 0, 100) / 100 * 54" />
+        <Rectangle x="8" y="58" width="68" height="5">
+         <Transform target="width" value="clamp([STEP_PERCENT], 0, 100) / 100 * 68" />
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Rectangle>
        </PartDraw>
       </Compare>
       <Compare expression="itemTLIcon2F">
-       <PartDraw x="0" y="0" width="70" height="58">
-        <Ellipse x="25" y="0" width="3" height="3">
+       <PartDraw x="0" y="0" width="84" height="64">
+        <Ellipse x="32" y="0" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="29" y="0" width="3" height="3">
+        <Ellipse x="36" y="0" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="25" y="4" width="3" height="3">
+        <Ellipse x="32" y="4" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="29" y="4" width="3" height="3">
+        <Ellipse x="36" y="4" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="37" y="4" width="3" height="3">
+        <Ellipse x="44" y="4" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="41" y="4" width="3" height="3">
+        <Ellipse x="48" y="4" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="29" y="8" width="3" height="3">
+        <Ellipse x="36" y="8" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="37" y="8" width="3" height="3">
+        <Ellipse x="44" y="8" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="41" y="8" width="3" height="3">
+        <Ellipse x="48" y="8" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="37" y="12" width="3" height="3">
+        <Ellipse x="44" y="12" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Rectangle x="8" y="52" width="54" height="5">
+        <Rectangle x="8" y="58" width="68" height="5">
          <Fill color="#FF2A1238" />
         </Rectangle>
-        <Rectangle x="8" y="52" width="54" height="5">
-         <Transform target="width" value="clamp([STEP_PERCENT], 0, 100) / 100 * 54" />
+        <Rectangle x="8" y="58" width="68" height="5">
+         <Transform target="width" value="clamp([STEP_PERCENT], 0, 100) / 100 * 68" />
          <Fill color="#FFE0B0FF" />
         </Rectangle>
        </PartDraw>
       </Compare>
       <Compare expression="itemTLIcon3P">
-       <PartDraw x="0" y="0" width="70" height="58">
-        <Ellipse x="29" y="0" width="3" height="3">
+       <PartDraw x="0" y="0" width="84" height="64">
+        <Ellipse x="36" y="0" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="37" y="0" width="3" height="3">
+        <Ellipse x="44" y="0" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="25" y="4" width="3" height="3">
+        <Ellipse x="32" y="4" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="29" y="4" width="3" height="3">
+        <Ellipse x="36" y="4" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="33" y="4" width="3" height="3">
+        <Ellipse x="40" y="4" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="37" y="4" width="3" height="3">
+        <Ellipse x="44" y="4" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="41" y="4" width="3" height="3">
+        <Ellipse x="48" y="4" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="25" y="8" width="3" height="3">
+        <Ellipse x="32" y="8" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="29" y="8" width="3" height="3">
+        <Ellipse x="36" y="8" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="33" y="8" width="3" height="3">
+        <Ellipse x="40" y="8" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="37" y="8" width="3" height="3">
+        <Ellipse x="44" y="8" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="41" y="8" width="3" height="3">
+        <Ellipse x="48" y="8" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="29" y="12" width="3" height="3">
+        <Ellipse x="36" y="12" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="33" y="12" width="3" height="3">
+        <Ellipse x="40" y="12" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="37" y="12" width="3" height="3">
+        <Ellipse x="44" y="12" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="33" y="16" width="3" height="3">
+        <Ellipse x="40" y="16" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
        </PartDraw>
       </Compare>
       <Compare expression="itemTLIcon3F">
-       <PartDraw x="0" y="0" width="70" height="58">
-        <Ellipse x="29" y="0" width="3" height="3">
+       <PartDraw x="0" y="0" width="84" height="64">
+        <Ellipse x="36" y="0" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="37" y="0" width="3" height="3">
+        <Ellipse x="44" y="0" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="25" y="4" width="3" height="3">
+        <Ellipse x="32" y="4" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="29" y="4" width="3" height="3">
+        <Ellipse x="36" y="4" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="33" y="4" width="3" height="3">
+        <Ellipse x="40" y="4" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="37" y="4" width="3" height="3">
+        <Ellipse x="44" y="4" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="41" y="4" width="3" height="3">
+        <Ellipse x="48" y="4" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="25" y="8" width="3" height="3">
+        <Ellipse x="32" y="8" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="29" y="8" width="3" height="3">
+        <Ellipse x="36" y="8" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="33" y="8" width="3" height="3">
+        <Ellipse x="40" y="8" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="37" y="8" width="3" height="3">
+        <Ellipse x="44" y="8" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="41" y="8" width="3" height="3">
+        <Ellipse x="48" y="8" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="29" y="12" width="3" height="3">
+        <Ellipse x="36" y="12" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="33" y="12" width="3" height="3">
+        <Ellipse x="40" y="12" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="37" y="12" width="3" height="3">
+        <Ellipse x="44" y="12" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="33" y="16" width="3" height="3">
+        <Ellipse x="40" y="16" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
        </PartDraw>
       </Compare>
       <Compare expression="itemTLIcon4P">
-       <PartDraw x="0" y="0" width="70" height="58">
-        <Ellipse x="29" y="4" width="3" height="3">
+       <PartDraw x="0" y="0" width="84" height="64">
+        <Ellipse x="36" y="4" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="33" y="4" width="3" height="3">
+        <Ellipse x="40" y="4" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="25" y="8" width="3" height="3">
+        <Ellipse x="32" y="8" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="29" y="8" width="3" height="3">
+        <Ellipse x="36" y="8" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="33" y="8" width="3" height="3">
+        <Ellipse x="40" y="8" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="37" y="8" width="3" height="3">
+        <Ellipse x="44" y="8" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="25" y="12" width="3" height="3">
+        <Ellipse x="32" y="12" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="29" y="12" width="3" height="3">
+        <Ellipse x="36" y="12" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="33" y="12" width="3" height="3">
+        <Ellipse x="40" y="12" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="37" y="12" width="3" height="3">
+        <Ellipse x="44" y="12" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="41" y="12" width="3" height="3">
+        <Ellipse x="48" y="12" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
        </PartDraw>
       </Compare>
       <Compare expression="itemTLIcon4F">
-       <PartDraw x="0" y="0" width="70" height="58">
-        <Ellipse x="29" y="4" width="3" height="3">
+       <PartDraw x="0" y="0" width="84" height="64">
+        <Ellipse x="36" y="4" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="33" y="4" width="3" height="3">
+        <Ellipse x="40" y="4" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="25" y="8" width="3" height="3">
+        <Ellipse x="32" y="8" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="29" y="8" width="3" height="3">
+        <Ellipse x="36" y="8" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="33" y="8" width="3" height="3">
+        <Ellipse x="40" y="8" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="37" y="8" width="3" height="3">
+        <Ellipse x="44" y="8" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="25" y="12" width="3" height="3">
+        <Ellipse x="32" y="12" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="29" y="12" width="3" height="3">
+        <Ellipse x="36" y="12" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="33" y="12" width="3" height="3">
+        <Ellipse x="40" y="12" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="37" y="12" width="3" height="3">
+        <Ellipse x="44" y="12" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="41" y="12" width="3" height="3">
+        <Ellipse x="48" y="12" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
        </PartDraw>
@@ -7599,7 +7907,7 @@
       </Default>
      </Condition>
     </Group>
-    <Group name="itemTLText" x="24" y="136" width="70" height="58">
+    <Group name="itemTLText" x="16" y="186" width="84" height="64">
      <Variant mode="AMBIENT" target="alpha" value="170" />
      <Condition>
       <Expressions>
@@ -7650,113 +7958,113 @@
        <Expression name="itemTLT4f10">(floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 6160) - floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 30800) * 5) == 4 &amp;&amp; (floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 770) - floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 1540) * 2) == 0 &amp;&amp; (floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 1) - floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 11) * 11) == 10</Expression>
       </Expressions>
       <Compare expression="itemTLNoWeather">
-       <PartDraw x="0" y="0" width="70" height="58">
-        <Rectangle x="23" y="34" width="24" height="4">
+       <PartDraw x="0" y="0" width="84" height="64">
+        <Rectangle x="30" y="37" width="24" height="4">
          <Fill color="#FFF7EEF8" />
         </Rectangle>
        </PartDraw>
       </Compare>
       <Compare expression="itemTLT1f0">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="SYNC_TO_DEVICE" size="24" weight="BOLD" color="#FFF7EEF8">
-          <Template>%s%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+          <Template>%s%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
          </Font>
         </Text>
        </PartText>
       </Compare>
       <Compare expression="itemTLT1f1">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_digital" size="20" color="#FFF7EEF8">
-          <Template>%s%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+          <Template>%s%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
          </Font>
         </Text>
        </PartText>
       </Compare>
       <Compare expression="itemTLT1f2">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_tall" size="25" color="#FFF7EEF8">
-          <Template>%s%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+          <Template>%s%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
          </Font>
         </Text>
        </PartText>
       </Compare>
       <Compare expression="itemTLT1f3">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_mono" size="22" color="#FFF7EEF8">
-          <Template>%s%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+          <Template>%s%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
          </Font>
         </Text>
        </PartText>
       </Compare>
       <Compare expression="itemTLT1f4">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_rounded" size="23" color="#FFF7EEF8">
-          <Template>%s%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+          <Template>%s%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
          </Font>
         </Text>
        </PartText>
       </Compare>
       <Compare expression="itemTLT1f5">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_dots" size="23" color="#FFF7EEF8">
-          <Template>%s%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+          <Template>%s%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
          </Font>
         </Text>
        </PartText>
       </Compare>
       <Compare expression="itemTLT1f6">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_pixel" size="21" color="#FFF7EEF8">
-          <Template>%s%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+          <Template>%s%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
          </Font>
         </Text>
        </PartText>
       </Compare>
       <Compare expression="itemTLT1f7">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_brutal" size="17" color="#FFF7EEF8">
-          <Template>%s%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+          <Template>%s%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
          </Font>
         </Text>
        </PartText>
       </Compare>
       <Compare expression="itemTLT1f8">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_neon" size="19" color="#FFF7EEF8">
-          <Template>%s%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+          <Template>%s%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
          </Font>
         </Text>
        </PartText>
       </Compare>
       <Compare expression="itemTLT1f9">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_wide" size="18" color="#FFF7EEF8">
-          <Template>%s%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+          <Template>%s%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
          </Font>
         </Text>
        </PartText>
       </Compare>
       <Compare expression="itemTLT1f10">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_hairline" size="22" color="#FFF7EEF8">
-          <Template>%s%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+          <Template>%s%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
          </Font>
         </Text>
        </PartText>
       </Compare>
       <Compare expression="itemTLT2f0">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="SYNC_TO_DEVICE" size="24" weight="BOLD" color="#FFF7EEF8">
           <Template>%s<Parameter expression="[STEP_COUNT]" /></Template>
@@ -7765,7 +8073,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTLT2f1">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_digital" size="20" color="#FFF7EEF8">
           <Template>%s<Parameter expression="[STEP_COUNT]" /></Template>
@@ -7774,7 +8082,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTLT2f2">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_tall" size="25" color="#FFF7EEF8">
           <Template>%s<Parameter expression="[STEP_COUNT]" /></Template>
@@ -7783,7 +8091,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTLT2f3">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_mono" size="22" color="#FFF7EEF8">
           <Template>%s<Parameter expression="[STEP_COUNT]" /></Template>
@@ -7792,7 +8100,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTLT2f4">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_rounded" size="23" color="#FFF7EEF8">
           <Template>%s<Parameter expression="[STEP_COUNT]" /></Template>
@@ -7801,7 +8109,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTLT2f5">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_dots" size="23" color="#FFF7EEF8">
           <Template>%s<Parameter expression="[STEP_COUNT]" /></Template>
@@ -7810,7 +8118,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTLT2f6">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_pixel" size="21" color="#FFF7EEF8">
           <Template>%s<Parameter expression="[STEP_COUNT]" /></Template>
@@ -7819,7 +8127,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTLT2f7">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_brutal" size="17" color="#FFF7EEF8">
           <Template>%s<Parameter expression="[STEP_COUNT]" /></Template>
@@ -7828,7 +8136,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTLT2f8">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_neon" size="19" color="#FFF7EEF8">
           <Template>%s<Parameter expression="[STEP_COUNT]" /></Template>
@@ -7837,7 +8145,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTLT2f9">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_wide" size="18" color="#FFF7EEF8">
           <Template>%s<Parameter expression="[STEP_COUNT]" /></Template>
@@ -7846,7 +8154,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTLT2f10">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_hairline" size="22" color="#FFF7EEF8">
           <Template>%s<Parameter expression="[STEP_COUNT]" /></Template>
@@ -7855,7 +8163,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTLT3f0">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="SYNC_TO_DEVICE" size="24" weight="BOLD" color="#FFF7EEF8">
           <Template>%s<Parameter expression="[HEART_RATE]" /></Template>
@@ -7864,7 +8172,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTLT3f1">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_digital" size="20" color="#FFF7EEF8">
           <Template>%s<Parameter expression="[HEART_RATE]" /></Template>
@@ -7873,7 +8181,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTLT3f2">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_tall" size="25" color="#FFF7EEF8">
           <Template>%s<Parameter expression="[HEART_RATE]" /></Template>
@@ -7882,7 +8190,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTLT3f3">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_mono" size="22" color="#FFF7EEF8">
           <Template>%s<Parameter expression="[HEART_RATE]" /></Template>
@@ -7891,7 +8199,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTLT3f4">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_rounded" size="23" color="#FFF7EEF8">
           <Template>%s<Parameter expression="[HEART_RATE]" /></Template>
@@ -7900,7 +8208,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTLT3f5">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_dots" size="23" color="#FFF7EEF8">
           <Template>%s<Parameter expression="[HEART_RATE]" /></Template>
@@ -7909,7 +8217,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTLT3f6">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_pixel" size="21" color="#FFF7EEF8">
           <Template>%s<Parameter expression="[HEART_RATE]" /></Template>
@@ -7918,7 +8226,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTLT3f7">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_brutal" size="17" color="#FFF7EEF8">
           <Template>%s<Parameter expression="[HEART_RATE]" /></Template>
@@ -7927,7 +8235,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTLT3f8">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_neon" size="19" color="#FFF7EEF8">
           <Template>%s<Parameter expression="[HEART_RATE]" /></Template>
@@ -7936,7 +8244,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTLT3f9">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_wide" size="18" color="#FFF7EEF8">
           <Template>%s<Parameter expression="[HEART_RATE]" /></Template>
@@ -7945,7 +8253,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTLT3f10">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_hairline" size="22" color="#FFF7EEF8">
           <Template>%s<Parameter expression="[HEART_RATE]" /></Template>
@@ -7954,7 +8262,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTLT4f0">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="SYNC_TO_DEVICE" size="24" weight="BOLD" color="#FFF7EEF8">
           <Template>%s°<Parameter expression="[WEATHER.TEMPERATURE]" /></Template>
@@ -7963,7 +8271,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTLT4f1">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_digital" size="20" color="#FFF7EEF8">
           <Template>%s°<Parameter expression="[WEATHER.TEMPERATURE]" /></Template>
@@ -7972,7 +8280,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTLT4f2">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_tall" size="25" color="#FFF7EEF8">
           <Template>%s°<Parameter expression="[WEATHER.TEMPERATURE]" /></Template>
@@ -7981,7 +8289,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTLT4f3">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_mono" size="22" color="#FFF7EEF8">
           <Template>%s°<Parameter expression="[WEATHER.TEMPERATURE]" /></Template>
@@ -7990,7 +8298,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTLT4f4">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_rounded" size="23" color="#FFF7EEF8">
           <Template>%s°<Parameter expression="[WEATHER.TEMPERATURE]" /></Template>
@@ -7999,7 +8307,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTLT4f5">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_dots" size="23" color="#FFF7EEF8">
           <Template>%s°<Parameter expression="[WEATHER.TEMPERATURE]" /></Template>
@@ -8008,7 +8316,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTLT4f6">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_pixel" size="21" color="#FFF7EEF8">
           <Template>%s°<Parameter expression="[WEATHER.TEMPERATURE]" /></Template>
@@ -8017,7 +8325,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTLT4f7">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_brutal" size="17" color="#FFF7EEF8">
           <Template>%s°<Parameter expression="[WEATHER.TEMPERATURE]" /></Template>
@@ -8026,7 +8334,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTLT4f8">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_neon" size="19" color="#FFF7EEF8">
           <Template>%s°<Parameter expression="[WEATHER.TEMPERATURE]" /></Template>
@@ -8035,7 +8343,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTLT4f9">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_wide" size="18" color="#FFF7EEF8">
           <Template>%s°<Parameter expression="[WEATHER.TEMPERATURE]" /></Template>
@@ -8044,7 +8352,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTLT4f10">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_hairline" size="22" color="#FFF7EEF8">
           <Template>%s°<Parameter expression="[WEATHER.TEMPERATURE]" /></Template>
@@ -8061,7 +8369,7 @@
       </Default>
      </Condition>
     </Group>
-    <Group name="itemTRIcon" x="356" y="136" width="70" height="58">
+    <Group name="itemTRIcon" x="350" y="186" width="84" height="64">
      <Variant mode="AMBIENT" target="alpha" value="150" />
      <Condition>
       <Expressions>
@@ -8075,361 +8383,361 @@
        <Expression name="itemTRIcon4F">(floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 30800) - floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 154000) * 5) == 4</Expression>
       </Expressions>
       <Compare expression="itemTRIcon1P">
-       <PartDraw x="0" y="0" width="70" height="58">
-        <Ellipse x="33" y="0" width="3" height="3">
+       <PartDraw x="0" y="0" width="84" height="64">
+        <Ellipse x="40" y="0" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="37" y="0" width="3" height="3">
+        <Ellipse x="44" y="0" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="29" y="4" width="3" height="3">
+        <Ellipse x="36" y="4" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="33" y="4" width="3" height="3">
+        <Ellipse x="40" y="4" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="25" y="8" width="3" height="3">
+        <Ellipse x="32" y="8" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="29" y="8" width="3" height="3">
+        <Ellipse x="36" y="8" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="33" y="8" width="3" height="3">
+        <Ellipse x="40" y="8" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="37" y="8" width="3" height="3">
+        <Ellipse x="44" y="8" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="41" y="8" width="3" height="3">
+        <Ellipse x="48" y="8" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="33" y="12" width="3" height="3">
+        <Ellipse x="40" y="12" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="37" y="12" width="3" height="3">
+        <Ellipse x="44" y="12" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="29" y="16" width="3" height="3">
+        <Ellipse x="36" y="16" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="33" y="16" width="3" height="3">
+        <Ellipse x="40" y="16" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Rectangle x="8" y="52" width="54" height="5">
+        <Rectangle x="8" y="58" width="68" height="5">
          <Fill color="#FF2A1238" />
         </Rectangle>
-        <Rectangle x="8" y="52" width="54" height="5">
-         <Transform target="width" value="[BATTERY_PERCENT] / 100 * 54" />
+        <Rectangle x="8" y="58" width="68" height="5">
+         <Transform target="width" value="[BATTERY_PERCENT] / 100 * 68" />
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Rectangle>
        </PartDraw>
       </Compare>
       <Compare expression="itemTRIcon1F">
-       <PartDraw x="0" y="0" width="70" height="58">
-        <Ellipse x="33" y="0" width="3" height="3">
+       <PartDraw x="0" y="0" width="84" height="64">
+        <Ellipse x="40" y="0" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="37" y="0" width="3" height="3">
+        <Ellipse x="44" y="0" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="29" y="4" width="3" height="3">
+        <Ellipse x="36" y="4" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="33" y="4" width="3" height="3">
+        <Ellipse x="40" y="4" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="25" y="8" width="3" height="3">
+        <Ellipse x="32" y="8" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="29" y="8" width="3" height="3">
+        <Ellipse x="36" y="8" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="33" y="8" width="3" height="3">
+        <Ellipse x="40" y="8" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="37" y="8" width="3" height="3">
+        <Ellipse x="44" y="8" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="41" y="8" width="3" height="3">
+        <Ellipse x="48" y="8" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="33" y="12" width="3" height="3">
+        <Ellipse x="40" y="12" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="37" y="12" width="3" height="3">
+        <Ellipse x="44" y="12" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="29" y="16" width="3" height="3">
+        <Ellipse x="36" y="16" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="33" y="16" width="3" height="3">
+        <Ellipse x="40" y="16" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Rectangle x="8" y="52" width="54" height="5">
+        <Rectangle x="8" y="58" width="68" height="5">
          <Fill color="#FF2A1238" />
         </Rectangle>
-        <Rectangle x="8" y="52" width="54" height="5">
-         <Transform target="width" value="[BATTERY_PERCENT] / 100 * 54" />
+        <Rectangle x="8" y="58" width="68" height="5">
+         <Transform target="width" value="[BATTERY_PERCENT] / 100 * 68" />
          <Fill color="#FFE0B0FF" />
         </Rectangle>
        </PartDraw>
       </Compare>
       <Compare expression="itemTRIcon2P">
-       <PartDraw x="0" y="0" width="70" height="58">
-        <Ellipse x="25" y="0" width="3" height="3">
+       <PartDraw x="0" y="0" width="84" height="64">
+        <Ellipse x="32" y="0" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="29" y="0" width="3" height="3">
+        <Ellipse x="36" y="0" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="25" y="4" width="3" height="3">
+        <Ellipse x="32" y="4" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="29" y="4" width="3" height="3">
+        <Ellipse x="36" y="4" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="37" y="4" width="3" height="3">
+        <Ellipse x="44" y="4" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="41" y="4" width="3" height="3">
+        <Ellipse x="48" y="4" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="29" y="8" width="3" height="3">
+        <Ellipse x="36" y="8" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="37" y="8" width="3" height="3">
+        <Ellipse x="44" y="8" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="41" y="8" width="3" height="3">
+        <Ellipse x="48" y="8" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="37" y="12" width="3" height="3">
+        <Ellipse x="44" y="12" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Rectangle x="8" y="52" width="54" height="5">
+        <Rectangle x="8" y="58" width="68" height="5">
          <Fill color="#FF2A1238" />
         </Rectangle>
-        <Rectangle x="8" y="52" width="54" height="5">
-         <Transform target="width" value="clamp([STEP_PERCENT], 0, 100) / 100 * 54" />
+        <Rectangle x="8" y="58" width="68" height="5">
+         <Transform target="width" value="clamp([STEP_PERCENT], 0, 100) / 100 * 68" />
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Rectangle>
        </PartDraw>
       </Compare>
       <Compare expression="itemTRIcon2F">
-       <PartDraw x="0" y="0" width="70" height="58">
-        <Ellipse x="25" y="0" width="3" height="3">
+       <PartDraw x="0" y="0" width="84" height="64">
+        <Ellipse x="32" y="0" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="29" y="0" width="3" height="3">
+        <Ellipse x="36" y="0" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="25" y="4" width="3" height="3">
+        <Ellipse x="32" y="4" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="29" y="4" width="3" height="3">
+        <Ellipse x="36" y="4" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="37" y="4" width="3" height="3">
+        <Ellipse x="44" y="4" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="41" y="4" width="3" height="3">
+        <Ellipse x="48" y="4" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="29" y="8" width="3" height="3">
+        <Ellipse x="36" y="8" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="37" y="8" width="3" height="3">
+        <Ellipse x="44" y="8" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="41" y="8" width="3" height="3">
+        <Ellipse x="48" y="8" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="37" y="12" width="3" height="3">
+        <Ellipse x="44" y="12" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Rectangle x="8" y="52" width="54" height="5">
+        <Rectangle x="8" y="58" width="68" height="5">
          <Fill color="#FF2A1238" />
         </Rectangle>
-        <Rectangle x="8" y="52" width="54" height="5">
-         <Transform target="width" value="clamp([STEP_PERCENT], 0, 100) / 100 * 54" />
+        <Rectangle x="8" y="58" width="68" height="5">
+         <Transform target="width" value="clamp([STEP_PERCENT], 0, 100) / 100 * 68" />
          <Fill color="#FFE0B0FF" />
         </Rectangle>
        </PartDraw>
       </Compare>
       <Compare expression="itemTRIcon3P">
-       <PartDraw x="0" y="0" width="70" height="58">
-        <Ellipse x="29" y="0" width="3" height="3">
+       <PartDraw x="0" y="0" width="84" height="64">
+        <Ellipse x="36" y="0" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="37" y="0" width="3" height="3">
+        <Ellipse x="44" y="0" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="25" y="4" width="3" height="3">
+        <Ellipse x="32" y="4" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="29" y="4" width="3" height="3">
+        <Ellipse x="36" y="4" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="33" y="4" width="3" height="3">
+        <Ellipse x="40" y="4" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="37" y="4" width="3" height="3">
+        <Ellipse x="44" y="4" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="41" y="4" width="3" height="3">
+        <Ellipse x="48" y="4" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="25" y="8" width="3" height="3">
+        <Ellipse x="32" y="8" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="29" y="8" width="3" height="3">
+        <Ellipse x="36" y="8" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="33" y="8" width="3" height="3">
+        <Ellipse x="40" y="8" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="37" y="8" width="3" height="3">
+        <Ellipse x="44" y="8" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="41" y="8" width="3" height="3">
+        <Ellipse x="48" y="8" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="29" y="12" width="3" height="3">
+        <Ellipse x="36" y="12" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="33" y="12" width="3" height="3">
+        <Ellipse x="40" y="12" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="37" y="12" width="3" height="3">
+        <Ellipse x="44" y="12" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="33" y="16" width="3" height="3">
+        <Ellipse x="40" y="16" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
        </PartDraw>
       </Compare>
       <Compare expression="itemTRIcon3F">
-       <PartDraw x="0" y="0" width="70" height="58">
-        <Ellipse x="29" y="0" width="3" height="3">
+       <PartDraw x="0" y="0" width="84" height="64">
+        <Ellipse x="36" y="0" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="37" y="0" width="3" height="3">
+        <Ellipse x="44" y="0" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="25" y="4" width="3" height="3">
+        <Ellipse x="32" y="4" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="29" y="4" width="3" height="3">
+        <Ellipse x="36" y="4" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="33" y="4" width="3" height="3">
+        <Ellipse x="40" y="4" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="37" y="4" width="3" height="3">
+        <Ellipse x="44" y="4" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="41" y="4" width="3" height="3">
+        <Ellipse x="48" y="4" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="25" y="8" width="3" height="3">
+        <Ellipse x="32" y="8" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="29" y="8" width="3" height="3">
+        <Ellipse x="36" y="8" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="33" y="8" width="3" height="3">
+        <Ellipse x="40" y="8" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="37" y="8" width="3" height="3">
+        <Ellipse x="44" y="8" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="41" y="8" width="3" height="3">
+        <Ellipse x="48" y="8" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="29" y="12" width="3" height="3">
+        <Ellipse x="36" y="12" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="33" y="12" width="3" height="3">
+        <Ellipse x="40" y="12" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="37" y="12" width="3" height="3">
+        <Ellipse x="44" y="12" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="33" y="16" width="3" height="3">
+        <Ellipse x="40" y="16" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
        </PartDraw>
       </Compare>
       <Compare expression="itemTRIcon4P">
-       <PartDraw x="0" y="0" width="70" height="58">
-        <Ellipse x="29" y="4" width="3" height="3">
+       <PartDraw x="0" y="0" width="84" height="64">
+        <Ellipse x="36" y="4" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="33" y="4" width="3" height="3">
+        <Ellipse x="40" y="4" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="25" y="8" width="3" height="3">
+        <Ellipse x="32" y="8" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="29" y="8" width="3" height="3">
+        <Ellipse x="36" y="8" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="33" y="8" width="3" height="3">
+        <Ellipse x="40" y="8" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="37" y="8" width="3" height="3">
+        <Ellipse x="44" y="8" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="25" y="12" width="3" height="3">
+        <Ellipse x="32" y="12" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="29" y="12" width="3" height="3">
+        <Ellipse x="36" y="12" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="33" y="12" width="3" height="3">
+        <Ellipse x="40" y="12" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="37" y="12" width="3" height="3">
+        <Ellipse x="44" y="12" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
-        <Ellipse x="41" y="12" width="3" height="3">
+        <Ellipse x="48" y="12" width="3" height="3">
          <Fill color="#FFFFFFFF"><Transform target="color" value="extractColorFromColors([COMPLICATION.RANGED_VALUE_COLORS], false, 0)" /></Fill>
         </Ellipse>
        </PartDraw>
       </Compare>
       <Compare expression="itemTRIcon4F">
-       <PartDraw x="0" y="0" width="70" height="58">
-        <Ellipse x="29" y="4" width="3" height="3">
+       <PartDraw x="0" y="0" width="84" height="64">
+        <Ellipse x="36" y="4" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="33" y="4" width="3" height="3">
+        <Ellipse x="40" y="4" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="25" y="8" width="3" height="3">
+        <Ellipse x="32" y="8" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="29" y="8" width="3" height="3">
+        <Ellipse x="36" y="8" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="33" y="8" width="3" height="3">
+        <Ellipse x="40" y="8" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="37" y="8" width="3" height="3">
+        <Ellipse x="44" y="8" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="25" y="12" width="3" height="3">
+        <Ellipse x="32" y="12" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="29" y="12" width="3" height="3">
+        <Ellipse x="36" y="12" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="33" y="12" width="3" height="3">
+        <Ellipse x="40" y="12" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="37" y="12" width="3" height="3">
+        <Ellipse x="44" y="12" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
-        <Ellipse x="41" y="12" width="3" height="3">
+        <Ellipse x="48" y="12" width="3" height="3">
          <Fill color="#FFE0B0FF" />
         </Ellipse>
        </PartDraw>
@@ -8443,7 +8751,7 @@
       </Default>
      </Condition>
     </Group>
-    <Group name="itemTRText" x="356" y="136" width="70" height="58">
+    <Group name="itemTRText" x="350" y="186" width="84" height="64">
      <Variant mode="AMBIENT" target="alpha" value="170" />
      <Condition>
       <Expressions>
@@ -8494,113 +8802,113 @@
        <Expression name="itemTRT4f10">(floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 30800) - floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 154000) * 5) == 4 &amp;&amp; (floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 770) - floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 1540) * 2) == 0 &amp;&amp; (floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 1) - floor(([COMPLICATION.RANGED_VALUE_MAX] - 1000) / 11) * 11) == 10</Expression>
       </Expressions>
       <Compare expression="itemTRNoWeather">
-       <PartDraw x="0" y="0" width="70" height="58">
-        <Rectangle x="23" y="34" width="24" height="4">
+       <PartDraw x="0" y="0" width="84" height="64">
+        <Rectangle x="30" y="37" width="24" height="4">
          <Fill color="#FFF7EEF8" />
         </Rectangle>
        </PartDraw>
       </Compare>
       <Compare expression="itemTRT1f0">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="SYNC_TO_DEVICE" size="24" weight="BOLD" color="#FFF7EEF8">
-          <Template>%s%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+          <Template>%s%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
          </Font>
         </Text>
        </PartText>
       </Compare>
       <Compare expression="itemTRT1f1">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_digital" size="20" color="#FFF7EEF8">
-          <Template>%s%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+          <Template>%s%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
          </Font>
         </Text>
        </PartText>
       </Compare>
       <Compare expression="itemTRT1f2">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_tall" size="25" color="#FFF7EEF8">
-          <Template>%s%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+          <Template>%s%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
          </Font>
         </Text>
        </PartText>
       </Compare>
       <Compare expression="itemTRT1f3">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_mono" size="22" color="#FFF7EEF8">
-          <Template>%s%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+          <Template>%s%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
          </Font>
         </Text>
        </PartText>
       </Compare>
       <Compare expression="itemTRT1f4">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_rounded" size="23" color="#FFF7EEF8">
-          <Template>%s%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+          <Template>%s%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
          </Font>
         </Text>
        </PartText>
       </Compare>
       <Compare expression="itemTRT1f5">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_dots" size="23" color="#FFF7EEF8">
-          <Template>%s%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+          <Template>%s%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
          </Font>
         </Text>
        </PartText>
       </Compare>
       <Compare expression="itemTRT1f6">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_pixel" size="21" color="#FFF7EEF8">
-          <Template>%s%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+          <Template>%s%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
          </Font>
         </Text>
        </PartText>
       </Compare>
       <Compare expression="itemTRT1f7">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_brutal" size="17" color="#FFF7EEF8">
-          <Template>%s%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+          <Template>%s%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
          </Font>
         </Text>
        </PartText>
       </Compare>
       <Compare expression="itemTRT1f8">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_neon" size="19" color="#FFF7EEF8">
-          <Template>%s%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+          <Template>%s%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
          </Font>
         </Text>
        </PartText>
       </Compare>
       <Compare expression="itemTRT1f9">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_wide" size="18" color="#FFF7EEF8">
-          <Template>%s%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+          <Template>%s%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
          </Font>
         </Text>
        </PartText>
       </Compare>
       <Compare expression="itemTRT1f10">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_hairline" size="22" color="#FFF7EEF8">
-          <Template>%s%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+          <Template>%s%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
          </Font>
         </Text>
        </PartText>
       </Compare>
       <Compare expression="itemTRT2f0">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="SYNC_TO_DEVICE" size="24" weight="BOLD" color="#FFF7EEF8">
           <Template>%s<Parameter expression="[STEP_COUNT]" /></Template>
@@ -8609,7 +8917,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTRT2f1">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_digital" size="20" color="#FFF7EEF8">
           <Template>%s<Parameter expression="[STEP_COUNT]" /></Template>
@@ -8618,7 +8926,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTRT2f2">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_tall" size="25" color="#FFF7EEF8">
           <Template>%s<Parameter expression="[STEP_COUNT]" /></Template>
@@ -8627,7 +8935,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTRT2f3">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_mono" size="22" color="#FFF7EEF8">
           <Template>%s<Parameter expression="[STEP_COUNT]" /></Template>
@@ -8636,7 +8944,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTRT2f4">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_rounded" size="23" color="#FFF7EEF8">
           <Template>%s<Parameter expression="[STEP_COUNT]" /></Template>
@@ -8645,7 +8953,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTRT2f5">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_dots" size="23" color="#FFF7EEF8">
           <Template>%s<Parameter expression="[STEP_COUNT]" /></Template>
@@ -8654,7 +8962,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTRT2f6">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_pixel" size="21" color="#FFF7EEF8">
           <Template>%s<Parameter expression="[STEP_COUNT]" /></Template>
@@ -8663,7 +8971,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTRT2f7">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_brutal" size="17" color="#FFF7EEF8">
           <Template>%s<Parameter expression="[STEP_COUNT]" /></Template>
@@ -8672,7 +8980,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTRT2f8">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_neon" size="19" color="#FFF7EEF8">
           <Template>%s<Parameter expression="[STEP_COUNT]" /></Template>
@@ -8681,7 +8989,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTRT2f9">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_wide" size="18" color="#FFF7EEF8">
           <Template>%s<Parameter expression="[STEP_COUNT]" /></Template>
@@ -8690,7 +8998,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTRT2f10">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_hairline" size="22" color="#FFF7EEF8">
           <Template>%s<Parameter expression="[STEP_COUNT]" /></Template>
@@ -8699,7 +9007,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTRT3f0">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="SYNC_TO_DEVICE" size="24" weight="BOLD" color="#FFF7EEF8">
           <Template>%s<Parameter expression="[HEART_RATE]" /></Template>
@@ -8708,7 +9016,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTRT3f1">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_digital" size="20" color="#FFF7EEF8">
           <Template>%s<Parameter expression="[HEART_RATE]" /></Template>
@@ -8717,7 +9025,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTRT3f2">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_tall" size="25" color="#FFF7EEF8">
           <Template>%s<Parameter expression="[HEART_RATE]" /></Template>
@@ -8726,7 +9034,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTRT3f3">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_mono" size="22" color="#FFF7EEF8">
           <Template>%s<Parameter expression="[HEART_RATE]" /></Template>
@@ -8735,7 +9043,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTRT3f4">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_rounded" size="23" color="#FFF7EEF8">
           <Template>%s<Parameter expression="[HEART_RATE]" /></Template>
@@ -8744,7 +9052,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTRT3f5">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_dots" size="23" color="#FFF7EEF8">
           <Template>%s<Parameter expression="[HEART_RATE]" /></Template>
@@ -8753,7 +9061,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTRT3f6">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_pixel" size="21" color="#FFF7EEF8">
           <Template>%s<Parameter expression="[HEART_RATE]" /></Template>
@@ -8762,7 +9070,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTRT3f7">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_brutal" size="17" color="#FFF7EEF8">
           <Template>%s<Parameter expression="[HEART_RATE]" /></Template>
@@ -8771,7 +9079,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTRT3f8">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_neon" size="19" color="#FFF7EEF8">
           <Template>%s<Parameter expression="[HEART_RATE]" /></Template>
@@ -8780,7 +9088,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTRT3f9">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_wide" size="18" color="#FFF7EEF8">
           <Template>%s<Parameter expression="[HEART_RATE]" /></Template>
@@ -8789,7 +9097,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTRT3f10">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_hairline" size="22" color="#FFF7EEF8">
           <Template>%s<Parameter expression="[HEART_RATE]" /></Template>
@@ -8798,7 +9106,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTRT4f0">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="SYNC_TO_DEVICE" size="24" weight="BOLD" color="#FFF7EEF8">
           <Template>%s°<Parameter expression="[WEATHER.TEMPERATURE]" /></Template>
@@ -8807,7 +9115,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTRT4f1">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_digital" size="20" color="#FFF7EEF8">
           <Template>%s°<Parameter expression="[WEATHER.TEMPERATURE]" /></Template>
@@ -8816,7 +9124,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTRT4f2">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_tall" size="25" color="#FFF7EEF8">
           <Template>%s°<Parameter expression="[WEATHER.TEMPERATURE]" /></Template>
@@ -8825,7 +9133,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTRT4f3">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_mono" size="22" color="#FFF7EEF8">
           <Template>%s°<Parameter expression="[WEATHER.TEMPERATURE]" /></Template>
@@ -8834,7 +9142,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTRT4f4">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_rounded" size="23" color="#FFF7EEF8">
           <Template>%s°<Parameter expression="[WEATHER.TEMPERATURE]" /></Template>
@@ -8843,7 +9151,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTRT4f5">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_dots" size="23" color="#FFF7EEF8">
           <Template>%s°<Parameter expression="[WEATHER.TEMPERATURE]" /></Template>
@@ -8852,7 +9160,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTRT4f6">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_pixel" size="21" color="#FFF7EEF8">
           <Template>%s°<Parameter expression="[WEATHER.TEMPERATURE]" /></Template>
@@ -8861,7 +9169,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTRT4f7">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_brutal" size="17" color="#FFF7EEF8">
           <Template>%s°<Parameter expression="[WEATHER.TEMPERATURE]" /></Template>
@@ -8870,7 +9178,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTRT4f8">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_neon" size="19" color="#FFF7EEF8">
           <Template>%s°<Parameter expression="[WEATHER.TEMPERATURE]" /></Template>
@@ -8879,7 +9187,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTRT4f9">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_wide" size="18" color="#FFF7EEF8">
           <Template>%s°<Parameter expression="[WEATHER.TEMPERATURE]" /></Template>
@@ -8888,7 +9196,7 @@
        </PartText>
       </Compare>
       <Compare expression="itemTRT4f10">
-       <PartText x="0" y="20" width="70" height="32">
+       <PartText x="0" y="20" width="84" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_hairline" size="22" color="#FFF7EEF8">
           <Template>%s°<Parameter expression="[WEATHER.TEMPERATURE]" /></Template>
@@ -9348,7 +9656,7 @@
        <PartText x="0" y="20" width="120" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="SYNC_TO_DEVICE" size="27" weight="BOLD" color="#FFF7EEF8">
-          <Template>%s%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+          <Template>%s%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
          </Font>
         </Text>
        </PartText>
@@ -9357,7 +9665,7 @@
        <PartText x="0" y="20" width="120" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_digital" size="22" color="#FFF7EEF8">
-          <Template>%s%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+          <Template>%s%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
          </Font>
         </Text>
        </PartText>
@@ -9366,7 +9674,7 @@
        <PartText x="0" y="20" width="120" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_tall" size="28" color="#FFF7EEF8">
-          <Template>%s%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+          <Template>%s%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
          </Font>
         </Text>
        </PartText>
@@ -9375,7 +9683,7 @@
        <PartText x="0" y="20" width="120" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_mono" size="24" color="#FFF7EEF8">
-          <Template>%s%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+          <Template>%s%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
          </Font>
         </Text>
        </PartText>
@@ -9384,7 +9692,7 @@
        <PartText x="0" y="20" width="120" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_rounded" size="26" color="#FFF7EEF8">
-          <Template>%s%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+          <Template>%s%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
          </Font>
         </Text>
        </PartText>
@@ -9393,7 +9701,7 @@
        <PartText x="0" y="20" width="120" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_dots" size="26" color="#FFF7EEF8">
-          <Template>%s%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+          <Template>%s%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
          </Font>
         </Text>
        </PartText>
@@ -9402,7 +9710,7 @@
        <PartText x="0" y="20" width="120" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_pixel" size="24" color="#FFF7EEF8">
-          <Template>%s%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+          <Template>%s%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
          </Font>
         </Text>
        </PartText>
@@ -9411,7 +9719,7 @@
        <PartText x="0" y="20" width="120" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_brutal" size="19" color="#FFF7EEF8">
-          <Template>%s%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+          <Template>%s%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
          </Font>
         </Text>
        </PartText>
@@ -9420,7 +9728,7 @@
        <PartText x="0" y="20" width="120" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_neon" size="22" color="#FFF7EEF8">
-          <Template>%s%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+          <Template>%s%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
          </Font>
         </Text>
        </PartText>
@@ -9429,7 +9737,7 @@
        <PartText x="0" y="20" width="120" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_wide" size="20" color="#FFF7EEF8">
-          <Template>%s%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+          <Template>%s%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
          </Font>
         </Text>
        </PartText>
@@ -9438,7 +9746,7 @@
        <PartText x="0" y="20" width="120" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_hairline" size="24" color="#FFF7EEF8">
-          <Template>%s%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+          <Template>%s%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
          </Font>
         </Text>
        </PartText>
@@ -10192,7 +10500,7 @@
        <PartText x="0" y="20" width="120" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="SYNC_TO_DEVICE" size="27" weight="BOLD" color="#FFF7EEF8">
-          <Template>%s%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+          <Template>%s%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
          </Font>
         </Text>
        </PartText>
@@ -10201,7 +10509,7 @@
        <PartText x="0" y="20" width="120" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_digital" size="22" color="#FFF7EEF8">
-          <Template>%s%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+          <Template>%s%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
          </Font>
         </Text>
        </PartText>
@@ -10210,7 +10518,7 @@
        <PartText x="0" y="20" width="120" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_tall" size="28" color="#FFF7EEF8">
-          <Template>%s%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+          <Template>%s%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
          </Font>
         </Text>
        </PartText>
@@ -10219,7 +10527,7 @@
        <PartText x="0" y="20" width="120" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_mono" size="24" color="#FFF7EEF8">
-          <Template>%s%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+          <Template>%s%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
          </Font>
         </Text>
        </PartText>
@@ -10228,7 +10536,7 @@
        <PartText x="0" y="20" width="120" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_rounded" size="26" color="#FFF7EEF8">
-          <Template>%s%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+          <Template>%s%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
          </Font>
         </Text>
        </PartText>
@@ -10237,7 +10545,7 @@
        <PartText x="0" y="20" width="120" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_dots" size="26" color="#FFF7EEF8">
-          <Template>%s%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+          <Template>%s%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
          </Font>
         </Text>
        </PartText>
@@ -10246,7 +10554,7 @@
        <PartText x="0" y="20" width="120" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_pixel" size="24" color="#FFF7EEF8">
-          <Template>%s%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+          <Template>%s%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
          </Font>
         </Text>
        </PartText>
@@ -10255,7 +10563,7 @@
        <PartText x="0" y="20" width="120" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_brutal" size="19" color="#FFF7EEF8">
-          <Template>%s%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+          <Template>%s%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
          </Font>
         </Text>
        </PartText>
@@ -10264,7 +10572,7 @@
        <PartText x="0" y="20" width="120" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_neon" size="22" color="#FFF7EEF8">
-          <Template>%s%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+          <Template>%s%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
          </Font>
         </Text>
        </PartText>
@@ -10273,7 +10581,7 @@
        <PartText x="0" y="20" width="120" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_wide" size="20" color="#FFF7EEF8">
-          <Template>%s%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+          <Template>%s%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
          </Font>
         </Text>
        </PartText>
@@ -10282,7 +10590,7 @@
        <PartText x="0" y="20" width="120" height="38">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="time_hairline" size="24" color="#FFF7EEF8">
-          <Template>%s%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+          <Template>%s%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
          </Font>
         </Text>
        </PartText>
@@ -10668,7 +10976,7 @@
        <PartText x="188" y="326" width="100" height="34">
         <Text align="CENTER" ellipsis="TRUE">
          <Font family="SYNC_TO_DEVICE" size="24" weight="BOLD" color="#FFF7EEF8">
-          <Template>%s%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+          <Template>%s%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
          </Font>
         </Text>
        </PartText>
@@ -11141,9 +11449,9 @@
   </ComplicationSlot>
 
   <!--
-   Your complications: battery, steps, next calendar event, weather (top left, pick your weather
-   app in Customise: Wear OS has no built-in weather default), heart rate (top right), plus two
-   a curved edge slot. Change or hide each one in Customise on the watch (tap the slot -> "Empty").
+   Your complications: battery, steps, next calendar event, and a big slot on each side (left:
+   pick your weather app in Customise, Wear OS has no built-in weather default; right: heart
+   rate). Change or hide each one in Customise on the watch (tap the slot -> "Empty").
    Hidden in always-on.
   -->
   <ComplicationSlot slotId="1" x="100" y="304" width="120" height="64" supportedTypes="SHORT_TEXT RANGED_VALUE" isCustomizable="TRUE">
@@ -11247,151 +11555,106 @@
     </PartText>
    </Complication>
   </ComplicationSlot>
-  <!-- Edge arcs on the lower left / right: empty by default -->
-  <ComplicationSlot slotId="4" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT RANGED_VALUE" isCustomizable="TRUE">
+  <!-- Sides: weather (you pick the app) and heart rate -->
+  <ComplicationSlot slotId="4" x="16" y="136" width="84" height="164" supportedTypes="SHORT_TEXT RANGED_VALUE" isCustomizable="TRUE">
    <Variant mode="AMBIENT" target="alpha" value="0" />
    <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
-   <BoundingBox x="1" y="209" width="98" height="163" />
+   <BoundingBox x="0" y="0" width="84" height="164" />
    <Complication type="SHORT_TEXT">
-    <!-- Dark band behind the text so it stays readable over photos / hour markers -->
-    <PartDraw x="0" y="0" width="450" height="450">
-     <Arc centerX="225" centerY="225" width="392" height="392" startAngle="226" endAngle="278">
-      <Stroke color="#8C000000" thickness="50" cap="ROUND" />
-     </Arc>
-    </PartDraw>
-    <PartText x="0" y="0" width="450" height="450">
-     <TextCircular centerX="225" centerY="225" width="372" height="372" startAngle="229" endAngle="275" align="CENTER" direction="CLOCKWISE" ellipsis="TRUE">
-      <Font family="SYNC_TO_DEVICE" size="26" weight="BOLD" color="#FFFFFFFF">
-       <Template>%s %s<Parameter expression="[COMPLICATION.TEXT]" /><Parameter expression="[COMPLICATION.TITLE]" /></Template>
-      </Font>
-     </TextCircular>
-    </PartText>
-   </Complication>
-   <Complication type="RANGED_VALUE">
-    <!-- Dark band behind the text so it stays readable over photos / hour markers -->
-    <PartDraw x="0" y="0" width="450" height="450">
-     <Arc centerX="225" centerY="225" width="392" height="392" startAngle="226" endAngle="278">
-      <Stroke color="#8C000000" thickness="50" cap="ROUND" />
-     </Arc>
-    </PartDraw>
-    <!-- Progress band along the bezel -->
-    <PartDraw x="0" y="0" width="450" height="450">
-     <Arc centerX="225" centerY="225" width="428" height="428" startAngle="229" endAngle="275">
-      <Stroke color="#40FFFFFF" thickness="7" cap="ROUND" />
-     </Arc>
-     <Arc centerX="225" centerY="225" width="428" height="428" startAngle="229" endAngle="275">
-      <Transform target="endAngle" value="229 + ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]) * 46" />
-      <Stroke color="#FFE0E0E0" thickness="7" cap="ROUND" />
-     </Arc>
-    </PartDraw>
-    <PartText x="0" y="0" width="450" height="450">
-     <TextCircular centerX="225" centerY="225" width="372" height="372" startAngle="229" endAngle="275" align="CENTER" direction="CLOCKWISE" ellipsis="TRUE">
-      <Font family="SYNC_TO_DEVICE" size="26" weight="BOLD" color="#FFFFFFFF">
-       <Template>%s %s<Parameter expression="[COMPLICATION.TEXT]" /><Parameter expression="[COMPLICATION.TITLE]" /></Template>
-      </Font>
-     </TextCircular>
-    </PartText>
-   </Complication>
-  </ComplicationSlot>
-  <ComplicationSlot slotId="5" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT RANGED_VALUE" isCustomizable="TRUE">
-   <Variant mode="AMBIENT" target="alpha" value="0" />
-   <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
-   <BoundingBox x="353" y="205" width="97" height="164" />
-   <Complication type="SHORT_TEXT">
-    <!-- Dark band behind the text so it stays readable over photos / hour markers -->
-    <PartDraw x="0" y="0" width="450" height="450">
-     <Arc centerX="225" centerY="225" width="392" height="392" startAngle="82" endAngle="134">
-      <Stroke color="#8C000000" thickness="50" cap="ROUND" />
-     </Arc>
-    </PartDraw>
-    <PartText x="0" y="0" width="450" height="450">
-     <TextCircular centerX="225" centerY="225" width="372" height="372" startAngle="85" endAngle="131" align="CENTER" direction="CLOCKWISE" ellipsis="TRUE">
-      <Font family="SYNC_TO_DEVICE" size="26" weight="BOLD" color="#FFFFFFFF">
-       <Template>%s %s<Parameter expression="[COMPLICATION.TEXT]" /><Parameter expression="[COMPLICATION.TITLE]" /></Template>
-      </Font>
-     </TextCircular>
-    </PartText>
-   </Complication>
-   <Complication type="RANGED_VALUE">
-    <!-- Dark band behind the text so it stays readable over photos / hour markers -->
-    <PartDraw x="0" y="0" width="450" height="450">
-     <Arc centerX="225" centerY="225" width="392" height="392" startAngle="82" endAngle="134">
-      <Stroke color="#8C000000" thickness="50" cap="ROUND" />
-     </Arc>
-    </PartDraw>
-    <!-- Progress band along the bezel -->
-    <PartDraw x="0" y="0" width="450" height="450">
-     <Arc centerX="225" centerY="225" width="428" height="428" startAngle="85" endAngle="131">
-      <Stroke color="#40FFFFFF" thickness="7" cap="ROUND" />
-     </Arc>
-     <Arc centerX="225" centerY="225" width="428" height="428" startAngle="85" endAngle="131">
-      <Transform target="endAngle" value="85 + ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]) * 46" />
-      <Stroke color="#FFE0E0E0" thickness="7" cap="ROUND" />
-     </Arc>
-    </PartDraw>
-    <PartText x="0" y="0" width="450" height="450">
-     <TextCircular centerX="225" centerY="225" width="372" height="372" startAngle="85" endAngle="131" align="CENTER" direction="CLOCKWISE" ellipsis="TRUE">
-      <Font family="SYNC_TO_DEVICE" size="26" weight="BOLD" color="#FFFFFFFF">
-       <Template>%s %s<Parameter expression="[COMPLICATION.TEXT]" /><Parameter expression="[COMPLICATION.TITLE]" /></Template>
-      </Font>
-     </TextCircular>
-    </PartText>
-   </Complication>
-  </ComplicationSlot>
-  <!-- Upper sides: weather and heart rate -->
-  <ComplicationSlot slotId="6" x="24" y="136" width="70" height="58" supportedTypes="SHORT_TEXT RANGED_VALUE" isCustomizable="TRUE">
-   <Variant mode="AMBIENT" target="alpha" value="0" />
-   <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
-   <BoundingBox x="0" y="0" width="70" height="58" />
-   <Complication type="SHORT_TEXT">
-    <PartImage x="24" y="0" width="22" height="22" tintColor="#FFE0E0E0">
+    <PartImage x="27" y="30" width="30" height="30" tintColor="#FFE0E0E0">
      <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
     </PartImage>
-    <PartText x="0" y="22" width="70" height="34">
+    <PartText x="0" y="66" width="84" height="34">
      <Text align="CENTER" ellipsis="TRUE">
-      <Font family="SYNC_TO_DEVICE" size="24" weight="BOLD" color="#FFFFFFFF">
+      <Font family="SYNC_TO_DEVICE" size="27" weight="BOLD" color="#FFFFFFFF">
        <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+      </Font>
+     </Text>
+    </PartText>
+    <PartText x="0" y="100" width="84" height="24">
+     <Text align="CENTER" ellipsis="TRUE">
+      <Font family="SYNC_TO_DEVICE" size="17" weight="NORMAL" color="#FFBDBDBD">
+       <Template>%s<Parameter expression="[COMPLICATION.TITLE]" /></Template>
       </Font>
      </Text>
     </PartText>
    </Complication>
    <Complication type="RANGED_VALUE">
-    <PartImage x="24" y="0" width="22" height="22" tintColor="#FFE0E0E0">
+    <PartDraw x="14" y="18" width="56" height="56">
+     <Arc centerX="28" centerY="28" width="50" height="50" startAngle="0" endAngle="360">
+      <Stroke color="#40FFFFFF" thickness="5" />
+     </Arc>
+     <Arc centerX="28" centerY="28" width="50" height="50" startAngle="0" endAngle="360">
+      <Transform target="endAngle" value="([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]) * 360" />
+      <Stroke color="#FFE0E0E0" thickness="5" cap="ROUND" />
+     </Arc>
+    </PartDraw>
+    <PartImage x="29" y="33" width="26" height="26" tintColor="#FFE0E0E0">
      <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
     </PartImage>
-    <PartText x="0" y="22" width="70" height="34">
+    <PartText x="0" y="78" width="84" height="34">
      <Text align="CENTER" ellipsis="TRUE">
-      <Font family="SYNC_TO_DEVICE" size="24" weight="BOLD" color="#FFFFFFFF">
+      <Font family="SYNC_TO_DEVICE" size="27" weight="BOLD" color="#FFFFFFFF">
        <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+      </Font>
+     </Text>
+    </PartText>
+    <PartText x="0" y="112" width="84" height="24">
+     <Text align="CENTER" ellipsis="TRUE">
+      <Font family="SYNC_TO_DEVICE" size="17" weight="NORMAL" color="#FFBDBDBD">
+       <Template>%s<Parameter expression="[COMPLICATION.TITLE]" /></Template>
       </Font>
      </Text>
     </PartText>
    </Complication>
   </ComplicationSlot>
-  <ComplicationSlot slotId="7" x="356" y="136" width="70" height="58" supportedTypes="SHORT_TEXT RANGED_VALUE" isCustomizable="TRUE">
+  <ComplicationSlot slotId="5" x="350" y="136" width="84" height="164" supportedTypes="SHORT_TEXT RANGED_VALUE" isCustomizable="TRUE">
    <Variant mode="AMBIENT" target="alpha" value="0" />
    <DefaultProviderPolicy defaultSystemProvider="HEART_RATE" defaultSystemProviderType="SHORT_TEXT" />
-   <BoundingBox x="0" y="0" width="70" height="58" />
+   <BoundingBox x="0" y="0" width="84" height="164" />
    <Complication type="SHORT_TEXT">
-    <PartImage x="24" y="0" width="22" height="22" tintColor="#FFE0E0E0">
+    <PartImage x="27" y="30" width="30" height="30" tintColor="#FFE0E0E0">
      <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
     </PartImage>
-    <PartText x="0" y="22" width="70" height="34">
+    <PartText x="0" y="66" width="84" height="34">
      <Text align="CENTER" ellipsis="TRUE">
-      <Font family="SYNC_TO_DEVICE" size="24" weight="BOLD" color="#FFFFFFFF">
+      <Font family="SYNC_TO_DEVICE" size="27" weight="BOLD" color="#FFFFFFFF">
        <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+      </Font>
+     </Text>
+    </PartText>
+    <PartText x="0" y="100" width="84" height="24">
+     <Text align="CENTER" ellipsis="TRUE">
+      <Font family="SYNC_TO_DEVICE" size="17" weight="NORMAL" color="#FFBDBDBD">
+       <Template>%s<Parameter expression="[COMPLICATION.TITLE]" /></Template>
       </Font>
      </Text>
     </PartText>
    </Complication>
    <Complication type="RANGED_VALUE">
-    <PartImage x="24" y="0" width="22" height="22" tintColor="#FFE0E0E0">
+    <PartDraw x="14" y="18" width="56" height="56">
+     <Arc centerX="28" centerY="28" width="50" height="50" startAngle="0" endAngle="360">
+      <Stroke color="#40FFFFFF" thickness="5" />
+     </Arc>
+     <Arc centerX="28" centerY="28" width="50" height="50" startAngle="0" endAngle="360">
+      <Transform target="endAngle" value="([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]) * 360" />
+      <Stroke color="#FFE0E0E0" thickness="5" cap="ROUND" />
+     </Arc>
+    </PartDraw>
+    <PartImage x="29" y="33" width="26" height="26" tintColor="#FFE0E0E0">
      <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
     </PartImage>
-    <PartText x="0" y="22" width="70" height="34">
+    <PartText x="0" y="78" width="84" height="34">
      <Text align="CENTER" ellipsis="TRUE">
-      <Font family="SYNC_TO_DEVICE" size="24" weight="BOLD" color="#FFFFFFFF">
+      <Font family="SYNC_TO_DEVICE" size="27" weight="BOLD" color="#FFFFFFFF">
        <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+      </Font>
+     </Text>
+    </PartText>
+    <PartText x="0" y="112" width="84" height="24">
+     <Text align="CENTER" ellipsis="TRUE">
+      <Font family="SYNC_TO_DEVICE" size="17" weight="NORMAL" color="#FFBDBDBD">
+       <Template>%s<Parameter expression="[COMPLICATION.TITLE]" /></Template>
       </Font>
      </Text>
     </PartText>

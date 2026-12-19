@@ -13,7 +13,7 @@ Everything style-dependent is therefore drawn inside the glucose complication sl
 the whole screen and sits at the bottom of the Scene.
 
 WFF rules this layout depends on:
-  - ComplicationSlots must sit outside Conditions (max 8 slots)
+  - ComplicationSlots must sit outside Conditions (max 8 slots; GlucoFace uses 6)
   - every supported complication type needs a <Complication> block
 """
 import math
@@ -597,6 +597,12 @@ time_layer = "<!-- Digital time: font, in the accent (digital) and font (analog 
     for b in own_or_fixed(f"digital{f}", all_of(is_("clockStyle", 0), is_("timeFont", f)),
                           lambda a, b_, c, fam=fam, big=big: time_text(200, 108, fam, big, a))
 ] + [
+    # Orbit and Orbit · dots: the hour travels on a 112 px orbit, which ran through the ends of
+    # the time. Smaller time there, so it sits inside the orbit.
+    (f"hybridOrbit{f}", all_of(is_("clockStyle", 2), is_("timeFont", f), f"({FIELD['handStyle']} == 7 || {FIELD['handStyle']} == 8)"),
+     time_text(220, 60, fam, round(small * 0.78), "#FFE0E0E0"))
+    for f, (fam, _, small) in enumerate(TIME_FONTS)
+] + [
     (f"hybrid{f}", all_of(is_("clockStyle", 2), is_("timeFont", f)), time_text(222, 64, fam, small, "#FFE0E0E0"))
     for f, (fam, _, small) in enumerate(TIME_FONTS)
 ] + [("analogOnly", is_("clockStyle", 1), NOTHING)], default=DEFAULT_TIME)
@@ -688,11 +694,14 @@ night = "<!-- Night mode: dark veil between the chosen hours (always-on is dim a
 
 # ------------------------------------------------------------------ face-drawn items
 # Design "Complications in GlucoFace style": battery, steps, heart rate and weather drawn by the
-# face itself, in the GlucoFace text font and accent, at the spots of slots 6 / 7 (upper sides)
-# and 1 / 2 (lower). Item 0 leaves the spot to the slot's own app complication. Uses only data
-# the watch already has (no extra sensor work).
+# face itself, in the GlucoFace text font and accent, in the middle of side slots 4 / 5 and on
+# slots 1 / 2 (lower), exactly where those slots draw, so with the slot set to Empty nothing
+# overlaps. Item 0 leaves the spot to the slot's own app complication. Uses only data the watch
+# already has (no extra sensor work).
+SIDE_W, SIDE_H, SIDE_Y = 84, 164, 136          # side slots 4 / 5 (2.9.1: were 4 + 6 and 5 + 7)
+SIDE_X = {"left": 16, "right": 450 - 16 - 84}
 ITEM_SPOTS = [  # (field, x, y, w, h)
-    ("itemTL", 24, 136, 70, 58), ("itemTR", 356, 136, 70, 58),
+    ("itemTL", SIDE_X["left"], SIDE_Y + 50, SIDE_W, 64), ("itemTR", SIDE_X["right"], SIDE_Y + 50, SIDE_W, 64),
     ("itemBL", 100, 304, 120, 64), ("itemBR", 230, 304, 120, 64),
 ]
 DOT_ICONS = {  # 5 x 5 dot matrix, like the phone app's icons
@@ -702,7 +711,7 @@ DOT_ICONS = {  # 5 x 5 dot matrix, like the phone app's icons
     4: [".....", ".XX..", "XXXX.", "XXXXX", "....."],   # weather: cloud
 }
 ITEM_TEXT = {1: "[BATTERY_PERCENT]", 2: "[STEP_COUNT]", 3: "[HEART_RATE]", 4: "[WEATHER.TEMPERATURE]"}
-ITEM_SUFFIX = {1: "%", 2: "", 3: "", 4: "°"}
+ITEM_SUFFIX = {1: "%%", 2: "", 3: "", 4: "°"}  # Template is printf-style: a lone % prints "Error"
 ITEM_BAR = {1: "[BATTERY_PERCENT]", 2: "clamp([STEP_PERCENT], 0, 100)"}
 TEXT_LIGHT = "#FFF7EEF8"
 
@@ -776,7 +785,7 @@ chg_base = "\n".join([
     fixed_text(85, 92, 280, 30, 22, "#FFBB99B5", "%s %s %s", ["[DAY_OF_WEEK_S]", "[DAY]", "[MONTH_S]"]),
     fixed_text(75, 274, 300, 28, 20, TEXT_LIGHT, "%s", ["[COMPLICATION.TITLE]"], weight="NORMAL"),
     f'<PartDraw x="0" y="0" width="{W}" height="{W}">\n{dot_icon(1, 166, 334, "#FFE0B0FF")}\n</PartDraw>',
-    fixed_text(188, 326, 100, 34, 24, TEXT_LIGHT, "%s%%".replace("%%", "%"), ["[BATTERY_PERCENT]"]),
+    fixed_text(188, 326, 100, 34, 24, TEXT_LIGHT, "%s%%", ["[BATTERY_PERCENT]"]),
 ])
 chg_glucose = []
 for t, pal in enumerate(GLUCOSE_COLORS):
@@ -916,103 +925,71 @@ calendar_slot = '''<ComplicationSlot slotId="3" x="90" y="370" width="270" heigh
   </Complication>
 </ComplicationSlot>'''
 
-def arc_slot(slot_id, side):
+def side_slot(slot_id, side, provider, ptype):
     """
-    Edge complication that follows the bezel (like Samsung's own faces): readable curved text
-    plus, for ranged values (battery, steps goal...), a thin progress band along the edge.
-    side = "left" (centred on 9 o'clock) or "right" (3 o'clock). Empty until the user picks a
-    data source. Angles: 0 = 12 o'clock, clockwise.
+    Big side complication (2.9.1: replaces the edge arc + small upper slot on each side): a ring
+    with the icon for ranged values (battery, goals...), else the icon; the value big under it and
+    the title under that. Content sits in the middle of the box, where the face's own items go.
     """
-    # Lower part of each side: the upper sides hold the weather / heart-rate slots
-    centre = 252 if side == "left" else 108
-    span = 46                       # degrees covered by text and band
-    a0, a1 = centre - span // 2, centre + span // 2
-    r_out, r_in = 224, 168
-    pts = [(C + r * math.sin(math.radians(a)), C - r * math.cos(math.radians(a)))
-           for r in (r_in, r_out) for a in range(a0, a1 + 1, 5)]
-    bx0, by0 = int(min(p[0] for p in pts)), int(min(p[1] for p in pts))
-    bx1, by1 = int(max(p[0] for p in pts)) + 1, int(max(p[1] for p in pts)) + 1
-    band = f'''<!-- Dark band behind the text so it stays readable over photos / hour markers -->
-<PartDraw x="0" y="0" width="{W}" height="{W}">
-  <Arc centerX="{C}" centerY="{C}" width="{2 * 196}" height="{2 * 196}" startAngle="{a0 - 3}" endAngle="{a1 + 3}">
-    <Stroke color="#8C000000" thickness="50" cap="ROUND" />
-  </Arc>
-</PartDraw>'''
-    def curved_text(template, params, size=26, color="#FFFFFFFF"):
-        p = "".join(f'<Parameter expression="{e}" />' for e in params)
-        return f'''<PartText x="0" y="0" width="{W}" height="{W}">
-  <TextCircular centerX="{C}" centerY="{C}" width="{2 * 186}" height="{2 * 186}" startAngle="{a0}" endAngle="{a1}" align="CENTER" direction="CLOCKWISE" ellipsis="TRUE">
-    <Font family="SYNC_TO_DEVICE" size="{size}" weight="BOLD" color="{color}">
-      <Template>{template}{p}</Template>
-    </Font>
-  </TextCircular>
-</PartText>'''
+    w, h, x = SIDE_W, SIDE_H, SIDE_X[side]
     frac = f"({V} - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN])"
-    progress = f'''<!-- Progress band along the bezel -->
-<PartDraw x="0" y="0" width="{W}" height="{W}">
-  <Arc centerX="{C}" centerY="{C}" width="{2 * 214}" height="{2 * 214}" startAngle="{a0}" endAngle="{a1}">
-    <Stroke color="#40FFFFFF" thickness="7" cap="ROUND" />
-  </Arc>
-  <Arc centerX="{C}" centerY="{C}" width="{2 * 214}" height="{2 * 214}" startAngle="{a0}" endAngle="{a1}">
-    <Transform target="endAngle" value="{a0} + {frac} * {span}" />
-    <Stroke color="{NEUTRAL}" thickness="7" cap="ROUND" />
-  </Arc>
-</PartDraw>'''
-    return f'''<ComplicationSlot slotId="{slot_id}" x="0" y="0" width="{W}" height="{W}" supportedTypes="SHORT_TEXT RANGED_VALUE" isCustomizable="TRUE">
-  <Variant mode="AMBIENT" target="alpha" value="0" />
-  <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
-  <BoundingBox x="{bx0}" y="{by0}" width="{bx1 - bx0}" height="{by1 - by0}" />
-  <Complication type="SHORT_TEXT">
-{ind(band, 4)}
-{ind(curved_text("%s %s", ["[COMPLICATION.TEXT]", "[COMPLICATION.TITLE]"]), 4)}
-  </Complication>
-  <Complication type="RANGED_VALUE">
-{ind(band, 4)}
-{ind(progress, 4)}
-{ind(curved_text("%s %s", ["[COMPLICATION.TEXT]", "[COMPLICATION.TITLE]"]), 4)}
-  </Complication>
-</ComplicationSlot>'''
-
-def compact_slot(slot_id, x, provider, ptype):
-    """Small icon + value slot at the upper sides (10 and 2 o'clock): weather, heart rate."""
-    w, h = 70, 58
-    def body(t):
-        return f'''  <Complication type="{t}">
-    <PartImage x="{(w - 22) // 2}" y="0" width="22" height="22" tintColor="{NEUTRAL}">
-      <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
-    </PartImage>
-    <PartText x="0" y="22" width="{w}" height="34">
+    def words(y_text):
+        return f'''    <PartText x="0" y="{y_text}" width="{w}" height="34">
       <Text align="CENTER" ellipsis="TRUE">
-        <Font family="SYNC_TO_DEVICE" size="24" weight="BOLD" color="#FFFFFFFF">
+        <Font family="SYNC_TO_DEVICE" size="27" weight="BOLD" color="#FFFFFFFF">
           <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
         </Font>
       </Text>
     </PartText>
-  </Complication>'''
-    policy = (f'defaultSystemProvider="{provider}" defaultSystemProviderType="{ptype}"')
-    return f'''<ComplicationSlot slotId="{slot_id}" x="{x}" y="136" width="{w}" height="{h}" supportedTypes="SHORT_TEXT RANGED_VALUE" isCustomizable="TRUE">
+    <PartText x="0" y="{y_text + 34}" width="{w}" height="24">
+      <Text align="CENTER" ellipsis="TRUE">
+        <Font family="SYNC_TO_DEVICE" size="17" weight="NORMAL" color="#FFBDBDBD">
+          <Template>%s<Parameter expression="[COMPLICATION.TITLE]" /></Template>
+        </Font>
+      </Text>
+    </PartText>'''
+    rx = (w - 56) // 2
+    ring = f'''    <PartDraw x="{rx}" y="18" width="56" height="56">
+      <Arc centerX="28" centerY="28" width="50" height="50" startAngle="0" endAngle="360">
+        <Stroke color="#40FFFFFF" thickness="5" />
+      </Arc>
+      <Arc centerX="28" centerY="28" width="50" height="50" startAngle="0" endAngle="360">
+        <Transform target="endAngle" value="{frac} * 360" />
+        <Stroke color="{NEUTRAL}" thickness="5" cap="ROUND" />
+      </Arc>
+    </PartDraw>
+    <PartImage x="{(w - 26) // 2}" y="33" width="26" height="26" tintColor="{NEUTRAL}">
+      <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+    </PartImage>'''
+    icon = f'''    <PartImage x="{(w - 30) // 2}" y="30" width="30" height="30" tintColor="{NEUTRAL}">
+      <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+    </PartImage>'''
+    return f'''<ComplicationSlot slotId="{slot_id}" x="{x}" y="{SIDE_Y}" width="{w}" height="{h}" supportedTypes="SHORT_TEXT RANGED_VALUE" isCustomizable="TRUE">
   <Variant mode="AMBIENT" target="alpha" value="0" />
-  <DefaultProviderPolicy {policy} />
+  <DefaultProviderPolicy defaultSystemProvider="{provider}" defaultSystemProviderType="{ptype}" />
   <BoundingBox x="0" y="0" width="{w}" height="{h}" />
-{body("SHORT_TEXT")}
-{body("RANGED_VALUE")}
+  <Complication type="SHORT_TEXT">
+{icon}
+{words(66)}
+  </Complication>
+  <Complication type="RANGED_VALUE">
+{ring}
+{words(78)}
+  </Complication>
 </ComplicationSlot>'''
 
 extras = f'''<!--
-  Your complications: battery, steps, next calendar event, weather (top left, pick your weather
-  app in Customise: Wear OS has no built-in weather default), heart rate (top right), plus two
-  a curved edge slot. Change or hide each one in Customise on the watch (tap the slot -> "Empty").
+  Your complications: battery, steps, next calendar event, and a big slot on each side (left:
+  pick your weather app in Customise, Wear OS has no built-in weather default; right: heart
+  rate). Change or hide each one in Customise on the watch (tap the slot -> "Empty").
   Hidden in always-on.
 -->
 {small_slot(1, 100, "WATCH_BATTERY", "RANGED_VALUE")}
 {small_slot(2, 230, "STEP_COUNT", "SHORT_TEXT")}
 {calendar_slot}
-<!-- Edge arcs on the lower left / right: empty by default -->
-{arc_slot(4, "left")}
-{arc_slot(5, "right")}
-<!-- Upper sides: weather and heart rate -->
-{compact_slot(6, 24, "EMPTY", "SHORT_TEXT")}
-{compact_slot(7, 356, "HEART_RATE", "SHORT_TEXT")}'''
+<!-- Sides: weather (you pick the app) and heart rate -->
+{side_slot(4, "left", "EMPTY", "SHORT_TEXT")}
+{side_slot(5, "right", "HEART_RATE", "SHORT_TEXT")}'''
 
 xml = f'''<?xml version="1.0" encoding="utf-8"?>
 <!--
@@ -1025,8 +1002,8 @@ xml = f'''<?xml version="1.0" encoding="utf-8"?>
   The look is set in the phone app (Watch face builder) and arrives with the glucose data.
 
   Slots:  0 glucose + whole look (GlucoFace app, full screen)   1 battery   2 steps
-          3 next calendar event   4 / 5 left / right edge arcs (empty)
-          6 top left (weather, you pick the app)   7 top right (heart rate)
+          3 next calendar event   4 left side (weather, you pick the app)   5 right side (heart rate)
+          (2.9.1 merged the old edge arcs 4 / 5 with the small upper slots 6 / 7.)
   Background photo: picked in the watch face editor (PhotosConfiguration "bgPhotos"), else bg_photo (set by the phone app).
   Inside slot 0 (2.9): the corner items the face draws itself (battery / steps / heart / weather,
   style digits itemTL..itemBR) and the charging face ([BATTERY_CHARGING_STATUS], unless

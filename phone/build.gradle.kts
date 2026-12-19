@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.util.zip.ZipFile
 
 plugins {
     alias(libs.plugins.android.application)
@@ -77,6 +78,15 @@ val bundleWearApk = tasks.register<Sync>("bundleWearApk") {
         val dir = wearApkDir.get().asFile
         check(File(dir, "glucoface_wear.apk").isFile) {
             "No watch app APK in wear/build/outputs/apk/release: run .\\gradlew :wear:assembleRelease and check its errors"
+        }
+        // The phone finds the watch app by its capability (wear res/values/wear.xml). 2.9 shipped
+        // without it (the resource shrinker dropped it): no updates, photo or Force update.
+        val arsc = ZipFile(File(dir, "glucoface_wear.apk")).use { zip ->
+            zip.getInputStream(zip.getEntry("resources.arsc")).readBytes()
+        }
+        check(String(arsc, Charsets.ISO_8859_1).contains("glucoface_watch_app") ||
+            String(arsc, Charsets.UTF_16LE).contains("glucoface_watch_app")) {
+            "The watch app APK lost android_wear_capabilities (glucoface_watch_app): keep it in wear/src/main/res/raw/glucoface_keep.xml"
         }
         File(dir, "glucoface_wear.version").writeText(versionCode)
     }

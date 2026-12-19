@@ -41,7 +41,7 @@ object FirstLaunchSheet {
                 LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)).apply { gravity = Gravity.CENTER_HORIZONTAL })
             addView(ui.title(tr("Pair your watch")))
             addView(ui.text(
-                tr("GlucoFace needs its small watch app on your Galaxy Watch. Install it once over Wi-Fi; after that this phone keeps the watch app and face up to date by itself."),
+                tr("GlucoFace needs its small watch app on your watch. Install it once over Wi-Fi; after that this phone keeps the watch app and face up to date by itself."),
                 15f, color = Pal.MUTED,
             ))
             addView(ui.primary(tr("Set up my watch"), "face") {

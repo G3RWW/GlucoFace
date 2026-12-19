@@ -92,14 +92,17 @@ class DataPage(host: MainActivity) : Page(host) {
         add(ui.column(10).apply {
             addView(ui.h2(tr("Language")))
             val current = AppCompatDelegate.getApplicationLocales()[0]?.language ?: ""
-            val row = ui.row(8)
             // Language names in their own language, so anyone can find theirs.
-            for ((tag, name) in listOf("" to tr("Auto"), "en" to "English", "lt" to "Lietuvių", "ru" to "Русский")) {
-                val chip = ui.chip(name) { setLanguage(tag) }
-                ui.setChip(chip, tag == current)
-                row.addView(chip, ui.weight())
+            // Two per row: four in one row broke the names ("ENGLIS H") on normal phones.
+            listOf("" to tr("Auto"), "en" to "English", "lt" to "Lietuvių", "ru" to "Русский").chunked(2).forEach { pair ->
+                val row = ui.row(8)
+                for ((tag, name) in pair) {
+                    val chip = ui.chip(name) { setLanguage(tag) }.apply { isSingleLine = true }
+                    ui.setChip(chip, tag == current)
+                    row.addView(chip, ui.weight())
+                }
+                addView(row)
             }
-            addView(row)
         })
         add(ui.column(8).apply {
             addView(ui.h2(tr("About")))
