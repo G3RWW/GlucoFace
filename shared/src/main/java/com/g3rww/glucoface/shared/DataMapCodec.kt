@@ -61,6 +61,7 @@ object DataMapCodec {
         w.putBoolean(DataPaths.KEY_QUIET_CHARGING, s.quietCharging)
         w.putBoolean(DataPaths.KEY_URGENT_CHARGING, s.urgentWhileCharging)
         w.putLong(DataPaths.KEY_ALERT_SCREEN_SEC, s.alertScreenSec.toLong())
+        w.putLong(DataPaths.KEY_THEME, s.theme.toLong())
     }
 
     fun readSettings(r: KeyValueReader): GlucoseSettings {
@@ -85,6 +86,7 @@ object DataMapCodec {
             quietCharging = r.getBoolean(DataPaths.KEY_QUIET_CHARGING, d.quietCharging),
             urgentWhileCharging = r.getBoolean(DataPaths.KEY_URGENT_CHARGING, d.urgentWhileCharging),
             alertScreenSec = r.getLong(DataPaths.KEY_ALERT_SCREEN_SEC, d.alertScreenSec.toLong()).toInt().coerceIn(15, 600),
+            theme = r.getLong(DataPaths.KEY_THEME, d.theme.toLong()).toInt().takeIf { it in AppTheme.ALL } ?: d.theme,
         )
     }
 }

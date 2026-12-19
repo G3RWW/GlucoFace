@@ -8,4 +8,6 @@
     <color name="star">#FF5CE1FF</color>
     <color name="star_text">#FFF7EEF8</color>
     <color name="muted">#FFBB99B5</color>
+    <color name="dawn_bg">#FFF7EDF0</color>
+    <color name="orrery_white_bg">#FFF5F4F0</color>
 </resources>

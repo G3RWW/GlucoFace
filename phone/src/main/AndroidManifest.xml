@@ -37,6 +37,41 @@
             </intent-filter>
         </receiver>
 
+        <!-- Home-screen widgets (3.0): small 2x1, medium 2x2, wide 4x2. -->
+        <receiver
+            android:name=".widget.GlucoseWidgetSmall"
+            android:label="@string/widget_small_label"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_glucose_small" />
+        </receiver>
+        <receiver
+            android:name=".widget.GlucoseWidgetMedium"
+            android:label="@string/widget_medium_label"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_glucose_medium" />
+        </receiver>
+        <receiver
+            android:name=".widget.GlucoseWidgetWide"
+            android:label="@string/widget_wide_label"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_glucose_wide" />
+        </receiver>
+
         <!-- Stores the language picked in the app (Data → Language) on Android 12 and older;
              Android 13+ keeps it as the system's per-app language. -->
         <service

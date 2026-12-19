@@ -1,6 +1,7 @@
 package com.g3rww.glucoface.ui
 
 import android.net.Uri
+import android.view.Gravity
 import android.view.View
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -15,6 +16,7 @@ import com.g3rww.glucoface.shared.GlucoseFormat
 import com.g3rww.glucoface.shared.GlucoseUnit
 import com.g3rww.glucoface.shared.i18n.tr
 import com.g3rww.glucoface.sync.WearSync
+import com.g3rww.glucoface.shared.AppTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -44,7 +46,7 @@ class DataPage(host: MainActivity) : Page(host) {
     private var shownUnit = GlucoseUnit.MMOL
 
     private val batteryGraph = BatteryGraphView(host).apply { hours = 72 }
-    private val batteryInfo = ui.text("", 13f, color = Pal.MUTED)
+    private val batteryInfo = ui.text("", 13f, color = Pal.WIN_MUTED)
     private val about = ui.text("", 13f, color = Pal.MUTED)
 
     private val exportLauncher = host.registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -79,8 +81,8 @@ class DataPage(host: MainActivity) : Page(host) {
         })
         add(ui.primary(tr("Save and send to watch"), "out") { save() })
 
-        add(ui.card().apply {
-            addView(ui.h2(tr("Watch battery · 3 days")))
+        add(ui.window().apply {
+            addView(ui.label(tr("Watch battery · 3 days"), 12f, Pal.WIN_MUTED, bold = true))
             addView(batteryGraph, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ui.dp(100)))
             addView(batteryInfo)
         })
@@ -89,6 +91,7 @@ class DataPage(host: MainActivity) : Page(host) {
             ui.outline(tr("Export")) { exportLauncher.launch("glucoface-settings.json") },
             ui.outline(tr("Import")) { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
         ))
+        add(themePicker())
         add(ui.column(10).apply {
             addView(ui.h2(tr("Language")))
             val current = AppCompatDelegate.getApplicationLocales()[0]?.language ?: ""
@@ -110,6 +113,50 @@ class DataPage(host: MainActivity) : Page(host) {
             addView(ui.outline(tr("Check for updates"), "sync") { host.checkForUpdateNow() })
         })
         load()
+    }
+
+    /**
+     * Design "Theme picker (Data page)": Auto, Cosmic, Dawn, Orrery black and white, three per
+     * row, each with a small picture of the look. The watch app and the widget follow.
+     */
+    private fun themePicker(): View = ui.column(10).apply {
+        addView(ui.h2(tr("Theme")))
+        val current = store.settings().theme
+        val names = listOf(
+            AppTheme.AUTO to tr("Auto"), AppTheme.COSMIC to tr("Cosmic"), AppTheme.DAWN to tr("Dawn"),
+            AppTheme.ORRERY_BLACK to tr("Orrery ●"), AppTheme.ORRERY_WHITE to tr("Orrery ○"),
+        )
+        names.chunked(3).forEach { row ->
+            addView(ui.row(10).apply {
+                gravity = Gravity.TOP
+                for ((t, name) in row) addView(themeCell(t, name, t == current), ui.weight())
+                repeat(3 - row.size) { addView(View(host), ui.weight()) }
+            })
+        }
+        addView(ui.text(tr("The watch app follows: Dawn and Orrery stay on a black background there (OLED); alerts, charging and always-on stay black. Home-screen widgets follow too."), 13f, color = Pal.MUTED))
+    }
+
+    private fun themeCell(theme: Int, name: String, selected: Boolean): View = LinearLayout(host).apply {
+        orientation = LinearLayout.VERTICAL
+        background = ui.box(if (selected) Pal.ACCENT else Pal.LINE, 0, 2f)
+        setPadding(ui.dp(2), ui.dp(2), ui.dp(2), ui.dp(2))
+        addView(ThemeSwatch(host, theme), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ui.dp(64)))
+        addView(ui.label(name, 11f, if (selected) Pal.ON_ACCENT else Pal.MUTED, bold = true).apply {
+            gravity = Gravity.CENTER
+            isSingleLine = true
+            setPadding(0, ui.dp(8), 0, ui.dp(8))
+            if (selected) setBackgroundColor(Pal.ACCENT)
+        }, ui.matchWrap())
+        contentDescription = name
+        isClickable = true
+        isFocusable = true
+        Motion.pressable(this)
+        setOnClickListener { if (!selected) chooseTheme(theme) }
+    }
+
+    private fun chooseTheme(theme: Int) {
+        host.applySettings(store.settings().copy(theme = theme)) // saves, sends to the watch, redraws widgets
+        host.recreate()
     }
 
     /** Per-app language (AppCompat stores it and restarts the screen in the new language). */

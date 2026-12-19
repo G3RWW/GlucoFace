@@ -26,6 +26,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.res.ResourcesCompat
 import com.g3rww.glucoface.R
+import com.g3rww.glucoface.shared.AppTheme
 import com.g3rww.glucoface.alert.GlucoseAlerts
 import com.g3rww.glucoface.shared.PrefsStore
 
@@ -39,6 +40,9 @@ import com.g3rww.glucoface.shared.PrefsStore
  * inside the 318 px square), so a long value never pushes buttons off the screen.
  */
 class WatchUi(private val activity: Activity) {
+    init {
+        W.apply(PrefsStore(activity).settings().theme)
+    }
 
     val context: Context get() = activity
     val size: Int = activity.resources.displayMetrics.let { minOf(it.widthPixels, it.heightPixels) }
@@ -231,19 +235,40 @@ class Pressable(private val ui: WatchUi, label: String, private val filled: Bool
 class Starfield(context: Context) : Drawable() {
     private val glow = Paint(Paint.ANTI_ALIAS_FLAG)
     private val star = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x80F7EEF8.toInt() }
+    private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
 
     override fun draw(canvas: Canvas) {
         val b = bounds
         val w = b.width().toFloat()
         val h = b.height().toFloat()
         canvas.drawColor(W.BG)
-        glow.shader = RadialGradient(w / 2f, 0f, w * 0.7f, 0x8C59285C.toInt(), 0, Shader.TileMode.CLAMP)
+        val s = w / 450f
+        if (W.orrery) {
+            // Orrery: thin orbits round a sun above the screen, three planets, fine star dust.
+            line.strokeWidth = s.coerceAtLeast(1f)
+            for ((r, a) in listOf(120f to 0x4D, 170f to 0x38, 225f to 0x26)) {
+                line.color = (a shl 24) or 0xFFFFFF
+                canvas.drawCircle(225f * s, -60f * s, r * s, line)
+            }
+            star.color = 0xFFFFFFFF.toInt()
+            for ((r, an, pr) in listOf(Triple(120f, 70.0, 3f), Triple(170f, 115.0, 4f), Triple(225f, 60.0, 2.5f))) {
+                val rad = Math.toRadians(an)
+                canvas.drawCircle((225f + r * Math.cos(rad).toFloat()) * s, (-60f + r * Math.sin(rad).toFloat()) * s, pr * s, star)
+            }
+            val rnd = java.util.Random(5)
+            repeat(140) {
+                star.color = ((intArrayOf(0x33, 0x59, 0x8C)[rnd.nextInt(3)]) shl 24) or 0xFFFFFF
+                canvas.drawCircle(rnd.nextFloat() * w, rnd.nextFloat() * h, (0.5f + rnd.nextFloat() * 0.5f) * s.coerceAtLeast(1f), star)
+            }
+            return
+        }
+        glow.shader = RadialGradient(w / 2f, 0f, w * 0.7f, W.GLOW, 0, Shader.TileMode.CLAMP)
         canvas.save()
         canvas.scale(1f, 0.45f, w / 2f, 0f)
         canvas.drawCircle(w / 2f, 0f, w * 0.7f, glow)
         canvas.restore()
         // Tiled like the design (131 x 149 cells, offset 17 / 23), scaled to the screen.
-        val s = w / 450f
+        star.color = 0x80F7EEF8.toInt()
         val r = 1f * s.coerceAtLeast(1f)
         var y = 23f * s
         while (y < h) {
@@ -262,14 +287,29 @@ class Starfield(context: Context) : Drawable() {
     override fun getOpacity() = PixelFormat.OPAQUE
 }
 
-/** Watch palette: glucose colours as on the phone and face; lilac only on things you press. */
+/**
+ * Watch palette: glucose colours as on the phone and face; the accent ([LILAC]) only on things
+ * you press. The phone's theme (3.0, design "Watch app follows the theme") sets the accent and
+ * the starfield's glow or orrery art; the background stays black in every theme (OLED).
+ */
 object W {
     const val BG = 0xFF000000.toInt()
     const val TEXT = 0xFFF7EEF8.toInt()
     const val MUTED = 0xFFBB99B5.toInt()
     const val LINE = 0xFF8E6C9E.toInt()
-    const val LILAC = 0xFFE0B0FF.toInt()
+    @JvmField var LILAC = 0xFFE0B0FF.toInt()
+    @JvmField var GLOW = 0x8C59285C.toInt()
+    @JvmField var orrery = false
     const val DOT_OFF = 0xFF5A3D6B.toInt()
+
+    /** Auto is Cosmic here: the watch is always dark. */
+    fun apply(theme: Int) {
+        when (AppTheme.resolve(theme, systemDark = true)) {
+            AppTheme.DAWN -> { LILAC = 0xFFFFB38A.toInt(); GLOW = 0x8CC8704F.toInt(); orrery = false }
+            AppTheme.ORRERY_BLACK, AppTheme.ORRERY_WHITE -> { LILAC = 0xFFFFFFFF.toInt(); GLOW = 0; orrery = true }
+            else -> { LILAC = 0xFFE0B0FF.toInt(); GLOW = 0x8C59285C.toInt(); orrery = false }
+        }
+    }
     const val LOW = 0xFFFF3B5C.toInt()
     const val IN_RANGE = 0xFF5CE1FF.toInt()
     const val HIGH = 0xFFFFD43B.toInt()
