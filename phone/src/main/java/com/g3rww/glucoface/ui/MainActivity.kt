@@ -24,6 +24,8 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import com.g3rww.glucoface.R
+import com.g3rww.glucoface.shared.AppTheme
+import com.g3rww.glucoface.widget.GlucoseWidget
 import com.g3rww.glucoface.shared.DataPaths
 import com.g3rww.glucoface.shared.DataSource
 import com.g3rww.glucoface.shared.GlucoseHistory
@@ -69,12 +71,25 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        store = PrefsStore(this)
+        // Theme first (Data → Theme): colours and the Material dialogs' look. Auto follows the
+        // phone's dark mode; Android recreates the screen when that changes.
+        Pal.apply(this, store.settings().theme)
+        setTheme(when (Pal.theme) {
+            AppTheme.DAWN -> R.style.Theme_GlucoFace_Dawn
+            AppTheme.ORRERY_BLACK -> R.style.Theme_GlucoFace_OrreryBlack
+            AppTheme.ORRERY_WHITE -> R.style.Theme_GlucoFace_OrreryWhite
+            else -> R.style.Theme_GlucoFace
+        })
         super.onCreate(savedInstanceState)
         // Language picked in the app (Data → Language); null follows the phone.
         I18n.override = AppCompatDelegate.getApplicationLocales()[0]?.language
         WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = Pal.light
+            isAppearanceLightNavigationBars = Pal.light
+        }
         ui = Ui(this)
-        store = PrefsStore(this)
 
         val root = FrameLayout(this).apply { setBackgroundColor(Pal.BG) }
         root.addView(StarfieldView(this), FrameLayout.LayoutParams(MATCH, MATCH))
@@ -199,7 +214,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
         bar.orientation = LinearLayout.HORIZONTAL
-        bar.setBackgroundColor(0xFF12041C.toInt()) // opaque: the page behind showed through in 2.9
+        bar.setBackgroundColor(Pal.BG) // opaque: the page behind showed through in 2.9
         bar.isClickable = true // don't let taps fall through to the page
         listOf("home" to tr("HOME"), "face" to tr("FACE"), "alerts" to tr("ALERTS"), "data" to tr("DATA")).forEachIndexed { i, (icon, label) ->
             val tab = TabView(icon, label)
@@ -297,6 +312,7 @@ class MainActivity : AppCompatActivity() {
     /** Stores settings, restarts polling if needed and sends them to the watch. */
     fun applySettings(settings: GlucoseSettings, quiet: Boolean = false) {
         store.saveSettings(settings)
+        runCatching { GlucoseWidget.updateAll(applicationContext) } // unit, range or theme changed
         lifecycleScope.launch {
             if (settings.source == DataSource.NIGHTSCOUT) NightscoutPoller.pollNow(applicationContext)
             else NightscoutPoller.cancel(applicationContext)

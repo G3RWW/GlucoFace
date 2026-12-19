@@ -23,18 +23,19 @@ import kotlin.math.roundToInt
 /** Home: the current reading, graph, time in range, the watch, and the two main actions. */
 class HomePage(host: MainActivity) : Page(host) {
 
-    private val source = ui.label("")
-    private val unit = ui.label("")
+    // The glucose card and the graph are dark windows in every theme (WIN colours).
+    private val source = ui.label("", color = Pal.WIN_MUTED)
+    private val unit = ui.label("", color = Pal.WIN_MUTED)
     // Font padding on: the dot digits reach above the font's ascent and were clipped at the top.
     private val value = ui.text("—", VALUE_SP, ui.dots, Pal.IN_RANGE).apply {
         letterSpacing = -0.02f; includeFontPadding = true; setLineSpacing(0f, 1f); isSingleLine = true
     }
     private val arrow = ui.text("", 44f, ui.sansBold, Pal.IN_RANGE).apply { isSingleLine = true }
-    private val delta = ui.text("", 16f, ui.mono).apply { isSingleLine = true }
+    private val delta = ui.text("", 16f, ui.mono, Pal.WIN_TEXT).apply { isSingleLine = true }
     private val tags = ui.row(8)
 
     private val graph = GlucoseGraphView(host)
-    private val graphTitle = ui.text("", 16f, ui.sansBold)
+    private val graphTitle = ui.text("", 16f, ui.sansBold, Pal.WIN_TEXT)
     private val spanChips = mutableListOf<Pair<Int, TextView>>()
     private var hours = 6
 
@@ -96,7 +97,7 @@ class HomePage(host: MainActivity) : Page(host) {
             addView(tags)
         })
 
-        add(ui.card().apply {
+        add(ui.window().apply {
             val head = ui.row(4)
             head.addView(graphTitle, ui.weight())
             for (h in intArrayOf(3, 6, 12, 24)) {
@@ -158,7 +159,7 @@ class HomePage(host: MainActivity) : Page(host) {
 
     private fun setHours(h: Int, animate: Boolean = true) {
         hours = h
-        for ((v, chip) in spanChips) ui.setChip(chip, v == h)
+        for ((v, chip) in spanChips) ui.setWindowChip(chip, v == h)
         graphTitle.text = tr("Last %1\$s hours", h)
         graph.hours = h
         graph.contentDescription = tr("Glucose over the last %1\$s hours", h)
@@ -182,10 +183,10 @@ class HomePage(host: MainActivity) : Page(host) {
         if (r == null) {
             source.text = tr("NO READING YET")
             value.text = "—"
-            value.setTextColor(Pal.LINE)
+            value.setTextColor(Pal.WIN_LINE)
             arrow.text = ""
             delta.text = ""
-            tags.addView(ui.outlineTag(tr("Target %1\$s", range(s))))
+            tags.addView(ui.outlineTag(tr("Target %1\$s", range(s)), onWindow = true))
             return
         }
         val now = System.currentTimeMillis()
@@ -193,7 +194,7 @@ class HomePage(host: MainActivity) : Page(host) {
         val stale = ageMin >= STALE_MIN
         source.text = "${r.source} · ${ago(ageMin)}".uppercase()
         val (color, state) = when {
-            stale -> Pal.LINE to tr("STALE")
+            stale -> Pal.WIN_LINE to tr("STALE")
             r.mgdl < s.lowMgdl -> Pal.LOW to tr("LOW")
             r.mgdl > s.highMgdl -> Pal.HIGH to tr("HIGH")
             else -> Pal.IN_RANGE to tr("IN RANGE")
@@ -204,7 +205,7 @@ class HomePage(host: MainActivity) : Page(host) {
         arrow.setTextColor(color)
         delta.text = if (stale) "" else GlucoseFormat.delta(r.deltaMgdl, s.unit)
         tags.addView(ui.tag(state, color))
-        tags.addView(ui.outlineTag(tr("Target %1\$s", range(s))))
+        tags.addView(ui.outlineTag(tr("Target %1\$s", range(s)), onWindow = true))
         value.contentDescription = "${GlucoseFormat.value(r.mgdl, s.unit)} ${GlucoseFormat.unitLabel(s.unit)}, $state"
     }
 

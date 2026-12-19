@@ -23,6 +23,62 @@
         <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="31">@android:color/transparent</item>
     </style>
 
+    <!-- 3.0 themes (Data → Theme). Only colours change; the app draws its own colours from
+         ui/Pal, these set the Material parts (dialogs, pickers, text selection). -->
+    <style name="Theme.GlucoFace.Dawn" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">#FF7B3FA0</item>
+        <item name="colorOnPrimary">#FFFFFFFF</item>
+        <item name="colorSecondary">#FFF2A27E</item>
+        <item name="colorSurface">#FFFFF8F7</item>
+        <item name="colorOnSurface">#FF2A1238</item>
+        <item name="colorOnSurfaceVariant">#FF7A5C80</item>
+        <item name="colorSurfaceContainerHigh">#FFFFF8F7</item>
+        <item name="colorSurfaceContainerHighest">#FFF0E1EA</item>
+        <item name="colorOutline">#FFB79AC4</item>
+        <item name="android:colorBackground">#FFF7EDF0</item>
+        <item name="android:windowBackground">@color/dawn_bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/space</item>
+        <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="31">@android:color/transparent</item>
+    </style>
+
+    <style name="Theme.GlucoFace.OrreryBlack" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">#FFFFFFFF</item>
+        <item name="colorOnPrimary">#FF000000</item>
+        <item name="colorSecondary">#FFFFFFFF</item>
+        <item name="colorSurface">#FF0E0E0E</item>
+        <item name="colorOnSurface">#FFFFFFFF</item>
+        <item name="colorOnSurfaceVariant">#FFA6A6A6</item>
+        <item name="colorSurfaceContainerHigh">#FF141414</item>
+        <item name="colorSurfaceContainerHighest">#FF1A1A1A</item>
+        <item name="colorOutline">#FF5C5C5C</item>
+        <item name="android:colorBackground">#FF000000</item>
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/space</item>
+        <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="31">@android:color/transparent</item>
+    </style>
+
+    <style name="Theme.GlucoFace.OrreryWhite" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">#FF000000</item>
+        <item name="colorOnPrimary">#FFFFFFFF</item>
+        <item name="colorSecondary">#FF000000</item>
+        <item name="colorSurface">#FFFFFFFF</item>
+        <item name="colorOnSurface">#FF000000</item>
+        <item name="colorOnSurfaceVariant">#FF5E5E5E</item>
+        <item name="colorSurfaceContainerHigh">#FFFFFFFF</item>
+        <item name="colorSurfaceContainerHighest">#FFE9E8E3</item>
+        <item name="colorOutline">#FFA6A6A6</item>
+        <item name="android:colorBackground">#FFF5F4F0</item>
+        <item name="android:windowBackground">@color/orrery_white_bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/space</item>
+        <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="31">@android:color/transparent</item>
+    </style>
+
     <style name="SectionTitle">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>

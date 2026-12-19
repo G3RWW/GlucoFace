@@ -503,5 +503,13 @@ object StringsRu {
         "Try on the preview" to "Попробуйте в предпросмотре",
         "Your photo is built into the watch face and sent to the watch (about a minute). The first time, the face reinstalls once and complications you changed go back to their defaults." to "Ваше фото встраивается в циферблат и отправляется на часы (около минуты). В первый раз циферблат переустанавливается, а изменённые усложнения возвращаются к стандартным.",
         "• Slots stay where they are; styles can't move them.\n• Other apps' complications keep their own colours and the watch's font. GlucoFace's own texts follow your font (Glucose tab).\n• Slot 4 starts empty: Wear OS has no built-in weather, so pick your weather app there.\n• 2.9.1 merged the old edge and upper side slots into slots 4 and 5: set them again once if they are empty." to "• Слоты остаются на месте; стили их не двигают.\n• Усложнения других приложений сохраняют свои цвета и шрифт часов. Тексты GlucoFace следуют вашему шрифту (вкладка Глюкоза).\n• Слот 4 сначала пуст: в Wear OS нет встроенной погоды, выберите там своё приложение погоды.\n• В 2.9.1 старые краевые и верхние боковые слоты объединены в слоты 4 и 5: если они пусты, настройте их заново.",
+        "%1\$s%% in range" to "%1\$s%% в диапазоне",
+        "Cosmic" to "Космос",
+        "Dawn" to "Рассвет",
+        "OLD" to "СТАРОЕ",
+        "Orrery ○" to "Планетарий ○",
+        "Orrery ●" to "Планетарий ●",
+        "The watch app follows: Dawn and Orrery stay on a black background there (OLED); alerts, charging and always-on stay black. Home-screen widgets follow too." to "Приложение на часах следует теме: Рассвет и Планетарий там остаются на чёрном фоне (OLED); оповещения, зарядка и постоянный экран остаются чёрными. Виджеты на главном экране тоже следуют.",
+        "Theme" to "Тема",
     )
 }

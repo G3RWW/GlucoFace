@@ -166,6 +166,7 @@ class FacePage(host: MainActivity) : Page(host) {
     private fun setStatus(text: String, fill: Int) {
         statusPill.text = text
         statusPill.setBackgroundColor(fill)
+        statusPill.setTextColor(Pal.on(fill))
     }
 
     private fun markState() {
@@ -805,7 +806,7 @@ class FacePage(host: MainActivity) : Page(host) {
                     setStroke(ui.dp(3), Pal.ACCENT)
                 }
             } else ui.box(Pal.LINE, 0, 1.5f)
-            customCell.setTextColor(if (own) Pal.BG else Pal.TEXT)
+            customCell.setTextColor(if (own) Pal.ON_RANGE else Pal.TEXT)
         }
         secondsSwitch?.let { if (it.isChecked != (style.seconds == 1)) it.isChecked = style.seconds == 1 }
         glucoseFontSwitch?.let { if (it.isChecked != (style.glucoseFont == 0)) it.isChecked = style.glucoseFont == 0 }
