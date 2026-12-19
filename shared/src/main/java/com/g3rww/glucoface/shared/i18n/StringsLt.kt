@@ -511,5 +511,10 @@ object StringsLt {
         "Orrery ●" to "Planetariumas ●",
         "The watch app follows: Dawn and Orrery stay on a black background there (OLED); alerts, charging and always-on stay black. Home-screen widgets follow too." to "Laikrodžio programa seka: Aušra ir Planetariumas ten lieka juodame fone (OLED); įspėjimai, krovimas ir visada įjungtas ekranas lieka juodi. Pradžios ekrano valdikliai taip pat seka.",
         "Theme" to "Tema",
+        "Dark" to "Tamsi",
+        "Light" to "Šviesi",
+        "Orrery" to "Planetariumas",
+        "Simple" to "Paprasta",
+        "Same layout in every theme. Simple has no decoration; Auto follows the phone's dark mode. The watch app and the home-screen widgets follow, the watch on a black background." to "Visose temose tas pats išdėstymas. Paprasta tema be puošmenų; Auto seka telefono tamsųjį režimą. Laikrodžio programa ir pradžios ekrano valdikliai seka temą, laikrodis – juodame fone.",
     )
 }
