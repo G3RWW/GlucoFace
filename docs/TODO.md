@@ -1,0 +1,19 @@
+# To do
+
+- [ ] **Docs: "My photo" background.** Update the description of how it works: in the GlucoFace
+      app you choose the "My photo" option, then the actual photo is selected in the Watch Maker
+      app.
+- [ ] **Themes: two-level selection.** Each theme is one selection (Simple, Cosmic, Orberry),
+      followed by a separate Auto / Dark / Light toggle. So: pick one of 3 themes, then toggle
+      dark / light / auto.
+- [ ] **xDrip receiver: clipboard text.** Add copyable text (to the clipboard) of what has to be
+      inserted, so it can be pasted instead of typed.
+- [ ] **Logo variations per theme.** If possible the launcher icon changes with the theme too, not
+      only the logo inside the app.
+- [ ] **Icons follow the theme** (in-app icons too).
+- [ ] **Glucose colours** selectable in the app, not only on the watch face.
+- [ ] **Design feedback:** my design choices are not the best for the general public. Revisit.
+- [ ] **Themed tabs:** Glucose, Glucose history and Battery history tabs must follow the theme
+      (currently black in the light theme).
+- [ ] **Declutter the Data tab:** split into an app-customisation tab and an actual-data tab.
+- [ ] **Bug: theme sync** between the phone app and the watch app is missing.
