@@ -3,6 +3,10 @@
 - [ ] **Docs: "My photo" background.** Update the description of how it works: in the GlucoFace
       app you choose the "My photo" option, then the actual photo is selected in the Watch Maker
       app.
+- [ ] **In-app "My photo" text.** Fix the explanation inside the app too, so it does not mislead
+      the user (same flow as above).
+- [ ] **Update the website** (`site/`) and the **GitHub README** to match the current features and
+      the corrected "My photo" description.
 - [ ] **Themes: two-level selection.** Each theme is one selection (Simple, Cosmic, Orberry),
       followed by a separate Auto / Dark / Light toggle. So: pick one of 3 themes, then toggle
       dark / light / auto.
