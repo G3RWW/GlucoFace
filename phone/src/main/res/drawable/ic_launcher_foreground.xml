@@ -1,27 +1,23 @@
-<!-- Cosmic fox: geometric fox head with a star, on the starfield background -->
+<!-- Cosmic: the curled fox in dots (3.3 design board "A logo for each theme"). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- head -->
-    <path
-        android:fillColor="#FFFF7A2F"
-        android:pathData="M33,29L45,45L63,45L75,29L79,57L54,81L29,57Z" />
-    <!-- inner ears -->
-    <path
-        android:fillColor="#FF3B1F5C"
-        android:pathData="M36,37L42,45L37,47Z M72,37L66,45L71,47Z" />
-    <!-- cheeks -->
-    <path
-        android:fillColor="#FFFFE6D6"
-        android:pathData="M29,57L45,61L54,81Z M79,57L63,61L54,81Z" />
-    <!-- eyes and nose -->
-    <path
-        android:fillColor="#FF0B0A1F"
-        android:pathData="M45,53L48,56L45,59L42,56Z M63,53L66,56L63,59L60,56Z M51,76L57,76L54,80Z" />
-    <!-- star -->
-    <path
-        android:fillColor="#FF5CE1FF"
-        android:pathData="M80,22L81.5,26.5L86,28L81.5,29.5L80,34L78.5,29.5L74,28L78.5,26.5Z" />
+    <path android:strokeColor="#FFFF7A2F" android:strokeWidth="2.36" android:strokeLineCap="round"
+        android:pathData="M29.6 34.7h.01M32.1 34.7h.01M55.3 34.7h.01M57.9 34.7h.01M29.6 37.3h.01M34.7 37.3h.01M52.7 37.3h.01M57.9 37.3h.01M63.0 37.3h.01M65.6 37.3h.01M68.1 37.3h.01M29.6 39.9h.01M37.3 39.9h.01M50.1 39.9h.01M57.9 39.9h.01M63.0 39.9h.01M70.7 39.9h.01M73.3 39.9h.01M29.6 42.4h.01M37.3 42.4h.01M39.9 42.4h.01M42.4 42.4h.01M45.0 42.4h.01M47.6 42.4h.01M50.1 42.4h.01M57.9 42.4h.01M63.0 42.4h.01M65.6 42.4h.01M75.9 42.4h.01M29.6 45.0h.01M32.1 45.0h.01M34.7 45.0h.01M37.3 45.0h.01M39.9 45.0h.01M42.4 45.0h.01M45.0 45.0h.01M47.6 45.0h.01M50.1 45.0h.01M52.7 45.0h.01M55.3 45.0h.01M57.9 45.0h.01M63.0 45.0h.01M65.6 45.0h.01M68.1 45.0h.01M70.7 45.0h.01M78.4 45.0h.01M29.6 47.6h.01M34.7 47.6h.01M37.3 47.6h.01M42.4 47.6h.01M45.0 47.6h.01M50.1 47.6h.01M52.7 47.6h.01M57.9 47.6h.01M63.0 47.6h.01M65.6 47.6h.01M68.1 47.6h.01M70.7 47.6h.01M73.3 47.6h.01M81.0 47.6h.01M29.6 50.1h.01M32.1 50.1h.01M39.9 50.1h.01M42.4 50.1h.01M45.0 50.1h.01M47.6 50.1h.01M55.3 50.1h.01M57.9 50.1h.01M63.0 50.1h.01M68.1 50.1h.01M70.7 50.1h.01M73.3 50.1h.01M75.9 50.1h.01M81.0 50.1h.01M37.3 52.7h.01M39.9 52.7h.01M42.4 52.7h.01M45.0 52.7h.01M47.6 52.7h.01M50.1 52.7h.01M73.3 52.7h.01M75.9 52.7h.01M83.6 52.7h.01M39.9 55.3h.01M42.4 55.3h.01M45.0 55.3h.01M47.6 55.3h.01M73.3 55.3h.01M75.9 55.3h.01M78.4 55.3h.01M81.0 55.3h.01M83.6 55.3h.01M75.9 57.9h.01M78.4 57.9h.01M81.0 57.9h.01M83.6 57.9h.01M73.3 60.4h.01M75.9 60.4h.01M78.4 60.4h.01M81.0 60.4h.01M83.6 60.4h.01M73.3 63.0h.01M75.9 63.0h.01M78.4 63.0h.01M81.0 63.0h.01M83.6 63.0h.01M75.9 65.6h.01M78.4 65.6h.01M81.0 65.6h.01M83.6 65.6h.01M75.9 68.1h.01M78.4 68.1h.01M81.0 68.1h.01M75.9 70.7h.01M78.4 70.7h.01M81.0 70.7h.01M75.9 73.3h.01M78.4 73.3h.01M75.9 75.9h.01" />
+    <path android:strokeColor="#FF6B3FA8" android:strokeWidth="2.36" android:strokeLineCap="round"
+        android:pathData="M32.1 37.3h.01M55.3 37.3h.01M32.1 39.9h.01M34.7 39.9h.01M52.7 39.9h.01M55.3 39.9h.01M32.1 42.4h.01M34.7 42.4h.01M52.7 42.4h.01M55.3 42.4h.01" />
+    <path android:strokeColor="#FFFFA566" android:strokeWidth="2.36" android:strokeLineCap="round"
+        android:pathData="M65.6 39.9h.01M68.1 39.9h.01M68.1 42.4h.01M70.7 42.4h.01M73.3 42.4h.01M73.3 45.0h.01M75.9 45.0h.01M75.9 47.6h.01M78.4 47.6h.01M78.4 50.1h.01M78.4 52.7h.01M81.0 52.7h.01" />
+    <path android:strokeColor="#FF0B0A1F" android:strokeWidth="2.36" android:strokeLineCap="round"
+        android:pathData="M32.1 47.6h.01M39.9 47.6h.01M47.6 47.6h.01M55.3 47.6h.01M34.7 50.1h.01M37.3 50.1h.01M50.1 50.1h.01M52.7 50.1h.01M42.4 57.9h.01M45.0 57.9h.01M42.4 60.4h.01M45.0 60.4h.01" />
+    <path android:strokeColor="#FFFFF1E6" android:strokeWidth="2.36" android:strokeLineCap="round"
+        android:pathData="M29.6 52.7h.01M32.1 52.7h.01M34.7 52.7h.01M52.7 52.7h.01M55.3 52.7h.01M57.9 52.7h.01M32.1 55.3h.01M34.7 55.3h.01M37.3 55.3h.01M50.1 55.3h.01M52.7 55.3h.01M55.3 55.3h.01M34.7 57.9h.01M37.3 57.9h.01M39.9 57.9h.01M47.6 57.9h.01M50.1 57.9h.01M52.7 57.9h.01M37.3 60.4h.01M39.9 60.4h.01M47.6 60.4h.01M50.1 60.4h.01M39.9 63.0h.01M42.4 63.0h.01M45.0 63.0h.01M47.6 63.0h.01M39.9 68.1h.01M42.4 68.1h.01M45.0 68.1h.01M47.6 68.1h.01M50.1 68.1h.01M52.7 68.1h.01M42.4 70.7h.01M45.0 70.7h.01M47.6 70.7h.01M50.1 70.7h.01M52.7 70.7h.01M55.3 70.7h.01M45.0 73.3h.01M47.6 73.3h.01M50.1 73.3h.01M52.7 73.3h.01M55.3 73.3h.01M45.0 75.9h.01M47.6 75.9h.01M50.1 75.9h.01M52.7 75.9h.01M55.3 75.9h.01M50.1 78.4h.01M52.7 78.4h.01" />
+    <path android:strokeColor="#FF5CE1FF" android:strokeWidth="2.36" android:strokeLineCap="round"
+        android:pathData="M65.6 55.3h.01M63.0 57.9h.01M68.1 57.9h.01M65.6 60.4h.01" />
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2.36" android:strokeLineCap="round"
+        android:pathData="M65.6 57.9h.01" />
+    <path android:strokeColor="#FFE8611C" android:strokeWidth="2.36" android:strokeLineCap="round"
+        android:pathData="M52.7 65.6h.01M55.3 65.6h.01M57.9 65.6h.01M60.4 65.6h.01M63.0 65.6h.01M68.1 65.6h.01M70.7 65.6h.01M73.3 65.6h.01M55.3 68.1h.01M57.9 68.1h.01M60.4 68.1h.01M63.0 68.1h.01M65.6 68.1h.01M68.1 68.1h.01M70.7 68.1h.01M73.3 68.1h.01M57.9 70.7h.01M60.4 70.7h.01M63.0 70.7h.01M65.6 70.7h.01M68.1 70.7h.01M70.7 70.7h.01M73.3 70.7h.01M57.9 73.3h.01M60.4 73.3h.01M63.0 73.3h.01M65.6 73.3h.01M68.1 73.3h.01M70.7 73.3h.01M73.3 73.3h.01M57.9 75.9h.01M60.4 75.9h.01M63.0 75.9h.01M65.6 75.9h.01M68.1 75.9h.01M70.7 75.9h.01M73.3 75.9h.01M55.3 78.4h.01M57.9 78.4h.01M60.4 78.4h.01M63.0 78.4h.01M65.6 78.4h.01M68.1 78.4h.01M70.7 78.4h.01M73.3 78.4h.01M55.3 81.0h.01M57.9 81.0h.01M60.4 81.0h.01M63.0 81.0h.01M65.6 81.0h.01M68.1 81.0h.01" />
 </vector>
