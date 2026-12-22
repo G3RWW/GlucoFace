@@ -273,22 +273,20 @@ Four tabs at the bottom (dot-matrix icons, an orbit marks the open tab):
 Tabs open with a circle growing from the tab you tapped; with Android's *Remove animations* on,
 screens switch at once. Fonts: Space Grotesk, Space Mono and Doto (SIL Open Font License).
 
-### Themes (3.0)
+### Themes
 
 **Data → Theme** picks the look; only colours and the background art change, never the layout.
-Themes come in three families:
-- **Simple** (3.1): Auto, Dark and Light. A calm, ordinary look with no decoration: plain
-  background, no star or orbit art, no dot grids or hard shadows, plain numbers instead of the
-  dot-matrix font, grey lines and one indigo accent. Auto follows the phone's dark mode.
-- **Cosmic**: Auto (the default: Cosmic when the phone is dark, Dawn when light), **Cosmic** (the
-  dark violet starfield) and **Dawn** (the same in light colours, peach and violet).
-- **Orrery**: **Orrery ●** / **Orrery ○**, black or white with star dust and thin orbit line art; the two
-  differ only in the main colour.
+Pick one of three looks, then **Auto**, **Dark** or **Light** (Auto follows the phone's dark mode):
+- **Simple**: a calm, ordinary look with no decoration: plain background, no star or orbit art,
+  no dot grids or hard shadows, plain numbers instead of the dot-matrix font, grey lines and one
+  indigo accent.
+- **Cosmic** (the default, on Auto): the violet starfield, or the same in peach and violet when light.
+- **Orrery**: black or white with star dust and thin orbit line art.
 
-The glucose card, graphs and widgets stay on a dark "window" in every theme, so the range
-colours (low / in range / high) read the same everywhere. The watch app follows the theme
-(Auto = Cosmic there; Simple is plain black with an indigo accent) but keeps a black background (OLED); alerts, charging and always-on stay
-black.
+The glucose card, graphs and widgets follow the theme too. On light themes the range colours
+(low / in range / high) are darker, so they stay readable on the light cards. The watch app and
+tiles follow the look at once, but always on a black background (OLED), so Auto is dark there;
+alerts, charging and always-on stay black.
 
 ### Home-screen widget (3.0)
 

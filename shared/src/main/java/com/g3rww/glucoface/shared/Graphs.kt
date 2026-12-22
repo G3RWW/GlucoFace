@@ -30,12 +30,27 @@ object FoxColors {
     const val IN_RANGE = 0xFF5CE1FF.toInt()
     const val HIGH = 0xFFFFD43B.toInt()
     const val STALE = 0xFF8E6C9E.toInt()
+}
 
+/** Colours of the graphs, set by each app for its theme. The defaults are the dark Cosmic look. */
+class GraphColors(
+    val low: Int = FoxColors.LOW,
+    val inRange: Int = FoxColors.IN_RANGE,
+    val high: Int = FoxColors.HIGH,
+    /** Hour and percent labels. */
+    val label: Int = FoxColors.MUTED,
+    /** Grid lines, drawn see-through in this colour. */
+    val grid: Int = 0xFFFFFFFF.toInt(),
+    /** The battery line and the area under it. */
+    val line: Int = FoxColors.FOX,
+) {
     fun forMgdl(mgdl: Double, s: GlucoseSettings): Int = when {
-        mgdl < s.lowMgdl -> LOW
-        mgdl > s.highMgdl -> HIGH
-        else -> IN_RANGE
+        mgdl < s.lowMgdl -> low
+        mgdl > s.highMgdl -> high
+        else -> inRange
     }
+
+    internal fun alpha(color: Int, alpha: Int) = (color and 0xFFFFFF) or (alpha shl 24)
 }
 
 /** Left-to-right reveal used by both graphs (screen open / new data). */
@@ -68,6 +83,14 @@ class GlucoseGraphView @JvmOverloads constructor(
         set(value) { field = value; invalidate() }
     private var points: List<GlucosePoint> = emptyList()
     private var settings = GlucoseSettings()
+    var colors = GraphColors()
+        set(value) {
+            field = value
+            band.color = value.alpha(value.inRange, 0x2E)
+            grid.color = value.alpha(value.grid, 0x33)
+            label.color = value.label
+            invalidate()
+        }
 
     private val band = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x2E5CE1FF }
     private val grid = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -127,7 +150,7 @@ class GlucoseGraphView @JvmOverloads constructor(
             if (px > edge) break
             // Dots near the reveal edge grow in.
             val grow = ((edge - px) / (w * 0.06f)).coerceIn(0f, 1f)
-            dot.color = FoxColors.forMgdl(p.mgdl, settings)
+            dot.color = colors.forMgdl(p.mgdl, settings)
             canvas.drawCircle(px, y(p.mgdl), r * grow, dot)
         }
         if (shown.isEmpty()) {
@@ -146,6 +169,16 @@ class BatteryGraphView @JvmOverloads constructor(
     var hours = 24
         set(value) { field = value; invalidate() }
     private var samples: List<BatterySample> = emptyList()
+    var colors = GraphColors()
+        set(value) {
+            field = value
+            line.color = value.line
+            fill.color = value.alpha(value.line, 0x33)
+            charge.color = value.alpha(value.inRange, 0x40)
+            grid.color = value.alpha(value.grid, 0x26)
+            label.color = value.label
+            invalidate()
+        }
 
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = FoxColors.FOX; style = Paint.Style.STROKE; strokeWidth = 4f; strokeJoin = Paint.Join.ROUND

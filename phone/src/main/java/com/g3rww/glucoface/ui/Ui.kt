@@ -25,15 +25,28 @@ import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.res.ResourcesCompat
 import com.g3rww.glucoface.R
 import com.g3rww.glucoface.shared.AppTheme
+import com.g3rww.glucoface.shared.GraphColors
 
 /** Design palette (docs/REDESIGN_PLAN.md). Lilac is only for things you tap. */
 /**
  * The app's colours for the current theme (design "Themes: same layout, four looks"). [apply]
  * sets them before any screen is built; changing the theme recreates the screen. WIN* are the
- * dark "window" colours of the glucose card, the graphs and the widget: dark in every theme, so
- * the range colours stay as they are and stay readable on the light themes.
+ * "window" colours of the glucose card, the graphs and the widget. Since 3.2 they are light on the
+ * light themes, which use darker range colours: 4.5:1 or better on their cards, and low and high
+ * 2:1 apart in lightness, so they differ for red-green colour blindness too.
  */
 object Pal {
+    /** Glucose colours; [on] is the text on them. */
+    class Range(val low: Int, val inRange: Int, val high: Int, val on: Int)
+
+    private val DARK_RANGE = Range(0xFFFF3B5C.toInt(), 0xFF5CE1FF.toInt(), 0xFFFFD43B.toInt(), 0xFF12041C.toInt())
+    private val LIGHT_RANGE = Range(0xFF8E0F2F.toInt(), 0xFF00708F.toInt(), 0xFFA86400.toInt(), 0xFFFFFFFF.toInt())
+
+    fun rangeOf(resolved: Int): Range = if (AppTheme.isLight(resolved)) LIGHT_RANGE else DARK_RANGE
+
+    /** Colour of an old reading: the line colour, or the readable muted one on light themes. */
+    fun staleOf(resolved: Int): Int = colorsOf(resolved).let { if (AppTheme.isLight(resolved)) it.winMuted else it.winLine }.toInt()
+
     @JvmField var BG = 0xFF12041C.toInt()
     @JvmField var CARD = 0xFF200A30.toInt()
     @JvmField var RAISED = 0xFF2A1238.toInt()
@@ -55,11 +68,15 @@ object Pal {
     /** Simple themes: no art, dot grids or hard shadows; plain sans numbers. */
     @JvmField var simple = false
 
-    const val LOW = 0xFFFF3B5C.toInt()
-    const val IN_RANGE = 0xFF5CE1FF.toInt()
-    const val HIGH = 0xFFFFD43B.toInt()
-    /** Text on a range colour (tags): always dark. */
+    @JvmField var LOW = DARK_RANGE.low
+    @JvmField var IN_RANGE = DARK_RANGE.inRange
+    @JvmField var HIGH = DARK_RANGE.high
+    /** An old reading. */
+    @JvmField var STALE = 0xFF8E6C9E.toInt()
+    /** Text on a bright fill. */
     const val ON_RANGE = 0xFF12041C.toInt()
+    /** Text on a range colour or [STALE] (tags). */
+    @JvmField var ON_ZONE = ON_RANGE
 
     class Colors(
         val bg: Long, val card: Long, val raised: Long, val text: Long, val muted: Long, val line: Long,
@@ -71,17 +88,17 @@ object Pal {
         AppTheme.COSMIC to Colors(0xFF12041C, 0xFF200A30, 0xFF2A1238, 0xFFF7EEF8, 0xFFBB99B5, 0xFF8E6C9E,
             0xFFE0B0FF, 0xFF12041C, 0xFFE0B0FF, 0xFF200A30, 0xFFF7EEF8, 0xFFBB99B5, 0xFF8E6C9E),
         AppTheme.DAWN to Colors(0xFFF7EDF0, 0xFFFFF8F7, 0xFFF0E1EA, 0xFF2A1238, 0xFF7A5C80, 0xFFB79AC4,
-            0xFF7B3FA0, 0xFFFFFFFF, 0xFFF2A27E, 0xFF2A1238, 0xFFF7EEF8, 0xFFC9A9C8, 0xFF8E6C9E),
+            0xFF7B3FA0, 0xFFFFFFFF, 0xFFF2A27E, 0xFFFFF8F7, 0xFF2A1238, 0xFF7A5C80, 0xFFB79AC4),
         AppTheme.ORRERY_BLACK to Colors(0xFF000000, 0xFF0E0E0E, 0xFF1A1A1A, 0xFFFFFFFF, 0xFFA6A6A6, 0xFF5C5C5C,
             0xFFFFFFFF, 0xFF000000, 0xFFFFFFFF, 0xFF0E0E0E, 0xFFFFFFFF, 0xFFA6A6A6, 0xFF5C5C5C),
         AppTheme.ORRERY_WHITE to Colors(0xFFF5F4F0, 0xFFFFFFFF, 0xFFE9E8E3, 0xFF000000, 0xFF5E5E5E, 0xFFA6A6A6,
-            0xFF000000, 0xFFFFFFFF, 0xFF000000, 0xFF0E0E0E, 0xFFFFFFFF, 0xFFA6A6A6, 0xFF5C5C5C),
+            0xFF000000, 0xFFFFFFFF, 0xFF000000, 0xFFFFFFFF, 0xFF000000, 0xFF5E5E5E, 0xFFA6A6A6),
         // 3.1 Simple (design "Simple themes: same layout, no decoration"): neutral greys, one calm
         // indigo accent that stays apart from the blue "in range". Shadow = page colour (none drawn).
         AppTheme.SIMPLE_DARK to Colors(0xFF121212, 0xFF1C1C1C, 0xFF262626, 0xFFEDEDED, 0xFFA3A3A3, 0xFF3D3D3D,
             0xFFA5B4FC, 0xFF121212, 0xFF121212, 0xFF1C1C1C, 0xFFEDEDED, 0xFFA3A3A3, 0xFF3D3D3D),
         AppTheme.SIMPLE_LIGHT to Colors(0xFFF4F4F5, 0xFFFFFFFF, 0xFFE9E9EB, 0xFF18181B, 0xFF5B5B63, 0xFFD4D4D8,
-            0xFF4F46E5, 0xFFFFFFFF, 0xFFF4F4F5, 0xFF1C1C1E, 0xFFF4F4F5, 0xFFA1A1AA, 0xFF3F3F46),
+            0xFF4F46E5, 0xFFFFFFFF, 0xFFF4F4F5, 0xFFFFFFFF, 0xFF18181B, 0xFF5B5B63, 0xFFD4D4D8),
     )
 
     /** Sets the colours for [choice] (an [AppTheme], AUTO resolved with the system's dark mode). */
@@ -95,7 +112,13 @@ object Pal {
         MUTED = c.muted.toInt(); LINE = c.line.toInt(); ACCENT = c.accent.toInt(); ON_ACCENT = c.onAccent.toInt()
         SHADOW = c.shadow.toInt(); WIN = c.win.toInt(); WIN_TEXT = c.winText.toInt(); WIN_MUTED = c.winMuted.toInt()
         WIN_LINE = c.winLine.toInt()
+        val r = rangeOf(theme)
+        LOW = r.low; IN_RANGE = r.inRange; HIGH = r.high; ON_ZONE = r.on
+        STALE = staleOf(theme)
     }
+
+    /** Graph colours for the current theme. */
+    fun graph() = GraphColors(low = LOW, inRange = IN_RANGE, high = HIGH, label = WIN_MUTED, grid = WIN_TEXT, line = ACCENT)
 
     /** Colours of a resolved theme, without changing the app's (the widget draws with these). */
     fun colorsOf(theme: Int): Colors = THEMES[theme] ?: THEMES.getValue(AppTheme.COSMIC)
@@ -107,7 +130,7 @@ object Pal {
 
     /** Text colour that reads on [fill]. */
     fun on(fill: Int): Int = when (fill) {
-        LOW, IN_RANGE, HIGH -> ON_RANGE
+        LOW, IN_RANGE, HIGH, STALE -> ON_ZONE
         ACCENT -> ON_ACCENT
         else -> if (fill == TEXT) BG else ON_RANGE
     }
@@ -201,7 +224,7 @@ class Ui(val ctx: Context) {
         setPadding(dp(padDp), dp(padDp), dp(padDp), dp(padDp))
     }
 
-    /** A dark "window" card (graphs): the same in every theme, so range colours read on it. */
+    /** A "window" card (graphs): solid, so the background art does not show through the graph. */
     fun window(padDp: Int = 16, gapDp: Int = 10): LinearLayout = column(gapDp).apply {
         background = box(Pal.LINE, Pal.WIN)
         setPadding(dp(padDp), dp(padDp), dp(padDp), dp(padDp))
@@ -253,11 +276,10 @@ class Ui(val ctx: Context) {
         Motion.pressable(this)
     }
 
-    /** A chip inside a dark window: on light themes the selected one is light on dark. */
+    /** A chip inside a window. */
     fun setWindowChip(v: TextView, selected: Boolean) {
-        val fill = if (Pal.light) Pal.WIN_TEXT else Pal.ACCENT
-        v.background = if (selected) box(fill, fill, 1.5f) else box(Pal.WIN_LINE, 0, 1.5f)
-        v.setTextColor(if (selected) (if (Pal.light) Pal.WIN else Pal.ON_ACCENT) else Pal.WIN_MUTED)
+        v.background = if (selected) box(Pal.ACCENT, Pal.ACCENT, 1.5f) else box(Pal.WIN_LINE, 0, 1.5f)
+        v.setTextColor(if (selected) Pal.ON_ACCENT else Pal.WIN_MUTED)
         v.typeface = if (selected) monoBold else mono
         v.isSelected = selected
     }

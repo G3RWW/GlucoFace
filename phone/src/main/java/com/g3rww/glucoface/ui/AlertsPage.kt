@@ -27,11 +27,18 @@ import kotlin.math.roundToInt
  */
 class AlertsPage(host: MainActivity) : Page(host) {
 
-    enum class Kind(val title: String, val color: Int) {
-        URGENT_LOW(tr("Urgent low"), Pal.LOW),
-        LOW(tr("Low"), Pal.LOW),
-        HIGH(tr("High"), Pal.HIGH),
-        NO_DATA(tr("No data"), Pal.LINE),
+    enum class Kind(val title: String) {
+        URGENT_LOW(tr("Urgent low")),
+        LOW(tr("Low")),
+        HIGH(tr("High")),
+        NO_DATA(tr("No data"));
+
+        /** Read on use: the colours change with the theme, enum values live as long as the app. */
+        val color: Int get() = when (this) {
+            URGENT_LOW, LOW -> Pal.LOW
+            HIGH -> Pal.HIGH
+            NO_DATA -> Pal.LINE
+        }
     }
 
     private val rowsBox = ui.card(padDp = 0, gapDp = 0)

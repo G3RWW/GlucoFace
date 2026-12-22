@@ -37,7 +37,7 @@ import kotlin.math.roundToInt
 /**
  * Home-screen widget (3.0, design "Home-screen widget"): small 2×1, medium 2×2, wide 4×2, one
  * provider per size so each shows up in the launcher's list. Drawn as one picture in the app's
- * fonts, so it looks the same on every launcher, as the app theme's dark "window".
+ * fonts, so it looks the same on every launcher, in the app theme's "window" colours.
  *
  * Battery: it redraws only when a reading arrives ([updateAll] from the reading pipeline). It
  * shows the reading's time (10:42) rather than "3 min ago", so nothing has to tick in between;
@@ -136,6 +136,7 @@ open class GlucoseWidget(private val kind: Int) : AppWidgetProvider() {
             (ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_NO)
         private val col = Pal.colorsOf(theme)
         private val simple = AppTheme.isSimple(theme)
+        private val range = Pal.rangeOf(theme)
         private val win = col.win.toInt()
         private val wText = col.winText.toInt()
         private val wMuted = col.winMuted.toInt()
@@ -152,10 +153,10 @@ open class GlucoseWidget(private val kind: Int) : AppWidgetProvider() {
         private val sansBold = font(R.font.ui_sans_bold)
         private val stale = r == null || System.currentTimeMillis() - r.timestamp >= HomePage.STALE_MIN * 60_000L
         private val color = when {
-            r == null || stale -> wLine
-            r.mgdl < s.lowMgdl -> Pal.LOW
-            r.mgdl > s.highMgdl -> Pal.HIGH
-            else -> Pal.IN_RANGE
+            r == null || stale -> Pal.staleOf(theme)
+            r.mgdl < s.lowMgdl -> range.low
+            r.mgdl > s.highMgdl -> range.high
+            else -> range.inRange
         }
 
         fun paint(kind: Int) {
@@ -251,7 +252,7 @@ open class GlucoseWidget(private val kind: Int) : AppWidgetProvider() {
             val tw = p.measureText(tag)
             p.color = color
             c.drawRect(pad, ch - pad - 18 * k, pad + tw + 14 * k, ch - pad, p)
-            text(tag, pad + 7 * k, ch - pad - 5 * k, 10 * k, monoBold, Pal.ON_RANGE)
+            text(tag, pad + 7 * k, ch - pad - 5 * k, 10 * k, monoBold, range.on)
             // Right: last 3 h and time in range.
             val gx = pad + leftW + 8 * k
             val gw = cw - gx - pad
@@ -279,12 +280,12 @@ open class GlucoseWidget(private val kind: Int) : AppWidgetProvider() {
             val hi = max(s.highMgdl + 20, values.maxOrNull() ?: s.highMgdl) + 5
             fun yOf(v: Double) = y + gh - ((v - lo) / (hi - lo) * gh).toFloat()
             fun xOf(t: Long) = x + ((t - from).toFloat() / (now - from)) * gw
-            p.color = (Pal.IN_RANGE and 0xFFFFFF) or 0x1A000000
+            p.color = (range.inRange and 0xFFFFFF) or 0x1A000000
             c.drawRect(x, yOf(s.highMgdl), x + gw, yOf(s.lowMgdl), p)
             if (pts.isEmpty()) return
             val dot = max(1.6f * k, min(2.4f * k, gh / 30))
             for (g in pts) {
-                p.color = when { g.mgdl < s.lowMgdl -> Pal.LOW; g.mgdl > s.highMgdl -> Pal.HIGH; else -> Pal.IN_RANGE }
+                p.color = when { g.mgdl < s.lowMgdl -> range.low; g.mgdl > s.highMgdl -> range.high; else -> range.inRange }
                 c.drawCircle(xOf(g.timestamp), yOf(g.mgdl), dot, p)
             }
             val last = pts.maxBy { it.timestamp }
