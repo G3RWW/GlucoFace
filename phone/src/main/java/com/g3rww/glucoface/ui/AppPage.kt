@@ -17,6 +17,10 @@ import com.g3rww.glucoface.sync.WearSync
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.appcompat.app.AlertDialog
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /** App tab (3.3, split from Data): theme, glucose colours, language, backup, versions. */
 class AppPage(host: MainActivity) : Page(host) {
@@ -51,6 +55,7 @@ class AppPage(host: MainActivity) : Page(host) {
         })
         add(ui.column(10).apply {
             addView(ui.h2(tr("Backup")))
+            addView(backupContents())
             addView(ui.pair(
                 ui.outline(tr("Export")) { exportLauncher.launch("glucoface-settings.json") },
                 ui.outline(tr("Import")) { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
@@ -187,11 +192,22 @@ class AppPage(host: MainActivity) : Page(host) {
         }
     }
 
+    /** Design 3.3 "Backup keeps your presets": what a backup holds. */
+    private fun backupContents(): View = ui.card(gapDp = 8).apply {
+        addView(ui.text(tr("What is saved"), 15f, ui.sansBold))
+        for (line in listOf(tr("Settings and alerts"), tr("The look on your watch now"), tr("My presets, with their photos"))) {
+            addView(ui.row(10).apply {
+                addView(ui.text("✓", 15f, ui.sansBold, Pal.ACCENT))
+                addView(ui.text(line, 14f), ui.weight())
+            })
+        }
+    }
+
     private fun exportTo(uri: Uri) {
         host.lifecycleScope.launch {
             val message = try {
-                val json = SettingsBackup.toJson(store.settings(), store.faceStyle())
                 withContext(Dispatchers.IO) {
+                    val json = SettingsBackup.toJson(store.settings(), store.faceStyle(), Presets.forBackup(host))
                     host.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(json.toByteArray()) }
                 }
                 host.getString(R.string.exported)
@@ -202,20 +218,59 @@ class AppPage(host: MainActivity) : Page(host) {
         }
     }
 
+    /** Reads the file, then asks first (design "After you pick a file"); nothing changes on Cancel. */
     private fun importFrom(uri: Uri) {
         host.lifecycleScope.launch {
-            try {
-                val text = withContext(Dispatchers.IO) {
-                    host.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() }
+            val backup = try {
+                withContext(Dispatchers.IO) {
+                    SettingsBackup.read(host.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() })
                 }
-                val settings = SettingsBackup.fromJson(text)
-                SettingsBackup.faceStyleFrom(text)?.let {
+            } catch (e: Exception) {
+                host.toast(host.getString(R.string.backup_failed, e.message ?: e.javaClass.simpleName))
+                return@launch
+            }
+            confirmImport(backup)
+        }
+    }
+
+    private fun confirmImport(b: SettingsBackup.Backup) {
+        val n = b.presets.size
+        val date = b.exportedAt.takeIf { it > 0 }?.let { SimpleDateFormat("d MMM yyyy", Locale.getDefault()).format(Date(it)) }
+        val sub = when {
+            date == null -> null
+            n == 0 -> tr("From %1\$s", date)
+            n == 1 -> tr("From %1\$s · 1 preset", date)
+            else -> tr("From %1\$s · %2\$s presets", date, n)
+        }
+        val body = tr("Settings and the current look are replaced.") + when (n) {
+            0 -> ""
+            1 -> " " + tr("The preset is added; the ones you have stay.")
+            else -> " " + tr("The %1\$s presets are added; the ones you have stay.", n)
+        }
+        val view = ui.column(10).apply {
+            setPadding(ui.dp(24), ui.dp(8), ui.dp(24), 0)
+            if (sub != null) addView(ui.text(sub, 13f, color = Pal.MUTED))
+            addView(ui.text(body, 15f))
+        }
+        AlertDialog.Builder(host)
+            .setTitle(tr("Import this backup?"))
+            .setView(view)
+            .setNegativeButton(tr("Cancel"), null)
+            .setPositiveButton(tr("Import")) { _, _ -> applyBackup(b) }
+            .show()
+    }
+
+    private fun applyBackup(b: SettingsBackup.Backup) {
+        host.lifecycleScope.launch {
+            try {
+                withContext(Dispatchers.IO) { Presets.addAll(host, b.presets) }
+                b.style?.let {
                     store.saveFaceStyle(it)
                     runCatching { WearSync.sendFaceStyle(host, it) }
                 }
-                host.applySettings(settings)
+                host.applySettings(b.settings)
                 host.toast(host.getString(R.string.imported))
-                host.recreate() // every tab shows the imported settings, theme and colours
+                host.recreate() // every tab shows the imported settings, theme, colours and presets
             } catch (e: Exception) {
                 host.toast(host.getString(R.string.backup_failed, e.message ?: e.javaClass.simpleName))
             }

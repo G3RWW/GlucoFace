@@ -483,6 +483,12 @@ open class MainActivity : AppCompatActivity() {
             .show()
     }
 
+    /** Home's "Connect xDrip+ / Nightscout": the Data tab with that source chosen (and saved). */
+    fun connectSource(source: DataSource) {
+        selectTab(TAB_DATA, null)
+        (pages[TAB_DATA] as? DataPage)?.chooseSource(source)
+    }
+
     /** Stores settings, restarts polling if needed and sends them to the watch. */
     fun applySettings(settings: GlucoseSettings, quiet: Boolean = false) {
         store.saveSettings(settings)
@@ -619,6 +625,7 @@ open class MainActivity : AppCompatActivity() {
     }
 
     override fun onPause() {
+        pages.forEach { it?.onLeave() }
         Wearable.getMessageClient(this).removeListener(faceResultListener)
         super.onPause()
     }
@@ -673,7 +680,11 @@ abstract class Page(val host: MainActivity) {
             override fun getIntrinsicHeight() = host.ui.dp(16)
         }
     }
-    private val scroll = ScrollView(host).apply {
+    /** Room the status bar (top) and the tab bar (bottom) take; set by [applyInsets]. */
+    protected var insetTop = 0
+    protected var insetBottom = 0
+
+    protected val scroll = ScrollView(host).apply {
         isFillViewport = true
         isVerticalScrollBarEnabled = false
         clipToPadding = false
@@ -681,7 +692,9 @@ abstract class Page(val host: MainActivity) {
     }
     open val root: View get() = scroll
 
-    fun applyInsets(top: Int, bottom: Int) {
+    open fun applyInsets(top: Int, bottom: Int) {
+        insetTop = top
+        insetBottom = bottom
         content.setPadding(ui.dp(20), top + ui.dp(20), ui.dp(20), bottom + ui.dp(24))
     }
 
@@ -714,4 +727,6 @@ abstract class Page(val host: MainActivity) {
 
     open fun onShow() {}
     open fun onHide() {}
+    /** The app is being left (another app, Home, the screen going off). */
+    open fun onLeave() {}
 }
