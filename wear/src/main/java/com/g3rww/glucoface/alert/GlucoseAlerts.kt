@@ -88,7 +88,7 @@ object GlucoseAlerts {
     /** Snoozes all alerts but urgent low; 0 ends a snooze. */
     fun snooze(context: Context, minutes: Int) {
         val store = PrefsStore(context)
-        store.putLong(KEY_SNOOZE_UNTIL, if (minutes <= 0) 0L else System.currentTimeMillis() + minutes * 60_000L)
+        store.putLong(KEY_SNOOZE_UNTIL, com.g3rww.glucoface.shared.Snooze.until(System.currentTimeMillis(), minutes))
         context.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
         if (minutes > 0 && store.getString(KEY_LAST_KIND).isNotEmpty()) setOutcome(context, "snoozed:$minutes")
         else publishLog(context)

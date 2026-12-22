@@ -29,7 +29,8 @@ object WatchCommands {
         return sent
     }
 
-    suspend fun snooze(context: Context, minutes: Int) = send(context, DataPaths.CMD_SNOOZE + minutes)
+    /** 0 ends the snooze. Returns how many watches got it. */
+    suspend fun snooze(context: Context, minutes: Int) = send(context, com.g3rww.glucoface.shared.Snooze.command(minutes))
 
     suspend fun vibrate(context: Context, buzzes: List<Buzz>) =
         send(context, DataPaths.CMD_VIBRATE + VibrationPattern.encode(buzzes))

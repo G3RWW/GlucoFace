@@ -77,11 +77,28 @@ object Presets {
 
     /** Saves [style] as a new preset (with a copy of the photo when it uses one). */
     fun add(context: Context, name: String, style: FaceStyle, photo: File?): Preset {
-        val p = Preset("p" + System.currentTimeMillis(), name, style)
+        val p = Preset(newId(), name, style)
         keepPhoto(context, p, photo)
         save(context, mine(context) + p)
         return p
     }
+
+    /** Adds presets from a backup next to the ones already here; a photo comes as its JPEG. */
+    fun addAll(context: Context, list: List<SettingsBackup.SavedPreset>) {
+        val added = list.map { b ->
+            Preset(newId(), b.name, b.style).also { p ->
+                if (b.photo != null && b.style.background == FaceStyle.BACKGROUND_PHOTO) p.photoFile(context).writeBytes(b.photo)
+            }
+        }
+        save(context, mine(context) + added)
+    }
+
+    /** Own presets as they go into a backup, photos included. */
+    fun forBackup(context: Context): List<SettingsBackup.SavedPreset> = mine(context).map { p ->
+        SettingsBackup.SavedPreset(p.name, p.style, p.photoFile(context).takeIf { it.exists() }?.readBytes())
+    }
+
+    private fun newId() = "p" + java.util.UUID.randomUUID().toString().replace("-", "")
 
     fun replace(context: Context, preset: Preset, style: FaceStyle, photo: File?) {
         val updated = preset.copy(style = style)

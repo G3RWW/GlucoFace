@@ -31,10 +31,12 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 
 /**
- * Face tab: the watch face builder. Preview on top (try low / high / no data / slots), the
- * options in five tabs (Presets, Clock, Glucose, Look, Slots) as picture cards, the watch app / face
- * version in one line below. The style rides to the watch app as a small Data Layer item and
- * reaches the face through the glucose complication, so a change is on the watch a moment later.
+ * Face tab: the watch face builder. Preview on top (try low / high / no data / slots) with "Save
+ * this look" under it, the options in five tabs (Presets, Clock, Glucose, Look, Complications) as
+ * picture cards, the watch app / face version below. While you scroll, a small preview with the
+ * save button stays on top (design 3.3). The style rides to the watch app as a small Data Layer
+ * item and reaches the face through the glucose complication, so a change is on the watch a
+ * moment later.
  */
 class FacePage(host: MainActivity) : Page(host) {
 
@@ -43,6 +45,24 @@ class FacePage(host: MainActivity) : Page(host) {
     private val grids = mutableListOf<Grid>()
     private val photoFile = WearSync.photoFile(host)
     private val preview = FacePreviewView(host)
+
+    // Design 3.3: the preview shrinks and stays on top while scrolling, the save button beside it.
+    private val smallPreview = FacePreviewView(host)
+    private val previewBox = LinearLayout(host)
+    private val bigSave = SaveArea(compact = false)
+    private val smallSave = SaveArea(compact = true)
+    private val sticky = ui.column(0)
+    private val frame = android.widget.FrameLayout(host)
+    override val root: View get() = frame
+
+    // Undo after tapping a preset: the look (and photo) from before, until something else changes.
+    private val undoText = ui.text("", 14f, ui.sansBold, Pal.BG)
+    private val undoBar = ui.row(12)
+    private var undoStyle: FaceStyle? = null
+    private var undoPhoto: ByteArray? = null
+    private var applyingPreset = false
+    private val myPresetsSection = ui.column(10)
+    private var autoSlots = false
     private val statusPill = ui.label("", 11f, Pal.BG, bold = true)
     private val stateChips = mutableListOf<TextView>()
     private var previewState = 1
@@ -66,7 +86,7 @@ class FacePage(host: MainActivity) : Page(host) {
     private var glucoseFontSwitch: androidx.appcompat.widget.SwitchCompat? = null
     private val builtInBox = ui.column(10)
     private val mineBox = ui.column(10)
-    private val itemChips = mutableListOf<Triple<Int, Int, TextView>>() // spot, item, chip
+    private val placesBox = ui.card(padDp = 0, gapDp = 0)
 
     private class Option(
         val labels: List<String>,
@@ -104,20 +124,23 @@ class FacePage(host: MainActivity) : Page(host) {
         })
         setStatus(tr("ON WATCH ✓"), Pal.ACCENT)
 
-        preview.style = style
-        if (photoFile.exists()) preview.photo = BitmapFactory.decodeFile(photoFile.path)
-        preview.onStateChange = { previewState = it; markState() }
+        setPreviewStyle(style)
+        if (photoFile.exists()) setPreviewPhoto(BitmapFactory.decodeFile(photoFile.path))
+        preview.onStateChange = { previewState = it; smallPreview.showState(it); markState() }
+        smallPreview.onStateChange = { previewState = it; preview.showState(it); markState() }
         val size = minOf(host.resources.displayMetrics.widthPixels - ui.dp(40), ui.dp(300))
-        add(LinearLayout(host).apply {
+        add(previewBox.apply {
             gravity = Gravity.CENTER_HORIZONTAL
             addView(preview, LinearLayout.LayoutParams(size, size))
         })
+        add(bigSave.view)
         // Try the states the face can show (tap again to go back to in range), and the slots.
         val tryRow = ui.row(8)
-        listOf(0 to tr("Try low"), 2 to tr("Try high"), 3 to tr("No data")).forEach { (state, name) ->
+        listOf(0 to tr("Low"), 2 to tr("High"), 3 to tr("No data")).forEach { (state, name) ->
             val chip = ui.chip(name.uppercase()) {
                 val next = if (previewState == state) 1 else state
                 preview.showState(next)
+                smallPreview.showState(next)
                 previewState = next
                 markState()
             }
@@ -125,7 +148,7 @@ class FacePage(host: MainActivity) : Page(host) {
             stateChips += chip
             tryRow.addView(chip, ui.weight())
         }
-        slotsButton = ui.chip(tr("Slots").uppercase()) { toggleSlots() }
+        slotsButton = ui.chip(tr("Show slots").uppercase()) { autoSlots = false; toggleSlots() }
         tryRow.addView(slotsButton, ui.weight())
         fitRow(tryRow)
         // The preview buttons belong to the preview: keep them close under it, and give the
@@ -136,31 +159,147 @@ class FacePage(host: MainActivity) : Page(host) {
         })
         markState()
 
-        // Tabs: equal cells, one text size for all.
+        // Tabs: they share the width; when the names don't fit (Complications in Lithuanian or
+        // Russian), the row scrolls sideways instead of shrinking or cutting them.
         val tabRow = ui.row(6)
         val pages = listOf(
             tr("Presets") to presetsTab(),
             tr("Clock") to clockTab(),
             tr("Glucose") to glucoseTab(),
             tr("Look") to lookTab(),
-            tr("Slots") to complications(),
+            tr("Complications") to complications(),
         )
         for ((name, view) in pages) {
             val chip = ui.chip(name.uppercase()) { showTab(name) }
-            chip.setPadding(ui.dp(4), chip.paddingTop, ui.dp(4), chip.paddingBottom)
-            tabRow.addView(chip, ui.weight())
+            chip.isSingleLine = true
+            chip.setPadding(ui.dp(8), chip.paddingTop, ui.dp(8), chip.paddingBottom)
+            tabRow.addView(chip, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             tabs += chip to view
         }
-        fitRow(tabRow)
         add(ui.column(10).apply {
             addView(ui.label(tr("Style"), 11f))
-            addView(tabRow)
+            addView(HorizontalScrollView(host).apply {
+                isFillViewport = true
+                isHorizontalScrollBarEnabled = false
+                addView(tabRow, android.view.ViewGroup.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT))
+            })
         })
         for ((_, view) in tabs) add(view)
         showTab(tr("Presets"))
 
         add(updates())
+        buildOverlays()
         refreshRows()
+    }
+
+    /** The page, the small preview that stays on top while scrolling, and the Undo bar. */
+    private fun buildOverlays() {
+        val match = android.widget.FrameLayout.LayoutParams.MATCH_PARENT
+        val wrap = android.widget.FrameLayout.LayoutParams.WRAP_CONTENT
+        frame.addView(scroll, android.widget.FrameLayout.LayoutParams(match, match))
+
+        sticky.apply {
+            setBackgroundColor(Pal.BG)
+            visibility = View.GONE
+            isClickable = true // taps don't fall through to the cards scrolling underneath
+            addView(ui.row(14).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(ui.dp(20), ui.dp(10), ui.dp(20), ui.dp(10))
+                addView(smallPreview, LinearLayout.LayoutParams(ui.dp(116), ui.dp(116)))
+                addView(smallSave.view, ui.weight())
+            })
+            addView(ui.dottedRule(), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ui.dp(4)))
+        }
+        frame.addView(sticky, android.widget.FrameLayout.LayoutParams(match, wrap, Gravity.TOP))
+        scroll.setOnScrollChangeListener { _, _, y, _, _ -> placeSticky(y) }
+
+        undoBar.apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setBackgroundColor(Pal.TEXT)
+            setPadding(ui.dp(16), ui.dp(6), ui.dp(6), ui.dp(6))
+            visibility = View.GONE
+            isClickable = true
+            addView(undoText, ui.weight())
+            addView(ui.label(tr("Undo").uppercase(), 13f, Pal.ACCENT, bold = true).apply {
+                gravity = Gravity.CENTER
+                setBackgroundColor(Pal.BG)
+                setPadding(ui.dp(16), 0, ui.dp(16), 0)
+                minHeight = ui.dp(44)
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { undo() }
+            })
+        }
+        frame.addView(undoBar, android.widget.FrameLayout.LayoutParams(match, wrap, Gravity.BOTTOM))
+        placeOverlays()
+    }
+
+    override fun applyInsets(top: Int, bottom: Int) {
+        super.applyInsets(top, bottom)
+        placeOverlays()
+    }
+
+    private fun placeOverlays() {
+        sticky.setPadding(0, insetTop, 0, 0)
+        (undoBar.layoutParams as? android.widget.FrameLayout.LayoutParams)?.let {
+            it.setMargins(ui.dp(20), 0, ui.dp(20), insetBottom + ui.dp(12))
+            undoBar.layoutParams = it
+        }
+    }
+
+    /** The small preview shows once the big one and its save button have scrolled away. */
+    private fun placeSticky(scrollY: Int) {
+        val show = scrollY > bigSave.view.bottom - insetTop
+        val now = sticky.visibility == View.VISIBLE
+        if (show != now) sticky.visibility = if (show) View.VISIBLE else View.GONE
+    }
+
+    private fun setPreviewStyle(s: FaceStyle) {
+        preview.style = s
+        smallPreview.style = s
+    }
+
+    private fun setPreviewPhoto(b: Bitmap?) {
+        preview.photo = b
+        smallPreview.photo = b
+    }
+
+    /**
+     * "Save this look", or the name of the preset the look already is (design 3.3). [compact] is
+     * the one beside the small preview: it also says "Changed · not saved".
+     */
+    private inner class SaveArea(private val compact: Boolean) {
+        private val name = ui.label("", 13f, Pal.TEXT, bold = true)
+        private val sub = ui.text("", 13f, color = Pal.MUTED)
+        private val button = ui.primary(tr("Save this look")) { saveCurrent() }
+        val view: LinearLayout = ui.column(6).apply {
+            if (!compact) gravity = Gravity.CENTER_HORIZONTAL
+            addView(name)
+            addView(sub)
+            addView(button, ui.matchWrap())
+        }
+
+        fun render(match: Preset?) {
+            name.visibility = if (match != null) View.VISIBLE else View.GONE
+            button.visibility = if (match == null) View.VISIBLE else View.GONE
+            name.text = match?.label().orEmpty()
+            sub.text = when {
+                match == null -> tr("Changed · not saved")
+                match.builtIn -> tr("GlucoFace preset")
+                else -> tr("Saved")
+            }
+            sub.visibility = if (match == null && !compact) View.GONE else View.VISIBLE
+        }
+    }
+
+    /** The preset the look on screen already is: your own first, then GlucoFace's. */
+    private fun currentPreset(): Preset? =
+        Presets.mine(host).firstOrNull { it.style == style } ?: Presets.BUILT_IN.firstOrNull { it.style == style }
+
+    private fun renderSaveAreas() {
+        val match = currentPreset()
+        bigSave.render(match)
+        smallSave.render(match)
     }
 
     private fun setStatus(text: String, fill: Int) {
@@ -179,6 +318,10 @@ class FacePage(host: MainActivity) : Page(host) {
             ui.setChip(chip, on)
             view.visibility = if (on) View.VISIBLE else View.GONE
         }
+        // Complications: the numbers in the list are the ones on the preview, so show them there.
+        val complications = name.equals(tr("Complications"), ignoreCase = true)
+        if (complications && !preview.showSlots) { autoSlots = true; toggleSlots() }
+        else if (!complications && autoSlots && preview.showSlots) { autoSlots = false; toggleSlots() }
     }
 
     // ---- building blocks ----
@@ -311,17 +454,15 @@ class FacePage(host: MainActivity) : Page(host) {
 
     // ---- tabs ----
 
-    // Design: Update 2.9 → Presets.
+    // Design 3.3 → Presets: your own first, then GlucoFace's. Saving is "Save this look" under the preview.
     private fun presetsTab(): View = ui.column(18).apply {
-        addView(ui.column(10).apply {
-            addView(ui.h2(tr("GlucoFace presets · tap to use").uppercase()))
-            addView(builtInBox)
-        })
-        addView(ui.column(10).apply {
+        addView(myPresetsSection.apply {
             addView(ui.h2(tr("My presets").uppercase()))
             addView(mineBox)
-            addView(ui.text(tr("Tap a preset: the face changes at once. Long-press one of yours to rename, update or delete it. A preset keeps clock, hands, fonts, colours, background and the items the face draws; a photo preset also keeps its photo."),
-                13f, color = Pal.MUTED))
+        })
+        addView(ui.column(10).apply {
+            addView(ui.h2(tr("GlucoFace presets").uppercase()))
+            addView(builtInBox)
         })
         renderPresets()
     }
@@ -337,107 +478,153 @@ class FacePage(host: MainActivity) : Page(host) {
             }
         }
         cards(builtInBox, Presets.BUILT_IN.map { presetCard(it) })
-        val mine = Presets.mine(host).map { presetCard(it) } + ui.column(8).apply {
-            gravity = Gravity.CENTER
-            minimumHeight = ui.dp(150)
-            background = DashedBox(ui, Pal.ACCENT)
-            addView(ui.text("+", 32f, ui.monoBold, Pal.ACCENT).apply { gravity = Gravity.CENTER })
-            addView(ui.label(tr("Save current").uppercase(), 13f, Pal.ACCENT, bold = true).apply { gravity = Gravity.CENTER })
-            isClickable = true
-            contentDescription = tr("Save current look as a preset")
-            setOnClickListener { saveCurrent() }
-            Motion.pressable(this)
-        }
-        cards(mineBox, mine)
+        val mine = Presets.mine(host)
+        myPresetsSection.visibility = if (mine.isEmpty()) View.GONE else View.VISIBLE
+        cards(mineBox, mine.map { presetCard(it) })
     }
 
     private fun presetCard(p: Preset): View = ui.column(6).apply {
         gravity = Gravity.CENTER
-        setPadding(ui.dp(6), ui.dp(10), ui.dp(6), ui.dp(10))
+        setPadding(ui.dp(6), ui.dp(10), ui.dp(6), ui.dp(4))
         minimumHeight = ui.dp(150)
         val on = p.style == style
         background = if (on) ui.box(Pal.ACCENT, Pal.RAISED, 2.5f) else ui.box(Pal.LINE, 0, 1.5f)
         val photo = if (p.builtIn) photoFile else p.photoFile(host)
         addView(MiniFace(host, p.style, photo), LinearLayout.LayoutParams(ui.dp(96), ui.dp(96)))
-        addView(ui.label(p.label(), 12f, Pal.TEXT, bold = true).apply { gravity = Gravity.CENTER })
+        val name = ui.label(p.label(), 12f, Pal.TEXT, bold = true)
+        if (p.builtIn) {
+            addView(name.apply { gravity = Gravity.CENTER; setPadding(0, 0, 0, ui.dp(6)) })
+        } else {
+            // ⋮ replaces the hidden long press (design 3.3).
+            addView(ui.row(4).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                addView(name.apply { setPadding(ui.dp(6), 0, 0, 0) }, ui.weight())
+                val more = ui.text("⋮", 20f, ui.sansBold).apply {
+                    gravity = Gravity.CENTER
+                    isClickable = true
+                    isFocusable = true
+                    contentDescription = tr("More for %1\$s", p.name)
+                }
+                more.setOnClickListener { presetMenu(p, more) }
+                addView(more, LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)))
+            }, ui.matchWrap())
+        }
         isClickable = true
         contentDescription = tr("Preset %1\$s", p.label())
         setOnClickListener { applyPreset(p) }
-        if (!p.builtIn) setOnLongClickListener { presetMenu(p); true }
         Motion.pressable(this)
     }
 
+    /** Applies a preset at once and offers Undo, which brings back the look from before (saved or not). */
     private fun applyPreset(p: Preset) {
-        val wantsPhoto = p.style.background == FaceStyle.BACKGROUND_PHOTO
-        val own = if (p.builtIn) null else p.photoFile(host).takeIf { it.exists() }
-        if (wantsPhoto && own != null && !(photoFile.exists() && photoFile.readBytes().contentEquals(own.readBytes()))) {
-            own.copyTo(photoFile, overwrite = true)
-            preview.photo = BitmapFactory.decodeFile(photoFile.path)
-            rebuildPhotoCard()
-            update(p.style)
-            sendPhoto()
-            return
+        if (p.style == style && (p.builtIn || !p.photoFile(host).exists())) return
+        if (undoStyle == null) {
+            undoStyle = style
+            undoPhoto = photoFile.takeIf { it.exists() }?.readBytes()
         }
-        update(p.style)
+        applyingPreset = true
+        try {
+            val wantsPhoto = p.style.background == FaceStyle.BACKGROUND_PHOTO
+            val own = if (p.builtIn) null else p.photoFile(host).takeIf { it.exists() }
+            if (wantsPhoto && own != null && !(photoFile.exists() && photoFile.readBytes().contentEquals(own.readBytes()))) {
+                own.copyTo(photoFile, overwrite = true)
+                setPreviewPhoto(BitmapFactory.decodeFile(photoFile.path))
+                rebuildPhotoCard()
+                update(p.style)
+                sendPhoto()
+            } else {
+                update(p.style)
+            }
+        } finally {
+            applyingPreset = false
+        }
+        undoText.text = tr("%1\$s is on your watch", if (p.builtIn) tr(p.name) else p.name)
+        undoBar.visibility = View.VISIBLE
     }
+
+    private fun undo() {
+        val before = undoStyle ?: return hideUndo()
+        val photo = undoPhoto
+        hideUndo()
+        val now = photoFile.takeIf { it.exists() }?.readBytes()
+        val photoChanged = !(photo ?: ByteArray(0)).contentEquals(now ?: ByteArray(0))
+        if (photoChanged) {
+            if (photo != null) photoFile.writeBytes(photo) else photoFile.delete()
+            setPreviewPhoto(photo?.let { BitmapFactory.decodeByteArray(it, 0, it.size) })
+            rebuildPhotoCard()
+        }
+        update(before)
+        if (photoChanged && photo != null && before.background == FaceStyle.BACKGROUND_PHOTO) sendPhoto()
+    }
+
+    private fun hideUndo() {
+        undoStyle = null
+        undoPhoto = null
+        undoBar.visibility = View.GONE
+    }
+
+    override fun onHide() = hideUndo()
 
     private fun saveCurrent() {
         val input = ui.input(Presets.nextName(host), number = false)
         androidx.appcompat.app.AlertDialog.Builder(host)
-            .setTitle(tr("Save current look"))
+            .setTitle(tr("Save this look"))
             .setView(LinearLayout(host).apply { setPadding(ui.dp(20), ui.dp(8), ui.dp(20), 0); addView(input, ui.matchWrap()) })
             .setPositiveButton(tr("Save")) { _, _ ->
                 val name = input.text.toString().trim().ifEmpty { Presets.nextName(host) }
                 Presets.add(host, name, style, photoFile)
                 renderPresets()
+                renderSaveAreas()
             }
             .setNegativeButton(tr("Cancel"), null)
             .show()
     }
 
-    private fun presetMenu(p: Preset) {
-        val items = arrayOf(tr("Rename"), tr("Update with current look"), tr("Delete"))
-        androidx.appcompat.app.AlertDialog.Builder(host)
-            .setTitle(p.name)
-            .setItems(items) { _, which ->
-                when (which) {
-                    0 -> {
-                        val input = ui.input(p.name, number = false)
-                        androidx.appcompat.app.AlertDialog.Builder(host)
-                            .setTitle(tr("Rename"))
-                            .setView(LinearLayout(host).apply { setPadding(ui.dp(20), ui.dp(8), ui.dp(20), 0); addView(input, ui.matchWrap()) })
-                            .setPositiveButton(tr("Save")) { _, _ ->
-                                input.text.toString().trim().takeIf { it.isNotEmpty() }?.let { Presets.rename(host, p, it) }
-                                renderPresets()
-                            }
-                            .setNegativeButton(tr("Cancel"), null)
-                            .show()
-                    }
-                    1 -> { Presets.replace(host, p, style, photoFile); renderPresets() }
-                    else -> { Presets.delete(host, p); renderPresets() }
-                }
+    /** ⋮ on one of your presets: Rename, Replace with current look, Delete… (asks first). */
+    private fun presetMenu(p: Preset, anchor: View) {
+        val menu = android.widget.PopupMenu(host, anchor)
+        menu.menu.add(0, 0, 0, tr("Rename"))
+        menu.menu.add(0, 1, 1, tr("Replace with current look"))
+        menu.menu.add(0, 2, 2, android.text.SpannableString(tr("Delete…")).apply {
+            setSpan(android.text.style.ForegroundColorSpan(Pal.LOW), 0, length, 0)
+        })
+        menu.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                0 -> rename(p)
+                1 -> { Presets.replace(host, p, style, photoFile); renderPresets(); renderSaveAreas() }
+                else -> confirmDelete(p)
             }
+            true
+        }
+        menu.show()
+    }
+
+    private fun rename(p: Preset) {
+        val input = ui.input(p.name, number = false)
+        androidx.appcompat.app.AlertDialog.Builder(host)
+            .setTitle(tr("Rename"))
+            .setView(LinearLayout(host).apply { setPadding(ui.dp(20), ui.dp(8), ui.dp(20), 0); addView(input, ui.matchWrap()) })
+            .setPositiveButton(tr("Save")) { _, _ ->
+                input.text.toString().trim().takeIf { it.isNotEmpty() }?.let { Presets.rename(host, p, it) }
+                renderPresets()
+                renderSaveAreas()
+            }
+            .setNegativeButton(tr("Cancel"), null)
             .show()
     }
 
-    // Design: Update 2.9 → Complications in GlucoFace style.
-    private fun itemsSection(): View = ui.column(10).apply {
-        addView(ui.h2(tr("Drawn by GlucoFace").uppercase()))
-        addView(ui.text(tr("The face can draw these itself, in your font and accent. Pick one, then set that slot to Empty on the watch so its app doesn't draw on top."),
-            13f, color = Pal.MUTED))
-        val spots = listOf(tr("Left side · slot 4"), tr("Right side · slot 5"), tr("Bottom left · slot 1"), tr("Bottom right · slot 2"))
-        val names = listOf(tr("App"), tr("Battery"), tr("Steps"), tr("Heart"), tr("Weather"))
-        spots.forEachIndexed { spot, title ->
-            addView(ui.label(title.uppercase(), 11f, Pal.TEXT, bold = true))
-            addView(ui.row(6).apply {
-                names.forEachIndexed { item, name ->
-                    val chip = ui.chip(name.uppercase()) { setItem(spot, item) }
-                    fitOneLine(chip)
-                    itemChips += Triple(spot, item, chip)
-                    addView(chip, ui.weight())
-                }
-            })
-        }
+    /** Deleting a preset doesn't change the look that is on the watch now. */
+    private fun confirmDelete(p: Preset) {
+        androidx.appcompat.app.AlertDialog.Builder(host)
+            .setTitle(tr("Delete “%1\$s”?", p.name))
+            .setMessage(tr("This preset is removed from your phone. The face on your watch stays as it is."))
+            .setNegativeButton(tr("Cancel"), null)
+            .setPositiveButton(tr("Delete")) { _, _ ->
+                Presets.delete(host, p)
+                renderPresets()
+                renderSaveAreas()
+            }
+            .show()
     }
 
     private fun setItem(spot: Int, item: Int) {
@@ -555,41 +742,67 @@ class FacePage(host: MainActivity) : Page(host) {
 
     // ---- complications ----
 
+    /**
+     * Design 3.3 → Complications (was "Slots"): one list of the 5 places you can change, numbered
+     * as on the preview. The face has 6 slots; the glucose one stays with GlucoFace.
+     */
     private fun complications(): View = ui.column(12).apply {
-        addView(ui.row(8).apply {
-            addView(ui.h2(tr("Complications").uppercase()), ui.weight())
-            addView(ui.label(tr("8 slots · all used"), 12f, Pal.TEXT, bold = true))
+        addView(ui.h2(tr("5 places you can change").uppercase()))
+        addView(ui.text(tr("Tap a place to pick what it shows. The numbers match the preview."), 13f, color = Pal.MUTED))
+        addView(placesBox)
+        addView(ui.card(gapDp = 10).apply {
+            addView(ui.text(tr("Also set these on the watch"), 15f, ui.sansBold))
+            addView(ui.text(tr("Places drawn by GlucoFace must be “Empty” on the watch, or both are drawn on top of each other."), 13f, color = Pal.MUTED))
+            addView(ui.outline(tr("Open on the watch"), "face") { editOnWatch() })
         })
-        val list = ui.card(padDp = 0, gapDp = 0)
-        SLOTS.forEachIndexed { i, s ->
-            if (i > 0) list.addView(ui.dottedRule())
-            list.addView(ui.row(12).apply {
-                setPadding(ui.dp(14), ui.dp(10), ui.dp(14), ui.dp(10))
-                addView(ui.label(s.id, 14f, Pal.BG, bold = true).apply {
+        addView(ui.text(tr("The glucose place always stays with GlucoFace: it carries your style to the watch."), 13f, color = Pal.MUTED))
+    }
+
+
+    private fun renderPlaces() {
+        placesBox.removeAllViews()
+        val items = style.items()
+        PLACES.forEachIndexed { i, place ->
+            if (i > 0) placesBox.addView(ui.dottedRule())
+            val item = if (place.spot >= 0) items[place.spot] else FaceStyle.ITEM_APP
+            val drawn = item != FaceStyle.ITEM_APP
+            placesBox.addView(ui.row(12).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12))
+                addView(ui.label(place.number, 14f, Pal.ON_ACCENT, bold = true).apply {
                     gravity = Gravity.CENTER
-                    background = ui.box(Pal.TEXT, Pal.TEXT, 0f)
+                    setBackgroundColor(Pal.ACCENT)
                 }, LinearLayout.LayoutParams(ui.dp(28), ui.dp(28)))
                 addView(ui.column(2).apply {
-                    addView(ui.text(s.name, 15f, ui.sansBold))
-                    addView(ui.text(s.where, 12f, color = Pal.MUTED))
+                    addView(ui.text(place.name(), 15f, ui.sansBold))
+                    addView(ui.text(if (drawn) tr("Drawn by GlucoFace") else tr("Chosen on the watch"), 12f, color = Pal.MUTED))
                 }, ui.weight())
-                addView(ui.label(s.default, 11f))
+                addView(ui.label(itemNames()[item].uppercase() + "  ›", 11f, Pal.TEXT, bold = true))
                 isClickable = true
-                setOnClickListener { if (!preview.showSlots) toggleSlots() }
-            })
+                isFocusable = true
+                contentDescription = tr("%1\$s: %2\$s. Change", place.name(), itemNames()[item])
+                setOnClickListener { if (place.spot >= 0) pickItem(place) else editOnWatch() }
+                Motion.pressable(this)
+            }, ui.matchWrap())
         }
-        addView(list)
-        addView(itemsSection())
-        addView(ui.text(
-            tr("• Slots stay where they are; styles can't move them.\n• Other apps' complications keep their own colours and the watch's font. GlucoFace's own texts follow your font (Glucose tab).\n• Slot 4 starts empty: Wear OS has no built-in weather, so pick your weather app there.\n• 2.9.1 merged the old edge and upper side slots into slots 4 and 5: set them again once if they are empty."),
-            13f, color = Pal.MUTED,
-        ))
-        addView(ui.primary(tr("Change complications on the watch"), "face") { editOnWatch() })
-        addView(ui.label(tr("Keep slot G on GlucoFace: it carries your style to the watch."), 11f, Pal.ACCENT))
+    }
+
+    /** What a place shows: drawn by GlucoFace in your style, or whatever app is chosen on the watch. */
+    private fun pickItem(place: Place) {
+        val current = style.items()[place.spot]
+        androidx.appcompat.app.AlertDialog.Builder(host)
+            .setTitle(place.number + " · " + place.name())
+            .setSingleChoiceItems(itemNames().toTypedArray(), current) { d, item ->
+                d.dismiss()
+                setItem(place.spot, item)
+            }
+            .setNegativeButton(tr("Cancel"), null)
+            .show()
     }
 
     private fun toggleSlots() {
         preview.showSlots = !preview.showSlots
+        smallPreview.showSlots = preview.showSlots
         ui.setChip(slotsButton, preview.showSlots)
     }
 
@@ -708,9 +921,10 @@ class FacePage(host: MainActivity) : Page(host) {
         val saved = store.faceStyle()
         if (saved != style) {
             style = saved
-            preview.style = saved
+            setPreviewStyle(saved)
             refreshRows()
         }
+        renderSaveAreas() // presets may have come with an imported backup
         renderUpdates()
     }
 
@@ -764,9 +978,11 @@ class FacePage(host: MainActivity) : Page(host) {
 
     private fun update(newStyle: FaceStyle) {
         if (newStyle == style) return
+        // Undo stays until something else changes (design 3.3).
+        if (!applyingPreset) hideUndo()
         val photoTurnedOn = newStyle.background == FaceStyle.BACKGROUND_PHOTO && style.background != FaceStyle.BACKGROUND_PHOTO
         style = newStyle
-        preview.style = newStyle
+        setPreviewStyle(newStyle)
         store.saveFaceStyle(newStyle)
         refreshRows()
         // Debounce: tapping through options sends only the last one.
@@ -809,9 +1025,9 @@ class FacePage(host: MainActivity) : Page(host) {
         secondsSwitch?.let { if (it.isChecked != (style.seconds == 1)) it.isChecked = style.seconds == 1 }
         glucoseFontSwitch?.let { if (it.isChecked != (style.glucoseFont == 0)) it.isChecked = style.glucoseFont == 0 }
         if (::photoColours.isInitialized) renderPhoto()
-        val items = style.items()
-        itemChips.forEach { (spot, item, chip) -> ui.setChip(chip, items[spot] == item) }
+        renderPlaces()
         renderPresets()
+        renderSaveAreas()
     }
 
     /** Centre-crop to a square, shrink to 450 px, JPEG: built into the watch face, and for the preview and photo colours. */
@@ -823,7 +1039,7 @@ class FacePage(host: MainActivity) : Page(host) {
                 return@launch
             }
             withContext(Dispatchers.IO) { photoFile.writeBytes(jpeg) }
-            preview.photo = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size)
+            setPreviewPhoto(BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size))
             rebuildPhotoCard()
             val alreadyPhoto = style.background == FaceStyle.BACKGROUND_PHOTO
             update(style.copy(background = FaceStyle.BACKGROUND_PHOTO))
@@ -858,18 +1074,22 @@ class FacePage(host: MainActivity) : Page(host) {
         renderPhoto()
     }
 
-    private class Slot(val id: String, val name: String, val where: String, val default: String)
+    /** A place on the face: its number on the preview and its item in [FaceStyle.items] (-1: only the watch picks). */
+    private class Place(val number: String, val spot: Int, val name: () -> String)
 
     companion object {
         private const val PHOTO_PX = 450
 
-        private val SLOTS = listOf(
-            Slot("G", tr("Glucose"), tr("Number + ring · keep on GlucoFace"), "GLUCOFACE"),
-            Slot("1", tr("Bottom left"), tr("Small · text or gauge"), tr("BATTERY")),
-            Slot("2", tr("Bottom right"), tr("Small · text or gauge"), tr("STEPS")),
-            Slot("3", tr("Bottom line"), tr("Long text"), tr("NEXT EVENT")),
-            Slot("4", tr("Left side"), tr("Big · ring, icon, value and title"), tr("WEATHER APP")),
-            Slot("5", tr("Right side"), tr("Big · ring, icon, value and title"), tr("HEART RATE")),
+        /** Design order: the sides, then the bottom (numbers as on the preview). */
+        private val PLACES = listOf(
+            Place("4", 0) { tr("Left side") },
+            Place("5", 1) { tr("Right side") },
+            Place("1", 2) { tr("Bottom left") },
+            Place("2", 3) { tr("Bottom right") },
+            Place("3", -1) { tr("Bottom line") },
         )
+
+        /** By FaceStyle.ITEM_*: the app chosen on the watch, or an item GlucoFace draws. */
+        private fun itemNames() = listOf(tr("Watch app"), tr("Battery"), tr("Steps"), tr("Heart"), tr("Weather"))
     }
 }

@@ -9,6 +9,7 @@ import android.widget.TextView
 import androidx.lifecycle.lifecycleScope
 import com.g3rww.glucoface.R
 import com.g3rww.glucoface.shared.BatteryLog
+import com.g3rww.glucoface.shared.DataSource
 import com.g3rww.glucoface.shared.GlucoseFormat
 import com.g3rww.glucoface.shared.GlucoseGraphView
 import com.g3rww.glucoface.shared.GlucoseHistory
@@ -60,6 +61,18 @@ class HomePage(host: MainActivity) : Page(host) {
         addView(updateButton)
     }
 
+    private val heroCard = ui.heroCard()
+
+    // Design 3.3 "Home with no readings": in place of the glucose card until the first reading.
+    private val setupCard = ui.card(stroke = Pal.TEXT, gapDp = 12).apply {
+        visibility = View.GONE
+        addView(ui.h2(tr("No readings yet").uppercase()))
+        addView(ui.text(tr("Where do your readings come from?"), 22f, ui.sansBold))
+        addView(ui.primary(tr("Connect xDrip+"), "out") { host.connectSource(DataSource.XDRIP) })
+        addView(ui.outline(tr("Connect Nightscout"), "out") { host.connectSource(DataSource.NIGHTSCOUT) })
+        addView(ui.text(tr("xDrip+ is an app on this phone. Nightscout is a website, and you need its address."), 13f, color = Pal.MUTED))
+    }
+
     fun showUpdate(release: com.g3rww.glucoface.update.PhoneUpdater.Release?) {
         updateBanner.visibility = if (release != null) View.VISIBLE else View.GONE
         if (release == null) return
@@ -84,7 +97,8 @@ class HomePage(host: MainActivity) : Page(host) {
         })
         add(updateBanner)
 
-        add(ui.heroCard().apply {
+        add(setupCard)
+        add(heroCard.apply {
             contentDescription = tr("Current glucose")
             addView(ui.row().apply { addView(source, ui.weight()); addView(unit) })
             addView(ValueRow().apply {
@@ -180,6 +194,8 @@ class HomePage(host: MainActivity) : Page(host) {
         unit.text = GlucoseFormat.unitLabel(s.unit).uppercase()
         tags.removeAllViews()
         val r = store.latestReading()
+        setupCard.visibility = if (r == null) View.VISIBLE else View.GONE
+        heroCard.visibility = if (r == null) View.GONE else View.VISIBLE
         if (r == null) {
             source.text = tr("NO READING YET")
             value.text = "—"

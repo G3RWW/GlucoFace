@@ -1,6 +1,7 @@
 # 3.3: easier to use (build plan)
 
-Status on 2026-12-22: **the design is approved, no app code is written yet.** Version stays 3.3
+Status on 2026-12-22: **built** on branch `feat/easier-to-use-build` (everything under "To build" is
+ticked). Not yet seen on a real phone or watch: see "Checking". Version stays 3.3
 (code 36). No release or tag until the owner says so.
 
 Approved boards (pictures here; the live ones are on the design canvas linked in
@@ -19,49 +20,49 @@ fixed (PR 46).
 ## To build
 
 ### Face tab (`phone/.../ui/FacePage.kt`, `Presets.kt`)
-- [ ] "My presets" first, GlucoFace presets after them.
-- [ ] "Save this look" under the preview on every Face tab; when the look is already a preset, show
+- [x] "My presets" first, GlucoFace presets after them.
+- [x] "Save this look" under the preview on every Face tab; when the look is already a preset, show
       its name instead.
-- [ ] Tapping a preset shows an Undo bar that restores the earlier look, saved or not. It stays
+- [x] Tapping a preset shows an Undo bar that restores the earlier look, saved or not. It stays
       until something else is changed or the tab is left. Now a tap replaces the look for good.
-- [ ] A ⋮ menu on own presets: Rename, Replace with current look, Delete. It replaces the long
+- [x] A ⋮ menu on own presets: Rename, Replace with current look, Delete. It replaces the long
       press. Delete asks first and does not change the look on the watch.
-- [ ] The preview shrinks and stays on top while scrolling, with the save button beside it.
-- [ ] Style tab "Slots" becomes "Complications"; the preview chip becomes "Show slots".
-- [ ] One list of 5 places (4 left, 5 right, 1 bottom left, 2 bottom right, 3 bottom line), numbers
+- [x] The preview shrinks and stays on top while scrolling, with the save button beside it.
+- [x] Style tab "Slots" becomes "Complications"; the preview chip becomes "Show slots".
+- [x] One list of 5 places (4 left, 5 right, 1 bottom left, 2 bottom right, 3 bottom line), numbers
       as on the preview. Tapping one picks what it shows. Drop the wrong "8 slots" count: the face
       has 6 slots, and slot 0 (glucose) stays with GlucoFace.
-- [ ] Updates, Force update and watch setup stay at the bottom, as now.
+- [x] Updates, Force update and watch setup stay at the bottom, as now.
 
 ### Alerts (`AlertsPage.kt`, `sync/WatchCommands.kt`, watch `alert/GlucoseAlerts.kt`)
-- [ ] Alerts off: a red card says the watch won't warn about lows, highs or missing data, urgent
+- [x] Alerts off: a red card says the watch won't warn about lows, highs or missing data, urgent
       low included, with "Turn on alerts". Remove "always on": with alerts off the watch returns
       before it checks urgent low, so the label is not true.
-- [ ] Hide snooze while alerts are off; otherwise move it to the top.
-- [ ] Snoozed: "Until 15:12", minutes left and "End snooze". The phone can't cancel a snooze yet:
+- [x] Hide snooze while alerts are off; otherwise move it to the top.
+- [x] Snoozed: "Until 15:12", minutes left and "End snooze". The phone can't cancel a snooze yet:
       `CMD_SNOOZE + minutes` exists, so check how the watch handles 0 or add a command. If no watch
       is connected, say so and change nothing.
-- [ ] Charging options, alert screen time and recent alerts stay below.
+- [x] Charging options, alert screen time and recent alerts stay below.
 
 ### Home (`HomePage.kt`)
-- [ ] With no readings: "Where do your readings come from?" with "Connect xDrip+" and "Connect
+- [x] With no readings: "Where do your readings come from?" with "Connect xDrip+" and "Connect
       Nightscout". Each opens Data with that source chosen. Gone after the first reading.
 
 ### Data (`DataPage.kt`)
-- [ ] No "Save and send to watch": choices save when tapped, typed text when the field is left.
+- [x] No "Save and send to watch": choices save when tapped, typed text when the field is left.
       Also save when the tab or app is left, and never save an invalid range or address.
-- [ ] Tag: "Saved ✓", or "Waiting for watch" until it connects.
+- [x] Tag: "Saved ✓", or "Waiting for watch" until it connects.
 
 ### Backup (`SettingsBackup.kt`, `AppPage.kt`)
-- [ ] Export also holds own presets with their photos.
-- [ ] Import asks first, replaces settings and the current look, adds the presets and keeps the ones
+- [x] Export also holds own presets with their photos.
+- [x] Import asks first, replaces settings and the current look, adds the presets and keeps the ones
       already there. Older backup files must still import.
 
 ### Everywhere
-- [ ] Lithuanian and Russian for each new text (`StringsLt.kt`, `StringsRu.kt`; `I18nTest` fails if
+- [x] Lithuanian and Russian for each new text (`StringsLt.kt`, `StringsRu.kt`; `I18nTest` fails if
       one is missing). If "Complications" is too long there, let the tab row scroll sideways.
-- [ ] Unit tests for new logic: backup with presets, old backup files, ending a snooze.
-- [ ] README, and tick "Design feedback" in `TODO.md`.
+- [x] Unit tests for new logic: backup with presets, old backup files, ending a snooze.
+- [x] README, and tick "Design feedback" in `TODO.md`.
 
 ## Checking
 - `./gradlew --parallel test :phone:assembleDebug :phone:assembleRelease :wear:assembleDebug`
@@ -69,6 +70,19 @@ fixed (PR 46).
   paired with a real phone or watch: its default settings (alerts off) can reach the real watch.
 - Not checked yet from PR 45 and 46: a real phone and watch, and leaving the app through a file
   picker while "icon follows the theme" is on.
+
+Built 2026-12-22, notes:
+- Ending a snooze needed no new command: the watch already ends it on `snooze:0`. Phone and watch
+  now share `Snooze` (shared) for the command, the end time and the minutes left (`SnoozeTest`).
+- Backup files are version 2: `exportedAt`, and `presets` with each photo as base64 JPEG. Version 1
+  files import as before (`SettingsBackupTest`). Imported presets get new ids, so nothing is replaced.
+- Data: a range or address that isn't valid is not saved and a short message says so ("Check the
+  address: it starts with https://" is new text, not on the board). `DataSaveTest`.
+- On the Complications tab the preview shows the slot numbers by itself (as on the board), and hides
+  them again when you leave that tab unless you turned them on with Show slots.
+- Kept as they were (on the boards but not in this plan): the alert rows' vibration line style, the
+  Seconds and Charging face sub-texts, the Data page's field names and "Sets the colours" note, and
+  Home's empty-graph text "Your graph appears here".
 
 ## Later (3.4 ideas, not approved yet)
 Move updates to App; guided first setup; install one step at a time; a tappable Watch card; explain
