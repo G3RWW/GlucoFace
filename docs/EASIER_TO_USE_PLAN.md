@@ -77,7 +77,7 @@ fixed (PR 46).
   asks, Complications list and picker; App: export (version 2 with the preset), import asks and
   adds the preset; Russian texts. No crash. Not checkable there: the snoozed card and End snooze
   (need a watch), a photo preset in a backup, "Saved ✓" with a watch connected.
-- Seen in passing, older than 3.3: after switching language, the alert row names (Urgent low,
+- Fixed in 3.3 (seen while checking): after switching language, the alert row names (Urgent low,
   Low, High, No data) stay in the old language until the app restarts.
 
 Built 2026-12-22, notes:

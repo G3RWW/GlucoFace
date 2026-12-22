@@ -30,11 +30,16 @@ import kotlin.math.roundToInt
  */
 class AlertsPage(host: MainActivity) : Page(host) {
 
-    enum class Kind(val title: String) {
-        URGENT_LOW(tr("Urgent low")),
-        LOW(tr("Low")),
-        HIGH(tr("High")),
-        NO_DATA(tr("No data"));
+    enum class Kind {
+        URGENT_LOW, LOW, HIGH, NO_DATA;
+
+        /** Read on use, so a language change shows without restarting the app. */
+        val title: String get() = when (this) {
+            URGENT_LOW -> tr("Urgent low")
+            LOW -> tr("Low")
+            HIGH -> tr("High")
+            NO_DATA -> tr("No data")
+        }
 
         /** Read on use: the colours change with the theme, enum values live as long as the app. */
         val color: Int get() = when (this) {
