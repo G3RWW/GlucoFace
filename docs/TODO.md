@@ -17,6 +17,7 @@
 - [x] **Icons follow the theme** (in-app icons too).
 - [x] **Glucose colours** selectable in the app, not only on the watch face.
 - [ ] **Design feedback:** my design choices are not the best for the general public. Revisit.
+      Design approved, to build: [EASIER_TO_USE_PLAN.md](EASIER_TO_USE_PLAN.md).
 - [x] **Themed tabs:** Glucose, Glucose history and Battery history tabs must follow the theme
       (currently black in the light theme).
 - [x] **Declutter the Data tab:** split into an app-customisation tab and an actual-data tab.
