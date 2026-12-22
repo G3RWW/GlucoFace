@@ -25,6 +25,7 @@ import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.res.ResourcesCompat
 import com.g3rww.glucoface.R
 import com.g3rww.glucoface.shared.AppTheme
+import com.g3rww.glucoface.shared.GlucoseColors
 import com.g3rww.glucoface.shared.GraphColors
 
 /** Design palette (docs/REDESIGN_PLAN.md). Lilac is only for things you tap. */
@@ -36,13 +37,8 @@ import com.g3rww.glucoface.shared.GraphColors
  * 2:1 apart in lightness, so they differ for red-green colour blindness too.
  */
 object Pal {
-    /** Glucose colours; [on] is the text on them. */
-    class Range(val low: Int, val inRange: Int, val high: Int, val on: Int)
-
-    private val DARK_RANGE = Range(0xFFFF3B5C.toInt(), 0xFF5CE1FF.toInt(), 0xFFFFD43B.toInt(), 0xFF12041C.toInt())
-    private val LIGHT_RANGE = Range(0xFF8E0F2F.toInt(), 0xFF00708F.toInt(), 0xFFA86400.toInt(), 0xFFFFFFFF.toInt())
-
-    fun rangeOf(resolved: Int): Range = if (AppTheme.isLight(resolved)) LIGHT_RANGE else DARK_RANGE
+    /** Glucose colours of [set] (a [GlucoseColors] set, the app's own by default) on a theme. */
+    fun rangeOf(resolved: Int, set: Int = zones): GlucoseColors.Range = GlucoseColors.of(set, AppTheme.isLight(resolved))
 
     /** Colour of an old reading: the line colour, or the readable muted one on light themes. */
     fun staleOf(resolved: Int): Int = colorsOf(resolved).let { if (AppTheme.isLight(resolved)) it.winMuted else it.winLine }.toInt()
@@ -67,10 +63,12 @@ object Pal {
     @JvmField var light = false
     /** Simple themes: no art, dot grids or hard shadows; plain sans numbers. */
     @JvmField var simple = false
+    /** The chosen [GlucoseColors] set. */
+    @JvmField var zones = GlucoseColors.COSMIC_FOX
 
-    @JvmField var LOW = DARK_RANGE.low
-    @JvmField var IN_RANGE = DARK_RANGE.inRange
-    @JvmField var HIGH = DARK_RANGE.high
+    @JvmField var LOW = GlucoseColors.of(GlucoseColors.COSMIC_FOX, false).low
+    @JvmField var IN_RANGE = GlucoseColors.of(GlucoseColors.COSMIC_FOX, false).inRange
+    @JvmField var HIGH = GlucoseColors.of(GlucoseColors.COSMIC_FOX, false).high
     /** An old reading. */
     @JvmField var STALE = 0xFF8E6C9E.toInt()
     /** Text on a bright fill. */
@@ -101,8 +99,12 @@ object Pal {
             0xFF4F46E5, 0xFFFFFFFF, 0xFFF4F4F5, 0xFFFFFFFF, 0xFF18181B, 0xFF5B5B63, 0xFFD4D4D8),
     )
 
-    /** Sets the colours for [choice] (an [AppTheme], AUTO resolved with the system's dark mode). */
-    fun apply(context: Context, choice: Int) {
+    /**
+     * Sets the colours for [choice] (an [AppTheme], AUTO resolved with the system's dark mode) and
+     * [zoneColors] (a [GlucoseColors] set).
+     */
+    fun apply(context: Context, choice: Int, zoneColors: Int) {
+        zones = zoneColors
         val dark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_NO
         theme = AppTheme.resolve(choice, dark)
         light = AppTheme.isLight(theme)
@@ -254,7 +256,7 @@ class Ui(val ctx: Context) {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(16), dp(14), dp(16), dp(14))
             if (icon != null) {
-                setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, DotIcon(icon, fg, dp(20)), null)
+                setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, ThemeIcon(icon, fg, dp(20)), null)
                 compoundDrawablePadding = dp(8)
             }
             isClickable = true

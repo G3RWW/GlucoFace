@@ -14,10 +14,10 @@
       inserted, so it can be pasted instead of typed.
 - [ ] **Logo variations per theme.** If possible the launcher icon changes with the theme too, not
       only the logo inside the app.
-- [ ] **Icons follow the theme** (in-app icons too).
-- [ ] **Glucose colours** selectable in the app, not only on the watch face.
+- [x] **Icons follow the theme** (in-app icons too).
+- [x] **Glucose colours** selectable in the app, not only on the watch face.
 - [ ] **Design feedback:** my design choices are not the best for the general public. Revisit.
 - [x] **Themed tabs:** Glucose, Glucose history and Battery history tabs must follow the theme
       (currently black in the light theme).
-- [ ] **Declutter the Data tab:** split into an app-customisation tab and an actual-data tab.
+- [x] **Declutter the Data tab:** split into an app-customisation tab and an actual-data tab.
 - [x] **Bug: theme sync** between the phone app and the watch app is missing.

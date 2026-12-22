@@ -1,6 +1,7 @@
 package com.g3rww.glucoface.shared.i18n
 
 import com.g3rww.glucoface.shared.FaceStyle
+import com.g3rww.glucoface.shared.GlucoseColors
 import com.g3rww.glucoface.shared.VibrationPattern
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -30,7 +31,7 @@ class I18nTest {
     private val labelKeys: List<String> =
         FaceStyle.CLOCK_STYLES + FaceStyle.HAND_STYLES + FaceStyle.ACCENTS + FaceStyle.GLUCOSE_STYLES +
             FaceStyle.GLUCOSE_COLORS + FaceStyle.RINGS + FaceStyle.TIME_FONTS + FaceStyle.NIGHT_MODES +
-            FaceStyle.BACKGROUNDS + FaceStyle.GLUCOSE_FONTS + VibrationPattern.Preset.entries.map { it.label } +
+            FaceStyle.BACKGROUNDS + FaceStyle.GLUCOSE_FONTS + GlucoseColors.NAMES + VibrationPattern.Preset.entries.map { it.label } +
             listOf("soft", "normal", "strong")
 
     @Test fun sourcesFound() {

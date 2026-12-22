@@ -27,12 +27,14 @@ class PrefsStore(context: Context) {
     }
 
     /**
-     * Calls [onChange] on the main thread when the app theme changes, also from another component
+     * Calls [onChange] on the main thread when the app theme or the glucose colours change, also from another component
      * of the app. Android keeps only a weak reference: hold on to the result, and pass it to
      * [stopObserving] when done.
      */
     fun observeTheme(onChange: () -> Unit): SharedPreferences.OnSharedPreferenceChangeListener =
-        SharedPreferences.OnSharedPreferenceChangeListener { _, key -> if (key == "s_" + DataPaths.KEY_THEME) onChange() }
+        SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == "s_" + DataPaths.KEY_THEME || key == "s_" + DataPaths.KEY_ZONE_COLORS) onChange()
+        }
             .also { prefs.registerOnSharedPreferenceChangeListener(it) }
 
     fun stopObserving(listener: SharedPreferences.OnSharedPreferenceChangeListener) =

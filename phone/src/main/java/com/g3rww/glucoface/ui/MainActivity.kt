@@ -70,7 +70,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var overlayFrame: FrameLayout
     private lateinit var nav: LinearLayout
     private val tabViews = mutableListOf<TabView>()
-    private val pages = arrayOfNulls<Page>(4)
+    private val pages = arrayOfNulls<Page>(5)
     private var current = -1
     private var reveal: Animator? = null
     private var slide: Animator? = null
@@ -84,9 +84,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         store = PrefsStore(this)
-        // Theme first (Data → Theme): colours and the Material dialogs' look. Auto follows the
+        // Theme first (App → Theme): colours and the Material dialogs' look. Auto follows the
         // phone's dark mode; Android recreates the screen when that changes.
-        Pal.apply(this, store.settings().theme)
+        store.settings().let { Pal.apply(this, it.theme, it.zoneColors) }
         setTheme(when (Pal.theme) {
             AppTheme.DAWN -> R.style.Theme_GlucoFace_Dawn
             AppTheme.ORRERY_BLACK -> R.style.Theme_GlucoFace_OrreryBlack
@@ -96,7 +96,7 @@ class MainActivity : AppCompatActivity() {
             else -> R.style.Theme_GlucoFace
         })
         super.onCreate(savedInstanceState)
-        // Language picked in the app (Data → Language); null follows the phone.
+        // Language picked in the app (App → Language); null follows the phone.
         I18n.override = AppCompatDelegate.getApplicationLocales()[0]?.language
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowCompat.getInsetsController(window, window.decorView).apply {
@@ -161,7 +161,8 @@ class MainActivity : AppCompatActivity() {
         TAB_HOME -> HomePage(this)
         TAB_FACE -> FacePage(this)
         TAB_ALERTS -> AlertsPage(this)
-        else -> DataPage(this)
+        TAB_DATA -> DataPage(this)
+        else -> AppPage(this)
     }.also {
         pages[index] = it
         it.applyInsets(insetTop, navHeight())
@@ -287,7 +288,7 @@ class MainActivity : AppCompatActivity() {
                 next = if (index in pages.indices) index else -1
                 if (next >= 0) page(next).let { it.root.visibility = View.VISIBLE; it.onShow() }
             }
-            // At Home and Data there is nothing further: the page stays.
+            // At Home and App there is nothing further: the page stays.
             val x = if (next >= 0) dx.coerceIn(-width.toFloat(), width.toFloat()) else 0f
             place(x)
         }
@@ -374,18 +375,27 @@ class MainActivity : AppCompatActivity() {
         bar.orientation = LinearLayout.HORIZONTAL
         bar.setBackgroundColor(Pal.BG) // opaque: the page behind showed through in 2.9
         bar.isClickable = true // don't let taps fall through to the page
-        listOf("home" to tr("HOME"), "face" to tr("FACE"), "alerts" to tr("ALERTS"), "data" to tr("DATA")).forEachIndexed { i, (icon, label) ->
+        listOf("home" to tr("HOME"), "face" to tr("FACE"), "alerts" to tr("ALERTS"), "data" to tr("DATA"), "app" to tr("APP")).forEachIndexed { i, (icon, label) ->
             val tab = TabView(icon, label)
             tab.setOnClickListener { closeOverlay(); selectTab(i, tab) }
             tabViews += tab
             bar.addView(tab, LinearLayout.LayoutParams(0, ui.dp(80), 1f))
         }
+        // Five names must fit side by side in every language: one smaller size for all if needed.
+        bar.addOnLayoutChangeListener { _, l, _, r, _, ol, _, or, _ ->
+            if (r - l != or - ol) bar.post { fitTabNames((r - l) / tabViews.size - ui.dp(8)) }
+        }
         return bar
     }
 
+    private fun fitTabNames(room: Int) {
+        val widest = tabViews.maxOf { it.nameWidth() }
+        if (widest > room) tabViews.forEach { it.scaleName(room / widest) }
+    }
+
     private inner class TabView(icon: String, label: String) : LinearLayout(this@MainActivity) {
-        private val iconDrawable = DotIcon(icon, Pal.MUTED, ui.dp(22))
-        private val text: TextView = ui.label(label, 11f, Pal.MUTED)
+        private val iconDrawable = ThemeIcon(icon, Pal.MUTED, ui.dp(22))
+        private val text: TextView = ui.label(label, 11f, Pal.MUTED).apply { isSingleLine = true }
         private val orbit = OrbitView(context)
 
         init {
@@ -399,6 +409,10 @@ class MainActivity : AppCompatActivity() {
             addView(orbit, LayoutParams(ui.dp(26), ui.dp(8)).apply { topMargin = ui.dp(4) })
             Motion.pressable(this)
         }
+
+        fun nameWidth(): Float = text.paint.measureText(text.text.toString())
+
+        fun scaleName(by: Float) = text.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, text.textSize * by)
 
         fun setSelected(on: Boolean, animate: Boolean) {
             isSelected = on
@@ -556,7 +570,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun home() = pages[TAB_HOME] as? HomePage
 
-    /** Data → About: checks now and offers the update, or says this is the latest. */
+    /** App → About: checks now and offers the update, or says this is the latest. */
     fun checkForUpdateNow() {
         lifecycleScope.launch {
             val release = try {
@@ -616,6 +630,7 @@ class MainActivity : AppCompatActivity() {
         const val TAB_FACE = 1
         const val TAB_ALERTS = 2
         const val TAB_DATA = 3
+        const val TAB_APP = 4
         const val EXTRA_TAB = "tab"
         /** Longer than this (or multi-line) and a message opens in a dialog instead of a toast. */
         private const val SHORT_MESSAGE = 60
@@ -664,7 +679,7 @@ abstract class Page(val host: MainActivity) {
         val row = ui.row(12)
         if (onBack != null) {
             row.addView(View(host).apply {
-                background = DotIcon("back", Pal.ACCENT, ui.dp(24))
+                background = ThemeIcon("back", Pal.ACCENT, ui.dp(24))
                 contentDescription = tr("Back")
                 isClickable = true
                 setOnClickListener { onBack() }

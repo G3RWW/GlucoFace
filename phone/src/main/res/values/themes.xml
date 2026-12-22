@@ -23,7 +23,7 @@
         <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="31">@android:color/transparent</item>
     </style>
 
-    <!-- 3.0 themes (Data → Theme). Only colours change; the app draws its own colours from
+    <!-- 3.0 themes (App → Theme). Only colours change; the app draws its own colours from
          ui/Pal, these set the Material parts (dialogs, pickers, text selection). -->
     <style name="Theme.GlucoFace.Dawn" parent="Theme.Material3.Light.NoActionBar">
         <item name="colorPrimary">#FF7B3FA0</item>
