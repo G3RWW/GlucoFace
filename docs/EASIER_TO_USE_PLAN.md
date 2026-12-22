@@ -70,6 +70,15 @@ fixed (PR 46).
   paired with a real phone or watch: its default settings (alerts off) can reach the real watch.
 - Not checked yet from PR 45 and 46: a real phone and watch, and leaving the app through a file
   picker while "icon follows the theme" is on.
+- Checked 2026-12-22 on a blank emulator (Android 15, Pixel 7 size, airplane mode, no accounts, no
+  watch): Home setup card → Data with Nightscout chosen; Data saves a good address and refuses a
+  bad one; Alerts off card, turn on, snooze row (no watch: "not snoozed" message); Face: Save this
+  look, preset name, Undo, small preview on top while scrolling, My presets first, ⋮ menu, Delete
+  asks, Complications list and picker; App: export (version 2 with the preset), import asks and
+  adds the preset; Russian texts. No crash. Not checkable there: the snoozed card and End snooze
+  (need a watch), a photo preset in a backup, "Saved ✓" with a watch connected.
+- Seen in passing, older than 3.3: after switching language, the alert row names (Urgent low,
+  Low, High, No data) stay in the old language until the app restarts.
 
 Built 2026-12-22, notes:
 - Ending a snooze needed no new command: the watch already ends it on `snooze:0`. Phone and watch
