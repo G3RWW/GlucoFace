@@ -1,6 +1,7 @@
 <resources>
     <string name="app_name">GlucoFace</string>
-    <string name="xdrip_help">В xDrip+: Settings → Inter-app settings → включите «Broadcast locally» и в «Identify receiver» укажите com.g3rww.glucoface. Измерения отправляются на часы сразу, как только xDrip+ их получает, без опроса.\n\nДля кнопки «Синхронизировать сейчас» на том же экране включите также «xDrip Web Service».</string>
+    <string name="xdrip_help">В xDrip+: Settings → Inter-app settings. Включите «Broadcast locally», затем вставьте в «Identify receiver»:</string>
+    <string name="xdrip_help_sync">Для кнопки «Синхронизировать сейчас» на том же экране включите также «xDrip Web Service».</string>
     <string name="invalid_thresholds">Проверьте диапазон: низкий порог должен быть ниже высокого (2,2–22,2 ммоль/л, 40–400 мг/дл).</string>
     <string name="saved">Сохранено и отправлено на часы</string>
     <string name="saved_watch_offline">Сохранено. Часы обновятся, когда снова подключатся.</string>

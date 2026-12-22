@@ -52,10 +52,10 @@ class FacePage(host: MainActivity) : Page(host) {
     private lateinit var updateButton: TextView
     private val photoInfo = ui.text("", 13f, color = Pal.MUTED)
 
-    // Photos picked in the watch's own editor show at once, with no rebuild: point there clearly.
+    // The photo on the watch comes from the watch's own editor: say so first.
     private val watchPhotos = ui.card(stroke = Pal.ACCENT, padDp = 14, gapDp = 8).apply {
-        addView(ui.label(tr("Faster: photos on the watch"), 11f, Pal.ACCENT, bold = true))
-        addView(ui.text(tr("On the watch: long-press the face → Customise → Background photos. They show at once and need no rebuild, and they take the place of the photo above while they are set."), 13f, color = Pal.MUTED))
+        addView(ui.label(tr("Pick the photo on the watch"), 11f, Pal.ACCENT, bold = true))
+        addView(ui.text(tr("Long-press the watch face → Customise → Background photos. Or in Galaxy Wearable: Watch faces → GlucoFace → Customise. With several photos, tapping or waking the watch changes them now and then."), 13f, color = Pal.MUTED))
         addView(ui.outline(tr("Show me on the watch"), "face") { editOnWatch() })
     }
     private lateinit var photoColours: TextView
@@ -371,12 +371,6 @@ class FacePage(host: MainActivity) : Page(host) {
             sendPhoto()
             return
         }
-        if (wantsPhoto && !photoFile.exists()) {
-            // Built-in "My photo" without a photo yet: take the look, then pick the photo.
-            update(p.style.copy(background = 0))
-            pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-            return
-        }
         update(p.style)
     }
 
@@ -497,12 +491,12 @@ class FacePage(host: MainActivity) : Page(host) {
 
     private fun lookTab(): View = ui.column(18).apply {
         addView(grid(backgroundOption, tr("Background"), 3, art = { i -> backgroundArt(i) }))
-        anotherPhoto = ui.outline(tr("Choose another photo…")) {
+        anotherPhoto = ui.outline(tr("Choose a photo for the preview…")) {
             pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         }.apply { background = DashedBox(ui) }
+        addView(watchPhotos)
         addView(anotherPhoto)
         addView(photoInfo)
-        addView(watchPhotos)
 
         // Accent: 16 presets and one cell for own colours (the RGB wheel).
         val accents = grid(accentOption, tr("Accent"), 6, showNames = false, art = { i ->
@@ -714,16 +708,17 @@ class FacePage(host: MainActivity) : Page(host) {
     }
 
     /**
-     * The photo picked here is built into the watch face (FacePhotoBuilder); photos picked in the
-     * watch face editor (Customise → Background photos) take its place while they are set.
+     * "My photo" turns the photo background on; the photos themselves are picked in the watch face
+     * editor (Customise → Background photos). One picked here is for the preview and the palettes;
+     * it is also built into the face (FacePhotoBuilder), which does not show on every watch.
      */
     private fun renderPhoto() {
         val usesPhoto = style.background == FaceStyle.BACKGROUND_PHOTO
         photoInfo.visibility = if (usesPhoto) View.VISIBLE else View.GONE
         watchPhotos.visibility = photoInfo.visibility
-        anotherPhoto.visibility = if (usesPhoto && photoFile.exists()) View.VISIBLE else View.GONE
+        anotherPhoto.visibility = if (usesPhoto) View.VISIBLE else View.GONE
         photoColours.visibility = if (photoFile.exists()) View.VISIBLE else View.GONE
-        photoInfo.text = tr("Your photo is built into the watch face and sent to the watch (about a minute). The first time, the face reinstalls once and complications you changed go back to their defaults.")
+        photoInfo.text = tr("The photo you pick here is for this preview and \"Colours from my photo\". It is also built into the watch face (about a minute) but may not show on your watch, so pick it there too. The first time, the face reinstalls once and complications you changed go back to their defaults.")
     }
 
     /** Palettes from the photo (any colour, not just the presets): pick one of 3 to 5. */
@@ -757,10 +752,6 @@ class FacePage(host: MainActivity) : Page(host) {
     // ---- builder ----
 
     private fun choose(option: Option, index: Int) {
-        if (option === backgroundOption && index == FaceStyle.BACKGROUND_PHOTO && !photoFile.exists()) {
-            pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-            return
-        }
         update(option.set(style, index))
     }
 
