@@ -51,7 +51,7 @@ You need:
    [Data source setup](#data-source-setup-phone-app)), set your range, *Save and send to watch*.
 
 **Updates:** the phone app checks GitHub for a new release twice a day and shows *Install
-update* on Home (or tap Data → About → *Check for updates*). After the phone app updates, it
+update* on Home (or tap App → About → *Check for updates*). After the phone app updates, it
 sends the new watch app and face to the watch automatically.
 
 **Privacy:** your readings stay on your phone and watch. The apps only talk to xDrip+ (on the
@@ -267,9 +267,9 @@ Four tabs at the bottom (dot-matrix icons, an orbit marks the open tab):
 - **Alerts**: turn watch alerts on or off, set the low / high / no-data levels (tap a value and turn the dial, or type it),
   pick each alert's vibration, snooze all alerts (30 min / 1 h / 2 h) and see the last alerts
   with what you did about them (snoozed, dismissed, back in range).
-- **Data**: source (xDrip+ or Nightscout), units, target range (tap a field for the dial), the watch battery over 3 days,
-  export / import of all settings, the theme, the app language (Auto · English · Lietuvių · Русский) and
-  versions.
+- **Data**: source (xDrip+ or Nightscout), units, target range (tap a field for the dial), the watch battery over 3 days.
+- **App** (3.3): theme, glucose colours, the app language (Auto · English · Lietuvių · Русский), export / import of
+  all settings, and versions.
 
 Swipe left or right to move between the tabs, or tap one: it opens with a circle growing from it.
 With Android's *Remove animations* on,
@@ -277,7 +277,10 @@ screens switch at once. Fonts: Space Grotesk, Space Mono and Doto (SIL Open Font
 
 ### Themes
 
-**Data → Theme** picks the look; only colours and the background art change, never the layout.
+**App → Theme** picks the look; only colours, icons and the background art change, never the layout.
+**App → Glucose colours** picks one of four sets (Cosmic fox, Classic, Colour-blind, Soft) for the app,
+its widgets and the watch app; light themes use darker versions. The watch face keeps its own
+(Face → Glucose).
 Pick one of three looks, then **Auto**, **Dark** or **Light** (Auto follows the phone's dark mode):
 - **Simple**: a calm, ordinary look with no decoration: plain background, no star or orbit art,
   no dot grids or hard shadows, plain numbers instead of the dot-matrix font, grey lines and one
@@ -369,7 +372,7 @@ alert, a snooze). Tiles can't load fonts, so the digits are images
 
 ### Checking versions
 Both apps show what's installed, which helps after an update:
-- **Phone app → Data → About**: phone app version, the watch face version it carries, and what the
+- **Phone app → App → About**: phone app version, the watch face version it carries, and what the
   watch reports (watch app version + installed watch face version).
 - **Watch app → Sync & update screen**: its own version and the installed watch face version.
 

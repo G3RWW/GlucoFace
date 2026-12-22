@@ -15,7 +15,7 @@ import java.util.Locale
 object I18n {
 
     /**
-     * Language picked in the phone app (Data → Language): "en", "lt", "ru", or null to follow
+     * Language picked in the phone app (App → Language): "en", "lt", "ru", or null to follow
      * the device. Set at start-up from AppCompat's per-app locale.
      */
     @Volatile var override: String? = null

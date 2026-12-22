@@ -66,7 +66,7 @@ class GlucoseTileService : TileService() {
     private fun layout(context: Context): LayoutElement {
         val store = PrefsStore(context)
         val s = store.settings()
-        W.apply(s.theme) // the tile can be drawn without the app ever being opened
+        W.apply(s) // the tile can be drawn without the app ever being opened
         val r = store.latestReading()
         val alert = GlucoseAlerts.activeKind(context)?.takeIf { s.alertsEnabled && GlucoseAlerts.snoozedUntil(context) == 0L }
 
