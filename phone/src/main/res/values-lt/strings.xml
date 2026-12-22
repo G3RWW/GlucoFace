@@ -1,6 +1,7 @@
 <resources>
     <string name="app_name">GlucoFace</string>
-    <string name="xdrip_help">xDrip+ programoje: Settings → Inter-app settings → įjunkite „Broadcast locally“ ir „Identify receiver“ nustatykite com.g3rww.glucoface. Matavimai siunčiami į laikrodį vos xDrip+ juos gauna, be periodinio tikrinimo.\n\nMygtukui „Sinchronizuoti dabar“ tame pačiame ekrane įjunkite ir „xDrip Web Service“.</string>
+    <string name="xdrip_help">xDrip+ programoje: Settings → Inter-app settings. Įjunkite „Broadcast locally“, tada į „Identify receiver“ įklijuokite:</string>
+    <string name="xdrip_help_sync">Mygtukui „Sinchronizuoti dabar“ tame pačiame ekrane įjunkite ir „xDrip Web Service“.</string>
     <string name="invalid_thresholds">Patikrinkite intervalą: žema turi būti mažesnė už aukštą (2,2–22,2 mmol/L, 40–400 mg/dL).</string>
     <string name="saved">Išsaugota ir išsiųsta į laikrodį</string>
     <string name="saved_watch_offline">Išsaugota. Laikrodis atsinaujins, kai vėl prisijungs.</string>
