@@ -11,6 +11,7 @@ import kotlin.math.abs
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
+import android.content.Intent
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
@@ -61,7 +62,7 @@ import kotlin.math.hypot
  * come in one after another; the pushed screen slides in from the right and back slides it out.
  * With Android's "Remove animations" on, everything switches at once.
  */
-class MainActivity : AppCompatActivity() {
+open class MainActivity : AppCompatActivity() {
 
     lateinit var ui: Ui
     lateinit var store: PrefsStore
@@ -75,6 +76,7 @@ class MainActivity : AppCompatActivity() {
     private var reveal: Animator? = null
     private var slide: Animator? = null
     private var overlay: Page? = null
+    private var awaitingResult = false
     private var insetTop = 0
     private var insetBottom = 0
 
@@ -552,6 +554,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        awaitingResult = false
         Wearable.getMessageClient(this).addListener(faceResultListener)
         (overlay ?: pages.getOrNull(current))?.onShow()
         lifecycleScope.launch {
@@ -618,6 +621,22 @@ class MainActivity : AppCompatActivity() {
     override fun onPause() {
         Wearable.getMessageClient(this).removeListener(faceResultListener)
         super.onPause()
+    }
+
+    /** File and photo pickers cover this screen too; their answer needs it to stay open. */
+    @Deprecated("Deprecated in Java")
+    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
+        awaitingResult = true
+        @Suppress("DEPRECATION")
+        super.startActivityForResult(intent, requestCode, options)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Only once the app is really left: see LauncherIcon.apply.
+        if (isChangingConfigurations || awaitingResult) return
+        // The new icon opens a new card in Recents, so the old one goes.
+        if (LauncherIcon.apply(this, store.settings().theme)) finishAndRemoveTask()
     }
 
     companion object {

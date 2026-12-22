@@ -510,6 +510,8 @@ object StringsLt {
         "APP" to "PROGRAMA",
         "Backup" to "Atsarginė kopija",
         "In this app, its widgets and the watch app. The watch face keeps its own (Face → Glucose)." to "Šioje programoje, jos valdikliuose ir laikrodžio programoje. Ciferblatas turi savo spalvas (Ciferblatas → Gliukozė).",
+        "App icon follows the theme" to "Programos piktograma pagal temą",
+        "On some phones you may need to put the icon back on the home screen after it changes." to "Kai kuriuose telefonuose pasikeitusią piktogramą gali tekti iš naujo įdėti į pradžios ekraną.",
         "Theme" to "Tema",
         "Dark" to "Tamsi",
         "Light" to "Šviesi",
