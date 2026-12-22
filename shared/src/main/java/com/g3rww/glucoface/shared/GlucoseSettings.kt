@@ -38,4 +38,6 @@ data class GlucoseSettings(
     val alertScreenSec: Int = 60,
     /** App theme, [AppTheme] (3.0). The watch app follows it on a black background. */
     val theme: Int = AppTheme.AUTO,
+    /** Glucose colours of the apps and widgets, [GlucoseColors] (3.3). */
+    val zoneColors: Int = GlucoseColors.COSMIC_FOX,
 )

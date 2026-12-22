@@ -56,7 +56,7 @@ class StatusActivity : Activity() {
     private lateinit var ui: WatchUi
     private lateinit var store: PrefsStore
     private lateinit var scroll: SnapScrollView
-    private var shownTheme = 0
+    private var shownTheme: Pair<Int, Int>? = null
     private var themeListener: SharedPreferences.OnSharedPreferenceChangeListener? = null
     private lateinit var pageDots: PageDots
 
@@ -111,8 +111,8 @@ class StatusActivity : Activity() {
         setContentView(root)
     }
 
-    /** The theme as drawn here: the watch is always dark, so Auto is the dark look. */
-    private fun look() = AppTheme.resolve(store.settings().theme, systemDark = true)
+    /** The theme and glucose colours as drawn here: the watch is always dark, so Auto is the dark look. */
+    private fun look() = store.settings().let { AppTheme.resolve(it.theme, systemDark = true) to it.zoneColors }
 
     /** The views take their colours when built, so a theme from the phone rebuilds the screen. */
     private fun followTheme() {
@@ -472,7 +472,7 @@ class PageDots(context: android.content.Context, private val ui: WatchUi, privat
 class Sparkline(context: android.content.Context, private val ui: WatchUi) : View(context) {
     private var points: List<com.g3rww.glucoface.shared.GlucosePoint> = emptyList()
     private var settings = GlucoseSettings()
-    private val band = android.graphics.Paint().apply { color = 0x145CE1FF }
+    private val band = android.graphics.Paint().apply { color = (W.IN_RANGE and 0xFFFFFF) or 0x14000000 }
     private val dot = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
     private var reveal = 1f
 

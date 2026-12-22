@@ -111,7 +111,7 @@ class VibrationPage(host: MainActivity, private val kind: AlertsPage.Kind) : Pag
         texts.addView(ui.text(tr(p.label), 15f, ui.sansBold))
         texts.addView(ui.label("", 11f))
         addView(texts, ui.weight())
-        addView(View(host).apply { background = DotIcon("wave", Pal.MUTED, ui.dp(18)) }, LinearLayout.LayoutParams(ui.dp(18), ui.dp(18)))
+        addView(View(host).apply { background = ThemeIcon("wave", Pal.MUTED, ui.dp(18)) }, LinearLayout.LayoutParams(ui.dp(18), ui.dp(18)))
     }
 
     private fun render() {

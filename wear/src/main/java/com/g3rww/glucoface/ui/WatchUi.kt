@@ -26,6 +26,8 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.res.ResourcesCompat
 import com.g3rww.glucoface.R
+import com.g3rww.glucoface.shared.GlucoseSettings
+import com.g3rww.glucoface.shared.GlucoseColors
 import com.g3rww.glucoface.shared.AppTheme
 import com.g3rww.glucoface.shared.GraphColors
 import com.g3rww.glucoface.alert.GlucoseAlerts
@@ -42,7 +44,7 @@ import com.g3rww.glucoface.shared.PrefsStore
  */
 class WatchUi(private val activity: Activity) {
     init {
-        W.apply(PrefsStore(activity).settings().theme)
+        W.apply(PrefsStore(activity).settings())
     }
 
     val context: Context get() = activity
@@ -306,11 +308,13 @@ object W {
     @JvmField var simple = false
     @JvmField var DOT_OFF = 0xFF5A3D6B.toInt()
 
-    fun graph() = GraphColors(label = MUTED, line = LILAC)
+    fun graph() = GraphColors(low = LOW, inRange = IN_RANGE, high = HIGH, label = MUTED, line = LILAC)
 
     /** Auto is the dark look here: the watch is always dark. */
-    fun apply(theme: Int) {
-        val t = AppTheme.resolve(theme, systemDark = true)
+    fun apply(settings: GlucoseSettings) {
+        val zones = GlucoseColors.of(settings.zoneColors, light = false)
+        LOW = zones.low; IN_RANGE = zones.inRange; HIGH = zones.high
+        val t = AppTheme.resolve(settings.theme, systemDark = true)
         simple = AppTheme.isSimple(t)
         if (simple) {
             TEXT = 0xFFEDEDED.toInt(); MUTED = 0xFFA3A3A3.toInt(); LINE = 0xFF3D3D3D.toInt(); DOT_OFF = 0xFF3D3D3D.toInt()
@@ -324,7 +328,7 @@ object W {
             else -> { LILAC = 0xFFE0B0FF.toInt(); GLOW = 0x8C59285C.toInt(); orrery = false }
         }
     }
-    const val LOW = 0xFFFF3B5C.toInt()
-    const val IN_RANGE = 0xFF5CE1FF.toInt()
-    const val HIGH = 0xFFFFD43B.toInt()
+    @JvmField var LOW = 0xFFFF3B5C.toInt()
+    @JvmField var IN_RANGE = 0xFF5CE1FF.toInt()
+    @JvmField var HIGH = 0xFFFFD43B.toInt()
 }
