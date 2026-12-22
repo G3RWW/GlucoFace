@@ -37,7 +37,7 @@ object FirstLaunchSheet {
         val body = ui.column(14).apply {
             setPadding(ui.dp(24), ui.dp(24), ui.dp(24), ui.dp(32))
             background = ui.box(Pal.LINE, Pal.BG)
-            addView(View(host).apply { background = DotIcon("face", Pal.ACCENT, ui.dp(36)) },
+            addView(View(host).apply { background = ThemeIcon("face", Pal.ACCENT, ui.dp(36)) },
                 LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)).apply { gravity = Gravity.CENTER_HORIZONTAL })
             addView(ui.title(tr("Pair your watch")))
             addView(ui.text(

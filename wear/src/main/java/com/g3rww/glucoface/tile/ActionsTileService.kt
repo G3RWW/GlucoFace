@@ -52,7 +52,7 @@ class ActionsTileService : TileService() {
         Tiles.done(Tiles.resources())
 
     private fun layout(context: Context): LayoutElement {
-        W.apply(PrefsStore(context).settings().theme)
+        W.apply(PrefsStore(context).settings())
         val until = GlucoseAlerts.snoozedUntil(context)
         val snooze = if (until > 0) {
             cell(ID_UNSNOOZE, "Snoozed", SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(until)), null)

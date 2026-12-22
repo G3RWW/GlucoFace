@@ -136,7 +136,7 @@ open class GlucoseWidget(private val kind: Int) : AppWidgetProvider() {
             (ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_NO)
         private val col = Pal.colorsOf(theme)
         private val simple = AppTheme.isSimple(theme)
-        private val range = Pal.rangeOf(theme)
+        private val range = Pal.rangeOf(theme, s.zoneColors)
         private val win = col.win.toInt()
         private val wText = col.winText.toInt()
         private val wMuted = col.winMuted.toInt()
