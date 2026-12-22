@@ -227,10 +227,17 @@ class FacePage(host: MainActivity) : Page(host) {
         }
         // Fill the last row so cells keep their width.
         val rest = (columns - option.labels.size % columns) % columns
-        repeat(rest) { row!!.addView(View(host), LinearLayout.LayoutParams(0, 1, 1f)) }
+        repeat(rest) { row!!.addView(View(host), rowFiller()) }
         grids += Grid(option, section, cells, names)
         return section
     }
+
+    /**
+     * Keeps the width of a missing cell. As tall as the row, like the cells: next to cells that
+     * are MATCH_PARENT, a fixed height becomes the height of the whole row. With 1 px the last row
+     * was invisible (Save current, the last fonts and accents, RGB).
+     */
+    private fun rowFiller() = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
 
     private fun markCell(cell: View, name: TextView, selected: Boolean) {
         cell.background = if (selected) ui.box(Pal.ACCENT, Pal.RAISED, 2.5f) else ui.box(Pal.LINE, 0, 1.5f)
@@ -325,7 +332,7 @@ class FacePage(host: MainActivity) : Page(host) {
             list.chunked(2).forEach { pair ->
                 box.addView(ui.row(10).apply {
                     pair.forEach { addView(it, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)) }
-                    if (pair.size == 1) addView(View(host), LinearLayout.LayoutParams(0, 1, 1f))
+                    if (pair.size == 1) addView(View(host), rowFiller())
                 }, ui.matchWrap())
             }
         }
