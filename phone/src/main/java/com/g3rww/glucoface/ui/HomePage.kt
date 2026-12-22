@@ -23,7 +23,7 @@ import kotlin.math.roundToInt
 /** Home: the current reading, graph, time in range, the watch, and the two main actions. */
 class HomePage(host: MainActivity) : Page(host) {
 
-    // The glucose card and the graph are dark windows in every theme (WIN colours).
+    // The glucose card and the graph use the window colours (WIN*).
     private val source = ui.label("", color = Pal.WIN_MUTED)
     private val unit = ui.label("", color = Pal.WIN_MUTED)
     // Font padding on: the dot digits reach above the font's ascent and were clipped at the top.
@@ -34,7 +34,7 @@ class HomePage(host: MainActivity) : Page(host) {
     private val delta = ui.text("", 16f, ui.mono, Pal.WIN_TEXT).apply { isSingleLine = true }
     private val tags = ui.row(8)
 
-    private val graph = GlucoseGraphView(host)
+    private val graph = GlucoseGraphView(host).apply { colors = Pal.graph() }
     private val graphTitle = ui.text("", 16f, ui.sansBold, Pal.WIN_TEXT)
     private val spanChips = mutableListOf<Pair<Int, TextView>>()
     private var hours = 6
@@ -183,7 +183,7 @@ class HomePage(host: MainActivity) : Page(host) {
         if (r == null) {
             source.text = tr("NO READING YET")
             value.text = "—"
-            value.setTextColor(Pal.WIN_LINE)
+            value.setTextColor(Pal.STALE)
             arrow.text = ""
             delta.text = ""
             tags.addView(ui.outlineTag(tr("Target %1\$s", range(s)), onWindow = true))
@@ -194,7 +194,7 @@ class HomePage(host: MainActivity) : Page(host) {
         val stale = ageMin >= STALE_MIN
         source.text = "${r.source} · ${ago(ageMin)}".uppercase()
         val (color, state) = when {
-            stale -> Pal.WIN_LINE to tr("STALE")
+            stale -> Pal.STALE to tr("STALE")
             r.mgdl < s.lowMgdl -> Pal.LOW to tr("LOW")
             r.mgdl > s.highMgdl -> Pal.HIGH to tr("HIGH")
             else -> Pal.IN_RANGE to tr("IN RANGE")
