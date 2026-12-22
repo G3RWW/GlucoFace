@@ -48,7 +48,10 @@ You need:
 3. **Watch face.** Open GlucoFace on the phone → **Face** → **Update**. On the watch,
    long-press the face and pick *GlucoFace*.
 4. **Glucose data.** Phone app → **Data**: choose xDrip+ or Nightscout (see
-   [Data source setup](#data-source-setup-phone-app)), set your range, *Save and send to watch*.
+   [Data source setup](#data-source-setup-phone-app)) and set your range. Choices save when you tap
+   them and typed text when you leave the field; the tag at the top says *Saved ✓*, or *Waiting for
+   watch* until the watch connects. With no readings yet, **Home** asks where they come from and
+   opens Data with xDrip+ or Nightscout chosen.
 
 **Updates:** the phone app checks GitHub for a new release twice a day and shows *Install
 update* on Home (or tap App → About → *Check for updates*). After the phone app updates, it
@@ -261,13 +264,16 @@ A short launch animation plays when the app starts (the theme's fox comes togeth
 Five tabs at the bottom:
 - **Home**: the current reading, a graph (3 / 6 / 12 / 24 h), time in range for 24 h, the
   watch's battery and connection, and **Style watch face** / **Sync now**.
-- **Face**: the watch face builder (see below), the 8 complication slots and their limits, a
+- **Face**: the watch face builder (see below), the 5 places you can change (Complications), a
   button that shows you the way to the watch's editor, and a one-line watch app / face version
   with **Update**.
-- **Alerts**: turn watch alerts on or off, set the low / high / no-data levels (tap a value and turn the dial, or type it),
-  pick each alert's vibration, snooze all alerts (30 min / 1 h / 2 h) and see the last alerts
-  with what you did about them (snoozed, dismissed, back in range).
+- **Alerts**: turn watch alerts on or off (while off, a red card says plainly that nothing alerts,
+  urgent low included), snooze all alerts at the top (30 min / 1 h / 2 h; while snoozed it shows
+  until when, the minutes left and **End snooze**), set the low / high / no-data levels (tap a
+  value and turn the dial, or type it), pick each alert's vibration and see the last alerts with
+  what you did about them (snoozed, dismissed, back in range).
 - **Data**: source (xDrip+ or Nightscout), units, target range (tap a field for the dial), the watch battery over 3 days.
+  It saves by itself (3.3) and never saves a range or address that isn't valid.
 - **App** (3.3): theme, glucose colours, the app language (Auto · English · Lietuvių · Русский), export / import of
   all settings, and versions.
 
@@ -433,9 +439,11 @@ the watch app once). Each alert type has its own vibration rhythm: lows long, hi
 - Snooze 30 or 60 min from the alert's buttons, or 30 min from the watch app.
 - These are a convenience, not a replacement for xDrip+ / CGM alarms.
 
-**Backup:** *Export settings* saves source, units, range, alerts and Nightscout details to a
-JSON file (it contains your Nightscout token, keep it private). *Import settings* loads it and
-sends it to the watch. Watch face customisation is stored on the watch and isn't part of it.
+**Backup:** App → **Export** saves source, units, range, alerts and Nightscout details, the look on
+your watch and (3.3) your own presets with their photos to a JSON file (it contains your Nightscout
+token, keep it private). **Import** asks first: settings and the current look are replaced, the
+presets in the file are added and yours stay. Older backup files still import; they hold no
+presets. Complications you picked in the watch's own editor are stored on the watch and aren't part of it.
 
 **Animations:** the phone app has a moving starfield behind the settings (parallax when you
 scroll, the odd shooting star), sections slide in, the fox logo floats, graphs draw from left to
@@ -455,8 +463,9 @@ lightness as well as hue, so they stay apart with red-green colour blindness.
 
 You style the face in the GlucoFace phone app, not in the watch maker's app: **GlucoFace →
 Face** tab. You get a live preview (chips under it try low, in range, high and no data, and
-show the slots), the options in four tabs (**Clock**, **Glucose**, **Look**, **Slots**), and
-each change is on the watch a moment later.
+show the slots), **Save this look** under it, the options in five tabs (**Presets**, **Clock**,
+**Glucose**, **Look**, **Complications**), and each change is on the watch a moment later. While
+you scroll, a small preview with the save button stays on top, so each font or colour shows at once.
 
 | Option | Choices |
 |--------|---------|
@@ -489,15 +498,19 @@ gets the old fixed colours. The photo is different: it is built into the face it
 - **other apps' complications can't follow your font or accent**: a watch face can't hand its
   style to another app's slot, so they keep the watch's own font. GlucoFace's texts do follow it.
 
-### Presets (2.9)
-The Face page opens on **Presets**: GlucoFace's own looks (Cosmic, Midnight, My photo, Analog,
-Orbit, Night) and yours. **Save current** keeps the whole look (clock, hands, fonts, colours,
-background, the items the face draws, and the photo of a photo preset); tap a preset to use it,
-long-press one of yours to rename, update or delete it.
+### Presets (2.9, easier in 3.3)
+The Face page opens on **Presets**: yours first, then GlucoFace's own looks (Cosmic, Midnight, My
+photo, Analog, Orbit, Night). **Save this look** (under the preview, on every tab) keeps the whole
+look (clock, hands, fonts, colours, background, the items the face draws, and the photo of a photo
+preset); when the look already is a preset, its name shows instead. Tap a preset to use it: an
+**Undo** bar brings your earlier look back, saved or not, until you change something else or leave
+the tab. **⋮** on one of yours: Rename, Replace with current look, Delete (asks first; the face on
+the watch stays as it is).
 
 ### Items drawn by the face (2.9)
-Slots tab → **Drawn by GlucoFace**: the spots of slots 4, 5, 1 and 2 (left side / right side /
-bottom left / bottom right) can show battery, steps, heart rate or weather drawn by the face
+**Complications** tab (was Slots): one list of the 5 places you can change, numbered as on the
+preview. Tap one to pick what it shows. Places 4, 5, 1 and 2 (left side / right side / bottom left /
+bottom right) can show battery, steps, heart rate or weather drawn by the face
 itself, in your font and accent, instead of the system complication. The item sits exactly where
 the slot draws, so set that slot to **Empty** in the watch's Customise screen (the app reminds
 you which one) or both show on top of each other. The battery item showed "Error" in 2.9; fixed
@@ -529,7 +542,7 @@ Complication slots:
 Six slots (a face may have eight). 2.9.1 merged the old edge arcs (4 / 5) with the small upper
 slots (6 / 7) into the two big side slots, so complications set there before may need setting
 once more. Wear OS has no built-in weather source, so slot 4 starts empty: Customise → tap the
-left slot → pick your weather app. The phone app's Face tab shows the slots on its preview (**Slots**).
+left slot → pick your weather app. The phone app's Face tab shows the slots on its preview (**Show slots**).
 
 Tapping the face anywhere outside the other slots opens GlucoFace: the glucose slot has to cover
 the whole screen, because the watch's renderer (at least on Galaxy watches) only draws a slot inside its tap area.

@@ -12,9 +12,12 @@ import com.g3rww.glucoface.shared.AlertVibration
 import com.g3rww.glucoface.shared.GlucoseFormat
 import com.g3rww.glucoface.shared.GlucoseSettings
 import com.g3rww.glucoface.shared.GlucoseUnit
+import com.g3rww.glucoface.shared.Snooze
 import com.g3rww.glucoface.shared.VibrationPattern
 import com.g3rww.glucoface.shared.i18n.tr
 import com.g3rww.glucoface.sync.WatchCommands
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -42,9 +45,42 @@ class AlertsPage(host: MainActivity) : Page(host) {
     }
 
     private val rowsBox = ui.card(padDp = 0, gapDp = 0)
-    private val enabledSwitch = ui.switchRow(tr("Watch alerts"), tr("Vibrate on the watch when glucose leaves your range"), true) { on ->
-        host.applySettings(store.settings().copy(alertsEnabled = on), quiet = true)
-        render()
+    private val rowsTitle = ui.h2("")
+    private val enabledSwitch = ui.switchRow(tr("Watch alerts"), tr("On · the watch vibrates"), true) { on ->
+        setAlerts(on)
+    }
+
+    // Design 3.3 "Alerts off": says plainly that nothing will alert, urgent low included (with
+    // alerts off the watch returns before it checks urgent low).
+    private val offCard = ui.card(stroke = Pal.LOW, gapDp = 12).apply {
+        addView(ui.row(12).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(ui.text("!", 20f, ui.monoBold, Pal.on(Pal.LOW)).apply {
+                gravity = Gravity.CENTER
+                setBackgroundColor(Pal.LOW)
+            }, LinearLayout.LayoutParams(ui.dp(36), ui.dp(36)))
+            addView(ui.text(tr("Alerts are off"), 20f, ui.sansBold), ui.weight())
+        })
+        addView(ui.text(tr("Your watch won’t warn you about lows, highs or missing data. This includes urgent low."), 15f))
+        addView(ui.primary(tr("Turn on alerts"), "alerts") { setAlerts(true) })
+    }
+
+    // Snooze: three chips, or while snoozed until when, how long and End snooze.
+    private var snoozedUntil = 0L
+    private var ticker: Job? = null
+    private val snoozeUntilText = ui.text("", 24f, ui.sansBold)
+    private val snoozeLeft = ui.label("", 11f, Pal.TEXT, bold = true)
+    private val snoozeChooser = ui.column(10)
+    private val snoozedCard = ui.card(stroke = Pal.HIGH, gapDp = 10).apply {
+        addView(ui.row(8).apply {
+            addView(ui.column(4).apply {
+                addView(ui.label(tr("Snoozed").uppercase(), 11f, Pal.HIGH, bold = true))
+                addView(snoozeUntilText)
+            }, ui.weight())
+            addView(snoozeLeft)
+        })
+        addView(ui.text(tr("Urgent low still alerts."), 13f, color = Pal.MUTED))
+        addView(ui.primary(tr("End snooze"), "alerts") { endSnooze() })
     }
     private val quietSwitch = ui.switchRow(tr("No vibration"), tr("Alerts still show on the watch. Your phone (xDrip+) keeps alerting."), true) { on ->
         host.applySettings(store.settings().copy(quietCharging = on), quiet = true)
@@ -59,14 +95,23 @@ class AlertsPage(host: MainActivity) : Page(host) {
         host.lifecycleScope.launch { runCatching { com.g3rww.glucoface.sync.WearSync.sendFaceStyle(host, style) } }
     }
     private val closeChips = mutableListOf<Pair<Int, TextView>>()
-    private val snoozeChips = mutableListOf<Pair<Int, TextView>>()
-    private val snoozeState = ui.text("", 13f, color = Pal.MUTED)
     private val logBox = ui.column(0)
 
     init {
         add(header(tr("Alerts")))
-        add(ui.column(12).apply {
-            addView(enabledSwitch)
+        add(offCard)
+        add(enabledSwitch)
+        snoozeChooser.addView(ui.h2(tr("Snooze").uppercase()))
+        snoozeChooser.addView(ui.row(8).apply {
+            for ((min, label) in listOf(30 to tr("30 min"), 60 to tr("1 h"), 120 to tr("2 h"))) {
+                addView(ui.chip(label.uppercase()) { snooze(min) }, ui.weight())
+            }
+        })
+        snoozeChooser.addView(ui.text(tr("Urgent low still alerts while snoozed."), 13f, color = Pal.MUTED))
+        add(snoozeChooser)
+        add(snoozedCard)
+        add(ui.column(10).apply {
+            addView(rowsTitle)
             addView(rowsBox)
         })
         // Design "While charging" (Update 2.9 page).
@@ -93,18 +138,6 @@ class AlertsPage(host: MainActivity) : Page(host) {
             addView(ui.text(tr("Then the watch face is back, on the lock screen too. The alert itself stays active until glucose is back in range, you snooze or tap OK; the tile and the face still show it."), 13f, color = Pal.MUTED))
         })
         add(ui.column(10).apply {
-            addView(ui.h2(tr("Snooze all alerts")))
-            addView(ui.row(8).apply {
-                for ((min, label) in listOf(30 to tr("30 min"), 60 to tr("1 h"), 120 to tr("2 h"))) {
-                    val chip = ui.chip(label) { snooze(min) }
-                    snoozeChips += min to chip
-                    addView(chip, ui.weight())
-                }
-            })
-            addView(snoozeState)
-            addView(ui.text(tr("Urgent low always comes through, even when snoozed."), 13f, color = Pal.MUTED))
-        })
-        add(ui.column(10).apply {
             addView(ui.h2(tr("Recent alerts")))
             addView(logBox)
         })
@@ -113,6 +146,24 @@ class AlertsPage(host: MainActivity) : Page(host) {
     override fun onShow() {
         render()
         renderLog()
+        // The minutes left count down while the tab is open.
+        ticker?.cancel()
+        ticker = host.lifecycleScope.launch {
+            while (true) {
+                delay(30_000L)
+                renderSnooze()
+            }
+        }
+    }
+
+    override fun onHide() {
+        ticker?.cancel()
+        ticker = null
+    }
+
+    private fun setAlerts(on: Boolean) {
+        host.applySettings(store.settings().copy(alertsEnabled = on), quiet = true)
+        render()
     }
 
     private fun render() {
@@ -120,6 +171,10 @@ class AlertsPage(host: MainActivity) : Page(host) {
         (enabledSwitch.getChildAt(1) as androidx.appcompat.widget.SwitchCompat).apply {
             if (isChecked != s.alertsEnabled) isChecked = s.alertsEnabled
         }
+        offCard.visibility = if (s.alertsEnabled) View.GONE else View.VISIBLE
+        enabledSwitch.visibility = if (s.alertsEnabled) View.VISIBLE else View.GONE
+        rowsTitle.text = (if (s.alertsEnabled) tr("Alerts") else tr("What you get when they are on")).uppercase()
+        renderSnooze()
         fun sync(row: LinearLayout, on: Boolean) = (row.getChildAt(1) as androidx.appcompat.widget.SwitchCompat).let { if (it.isChecked != on) it.isChecked = on }
         sync(quietSwitch, s.quietCharging)
         sync(urgentSwitch, s.urgentWhileCharging)
@@ -134,6 +189,19 @@ class AlertsPage(host: MainActivity) : Page(host) {
         }
     }
 
+    /** Snooze is hidden while alerts are off: there is nothing to snooze. */
+    private fun renderSnooze() {
+        val on = store.settings().alertsEnabled
+        val now = System.currentTimeMillis()
+        val left = Snooze.minutesLeft(snoozedUntil, now)
+        snoozeChooser.visibility = if (on && left == 0) View.VISIBLE else View.GONE
+        snoozedCard.visibility = if (on && left > 0) View.VISIBLE else View.GONE
+        if (left > 0) {
+            snoozeUntilText.text = tr("Until %1\$s", clock(snoozedUntil))
+            snoozeLeft.text = tr("%1\$s MIN LEFT", left)
+        }
+    }
+
     private fun markClose(sec: Int) {
         closeChips.forEach { (v, chip) -> ui.setChip(chip, v == sec) }
     }
@@ -143,10 +211,7 @@ class AlertsPage(host: MainActivity) : Page(host) {
         minimumHeight = ui.dp(64)
         addView(View(host).apply { setBackgroundColor(kind.color) }, LinearLayout.LayoutParams(ui.dp(4), ui.dp(36)))
         val texts = ui.column(4)
-        texts.addView(ui.row(8).apply {
-            addView(ui.text(kind.title, 16f, ui.sansBold))
-            if (kind == Kind.URGENT_LOW) addView(ui.label(tr("always on"), 10f, Pal.LOW))
-        })
+        texts.addView(ui.text(kind.title, 16f, ui.sansBold))
         val vib = vibrationOf(s, kind)
         val strength = if (vib.preset == VibrationPattern.Preset.CUSTOM) "" else " · ${tr(STRENGTHS[if (kind == Kind.URGENT_LOW) 2 else vib.strength])}"
         texts.addView(ui.text("≋ ${tr(vib.preset.label)}$strength ›", 13f, ui.sans, Pal.ACCENT))
@@ -206,18 +271,29 @@ class AlertsPage(host: MainActivity) : Page(host) {
                 host.toast(tr("Watch not reachable, so alerts are not snoozed"))
                 return@launch
             }
-            snoozeChips.forEach { (m, chip) -> ui.setChip(chip, m == minutes) }
-            snoozeState.text = tr("Snoozed until %1\$s", clock(System.currentTimeMillis() + minutes * 60_000L))
+            snoozedUntil = Snooze.until(System.currentTimeMillis(), minutes)
+            renderSnooze()
+        }
+    }
+
+    /** Ends the snooze on the watch; with no watch to tell, nothing changes. */
+    private fun endSnooze() {
+        host.lifecycleScope.launch {
+            val n = runCatching { WatchCommands.snooze(host, 0) }.getOrDefault(0)
+            if (n == 0) {
+                host.toast(tr("Watch not reachable, so the snooze goes on"))
+                return@launch
+            }
+            snoozedUntil = 0L
+            renderSnooze()
         }
     }
 
     private fun renderLog() {
         host.lifecycleScope.launch {
             val state = runCatching { WatchCommands.alertState(host) }.getOrNull()
-            val now = System.currentTimeMillis()
-            val until = state?.snoozedUntil ?: 0L
-            snoozeChips.forEach { (_, chip) -> ui.setChip(chip, false) }
-            snoozeState.text = if (until > now) tr("Snoozed until %1\$s", clock(until)) else tr("Not snoozed")
+            snoozedUntil = state?.snoozedUntil ?: 0L
+            renderSnooze()
             logBox.removeAllViews()
             val entries = state?.log.orEmpty().takeLast(5).reversed()
             if (entries.isEmpty()) {
