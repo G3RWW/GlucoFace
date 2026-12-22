@@ -4,6 +4,7 @@ import android.Manifest
 import android.animation.ValueAnimator
 import android.app.Activity
 import android.content.Intent
+import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.text.format.DateFormat
@@ -23,6 +24,7 @@ import com.g3rww.glucoface.data.BatteryTracker
 import com.g3rww.glucoface.data.FaceCatchUp
 import com.g3rww.glucoface.data.GlucoseUpdates
 import com.g3rww.glucoface.data.WatchInfo
+import com.g3rww.glucoface.shared.AppTheme
 import com.g3rww.glucoface.shared.BatteryGraphView
 import com.g3rww.glucoface.shared.BatteryLog
 import com.g3rww.glucoface.shared.DataSource
@@ -54,6 +56,8 @@ class StatusActivity : Activity() {
     private lateinit var ui: WatchUi
     private lateinit var store: PrefsStore
     private lateinit var scroll: SnapScrollView
+    private var shownTheme = 0
+    private var themeListener: SharedPreferences.OnSharedPreferenceChangeListener? = null
     private lateinit var pageDots: PageDots
 
     // Now
@@ -83,6 +87,7 @@ class StatusActivity : Activity() {
         super.onCreate(savedInstanceState)
         ui = WatchUi(this)
         store = PrefsStore(this)
+        shownTheme = look()
         val screens = listOf(nowScreen(), graphScreen(), batteryScreen(), actionsScreen())
         val pages = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         for (page in screens) {
@@ -104,6 +109,26 @@ class StatusActivity : Activity() {
             bottomMargin = ui.px(34)
         })
         setContentView(root)
+    }
+
+    /** The theme as drawn here: the watch is always dark, so Auto is the dark look. */
+    private fun look() = AppTheme.resolve(store.settings().theme, systemDark = true)
+
+    /** The views take their colours when built, so a theme from the phone rebuilds the screen. */
+    private fun followTheme() {
+        if (look() != shownTheme && !isFinishing) recreate()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        themeListener = store.observeTheme { followTheme() } // changed while you look at it
+        followTheme() // changed while the app was in the background
+    }
+
+    override fun onStop() {
+        themeListener?.let(store::stopObserving)
+        themeListener = null
+        super.onStop()
     }
 
     override fun onResume() {
@@ -141,7 +166,7 @@ class StatusActivity : Activity() {
 
     private fun graphScreen(): View = ui.frame(clear = true).apply {
         ui.place(this, ui.label(tr("Last 3 h")), 84)
-        graph = GlucoseGraphView(this@StatusActivity).apply { hours = 3 }
+        graph = GlucoseGraphView(this@StatusActivity).apply { hours = 3; colors = W.graph() }
         ui.place(this, graph, 116, ui.px(330), ui.px(170))
         tir = ui.text("", 15)
         ui.place(this, tir, 304)
@@ -151,7 +176,7 @@ class StatusActivity : Activity() {
         ui.place(this, ui.label(tr("Watch battery")), 84)
         battery = ui.text("—", 96, ui.dots)
         batteryRate = ui.text("", 16)
-        batteryGraph = BatteryGraphView(this@StatusActivity).apply { hours = 24 }
+        batteryGraph = BatteryGraphView(this@StatusActivity).apply { hours = 24; colors = W.graph() }
         wakes = ui.text("", 13, color = W.MUTED)
         ui.place(this, battery, 112)
         ui.place(this, batteryRate, 220)

@@ -27,6 +27,7 @@ import android.widget.TextView
 import androidx.core.content.res.ResourcesCompat
 import com.g3rww.glucoface.R
 import com.g3rww.glucoface.shared.AppTheme
+import com.g3rww.glucoface.shared.GraphColors
 import com.g3rww.glucoface.alert.GlucoseAlerts
 import com.g3rww.glucoface.shared.PrefsStore
 
@@ -305,7 +306,9 @@ object W {
     @JvmField var simple = false
     @JvmField var DOT_OFF = 0xFF5A3D6B.toInt()
 
-    /** Auto is Cosmic here: the watch is always dark. */
+    fun graph() = GraphColors(label = MUTED, line = LILAC)
+
+    /** Auto is the dark look here: the watch is always dark. */
     fun apply(theme: Int) {
         val t = AppTheme.resolve(theme, systemDark = true)
         simple = AppTheme.isSimple(t)
@@ -317,7 +320,7 @@ object W {
         when (t) {
             AppTheme.DAWN -> { LILAC = 0xFFFFB38A.toInt(); GLOW = 0x8CC8704F.toInt(); orrery = false }
             AppTheme.ORRERY_BLACK, AppTheme.ORRERY_WHITE -> { LILAC = 0xFFFFFFFF.toInt(); GLOW = 0; orrery = true }
-            AppTheme.SIMPLE_DARK -> { LILAC = 0xFFA5B4FC.toInt(); GLOW = 0; orrery = false }
+            AppTheme.SIMPLE_DARK, AppTheme.SIMPLE_LIGHT -> { LILAC = 0xFFA5B4FC.toInt(); GLOW = 0; orrery = false }
             else -> { LILAC = 0xFFE0B0FF.toInt(); GLOW = 0x8C59285C.toInt(); orrery = false }
         }
     }

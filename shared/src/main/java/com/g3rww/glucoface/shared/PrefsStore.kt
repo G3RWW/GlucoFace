@@ -26,6 +26,18 @@ class PrefsStore(context: Context) {
         prefs.edit().also { DataMapCodec.writeSettings(settings, writer(it, "s_")) }.apply()
     }
 
+    /**
+     * Calls [onChange] on the main thread when the app theme changes, also from another component
+     * of the app. Android keeps only a weak reference: hold on to the result, and pass it to
+     * [stopObserving] when done.
+     */
+    fun observeTheme(onChange: () -> Unit): SharedPreferences.OnSharedPreferenceChangeListener =
+        SharedPreferences.OnSharedPreferenceChangeListener { _, key -> if (key == "s_" + DataPaths.KEY_THEME) onChange() }
+            .also { prefs.registerOnSharedPreferenceChangeListener(it) }
+
+    fun stopObserving(listener: SharedPreferences.OnSharedPreferenceChangeListener) =
+        prefs.unregisterOnSharedPreferenceChangeListener(listener)
+
     fun history(): List<GlucosePoint> = GlucoseHistory.decode(prefs.getString("history", "") ?: "")
 
     fun saveHistory(points: List<GlucosePoint>) {
