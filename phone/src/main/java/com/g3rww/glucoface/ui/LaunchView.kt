@@ -4,15 +4,14 @@ import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.content.Context
-import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.view.View
 import android.view.animation.LinearInterpolator
-import androidx.core.content.ContextCompat
-import com.g3rww.glucoface.R
+import com.g3rww.glucoface.shared.AppTheme
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.sin
@@ -28,7 +27,13 @@ class LaunchView(context: Context, private val ui: Ui, private val onDone: () ->
     private class Dot(val tx: Float, val ty: Float, val sx: Float, val sy: Float, val color: Int, val delay: Float)
 
     private val dots = mutableListOf<Dot>()
-    private val grid = 27                     // logo cells per side (108-unit vector / 4)
+    // Logo cells per side of its 108 units. Cosmic's fox is itself drawn on a grid of 42;
+    // Orrery's thin lines need a finer one.
+    private val grid = when (AppTheme.family(Pal.theme)) {
+        AppTheme.Family.COSMIC -> 42
+        AppTheme.Family.SIMPLE -> 54
+        AppTheme.Family.ORRERY -> 81
+    }
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = ui.dots
@@ -58,18 +63,19 @@ class LaunchView(context: Context, private val ui: Ui, private val onDone: () ->
         sampleLogo()
     }
 
-    /** Draws the launcher fox into a small bitmap and keeps one dot per filled cell. */
+    /**
+     * Draws the theme's fox into a small bitmap and keeps one dot per filled cell. Light themes
+     * include the logo's round ground: their white parts would vanish on the light page.
+     */
     private fun sampleLogo() {
-        val drawable = ContextCompat.getDrawable(context, R.drawable.ic_launcher_foreground) ?: return
-        val size = 108
-        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        drawable.setBounds(0, 0, size, size)
-        drawable.draw(Canvas(bmp))
+        val step = 5
+        val bmp = ThemeLogo.layers(context, grid * step, ground = Pal.light && !AppTheme.isOrrery(Pal.theme))
         val rnd = Random(7)
-        val step = size / grid
+        val radius = grid / 3f // the visible 72 of 108 units
         for (gy in 0 until grid) for (gx in 0 until grid) {
+            if (hypot(gx + 0.5f - grid / 2f, gy + 0.5f - grid / 2f) > radius) continue
             val c = bmp.getPixel(gx * step + step / 2, gy * step + step / 2)
-            if (Color.alpha(c) < 128) continue
+            if (Color.alpha(c) < 128 || c == Pal.BG) continue
             val a = rnd.nextFloat() * 6.283f
             val r = 0.9f + rnd.nextFloat() * 0.9f
             dots += Dot(
@@ -117,7 +123,7 @@ class LaunchView(context: Context, private val ui: Ui, private val onDone: () ->
         val fade = 1f - exitEase
         background?.alpha = (255 * (1f - exit.pow(0.6f))).toInt()
 
-        val cell = min(w, h) * 0.5f / grid
+        val cell = min(w, h) * 0.72f / grid
         val ox = w / 2 - grid * cell / 2
         val oy = h * 0.42f - grid * cell / 2
         canvas.save()
@@ -140,7 +146,7 @@ class LaunchView(context: Context, private val ui: Ui, private val onDone: () ->
         if (letters > 0) {
             text.textSize = ui.dpf(30f)
             text.alpha = (255 * fade).toInt()
-            val y = oy + grid * cell + ui.dpf(56f)
+            val y = oy + grid * cell * 5 / 6 + ui.dpf(64f) // under the visible part
             // Placed by the whole word's width, so letters don't shift as they appear.
             val full = text.measureText(word)
             val shown = word.substring(0, letters)

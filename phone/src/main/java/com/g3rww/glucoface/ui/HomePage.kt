@@ -77,7 +77,7 @@ class HomePage(host: MainActivity) : Page(host) {
     init {
         add(ui.row(10).apply {
             setPadding(0, ui.dp(8), 0, 0)
-            logo.setImageResource(R.mipmap.ic_launcher)
+            logo.setImageBitmap(ThemeLogo.round(host, ui.dp(40)))
             logo.contentDescription = tr("GlucoFace logo")
             addView(logo, LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)))
             addView(ui.text("GLUCOFACE", 24f, ui.dots).apply { letterSpacing = 0.06f })

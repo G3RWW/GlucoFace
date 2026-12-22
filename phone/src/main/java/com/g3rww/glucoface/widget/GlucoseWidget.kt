@@ -28,7 +28,7 @@ import com.g3rww.glucoface.shared.GlucoseUnit
 import com.g3rww.glucoface.shared.PrefsStore
 import com.g3rww.glucoface.shared.i18n.tr
 import com.g3rww.glucoface.ui.HomePage
-import com.g3rww.glucoface.ui.MainActivity
+import com.g3rww.glucoface.ui.AppActivity
 import com.g3rww.glucoface.ui.Pal
 import kotlin.math.max
 import kotlin.math.min
@@ -102,7 +102,7 @@ open class GlucoseWidget(private val kind: Int) : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.widget_glucose)
             views.setImageViewBitmap(R.id.widget_image, bitmap)
             views.setContentDescription(R.id.widget_image, describe(context))
-            val open = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            val open = Intent(context, AppActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             views.setOnClickPendingIntent(R.id.widget_image,
                 PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             manager.updateAppWidget(id, views)
