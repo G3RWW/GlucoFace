@@ -55,7 +55,7 @@ class DataLayerListenerService : WearableListenerService() {
         val cmd = event.data.decodeToString()
         when {
             cmd.startsWith(DataPaths.CMD_SNOOZE) ->
-                GlucoseAlerts.snooze(this, cmd.removePrefix(DataPaths.CMD_SNOOZE).toIntOrNull() ?: 30)
+                GlucoseAlerts.snooze(this, com.g3rww.glucoface.shared.Snooze.minutesOf(cmd))
             cmd.startsWith(DataPaths.CMD_VIBRATE) ->
                 GlucoseAlerts.play(this, VibrationPattern.decode(cmd.removePrefix(DataPaths.CMD_VIBRATE)))
             cmd == DataPaths.CMD_SYNC -> {
