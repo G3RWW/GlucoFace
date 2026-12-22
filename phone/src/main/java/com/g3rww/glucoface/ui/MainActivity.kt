@@ -1,5 +1,13 @@
 package com.g3rww.glucoface.ui
 
+import android.widget.EditText
+import android.widget.HorizontalScrollView
+import android.annotation.SuppressLint
+import android.view.MotionEvent
+import android.view.VelocityTracker
+import android.view.ViewConfiguration
+import android.widget.CompoundButton
+import kotlin.math.abs
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
@@ -65,6 +73,7 @@ class MainActivity : AppCompatActivity() {
     private val pages = arrayOfNulls<Page>(4)
     private var current = -1
     private var reveal: Animator? = null
+    private var slide: Animator? = null
     private var overlay: Page? = null
     private var insetTop = 0
     private var insetBottom = 0
@@ -98,7 +107,7 @@ class MainActivity : AppCompatActivity() {
 
         val root = FrameLayout(this).apply { setBackgroundColor(Pal.BG) }
         root.addView(StarfieldView(this), FrameLayout.LayoutParams(MATCH, MATCH))
-        pagesFrame = FrameLayout(this)
+        pagesFrame = SwipeFrame()
         root.addView(pagesFrame, FrameLayout.LayoutParams(MATCH, MATCH))
         // Pushed screens cover the pages but not the nav bar.
         overlayFrame = FrameLayout(this).apply {
@@ -170,6 +179,7 @@ class MainActivity : AppCompatActivity() {
         }
         // A switch while the last one still plays cuts that one short: at most two screens
         // (the one leaving and the one coming) are ever shown, so quick taps can't stack them.
+        slide?.end()
         reveal?.end()
         reveal = null
         val old = if (current >= 0) pages[current] else null
@@ -207,6 +217,147 @@ class MainActivity : AppCompatActivity() {
             start()
         }
         Motion.staggerIn(next.content, stepMs = 60L)
+    }
+
+    /**
+     * Swipes between the tabs (design "Swipe between tabs"): the page and its neighbour follow the
+     * finger; letting go past a third of the width, or a flick, switches, anything else slides
+     * back. Rows that scroll sideways and switches keep their own drag; dials ask for it.
+     */
+    private inner class SwipeFrame : FrameLayout(this@MainActivity) {
+        private val slop = ViewConfiguration.get(context).scaledPagingTouchSlop
+        private var velocity: VelocityTracker? = null
+        private var downX = 0f
+        private var downY = 0f
+        private var allowed = false
+        private var dragging = false
+        private var next = -1
+
+        override fun onInterceptTouchEvent(e: MotionEvent): Boolean {
+            if (e.actionMasked == MotionEvent.ACTION_DOWN) {
+                velocity?.recycle()
+                velocity = VelocityTracker.obtain()
+            }
+            velocity?.addMovement(e) // from the first touch, so a quick flick counts in full
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    slide?.end()
+                    downX = e.x
+                    downY = e.y
+                    dragging = false
+                    allowed = this@MainActivity.overlay == null && !ownsSideways(this, e.x, e.y)
+                }
+                MotionEvent.ACTION_MOVE -> if (allowed && !dragging) {
+                    val dx = e.x - downX
+                    val dy = e.y - downY
+                    if (abs(dy) > slop && abs(dy) > abs(dx)) allowed = false // scrolling
+                    else if (abs(dx) > slop && abs(dx) > 1.5f * abs(dy)) start(e)
+                }
+            }
+            return dragging
+        }
+
+        private fun start(e: MotionEvent) {
+            dragging = true
+            downX += if (e.x > downX) slop else -slop // the page starts without a jump
+            reveal?.end()
+            pages[current]?.content?.let { Motion.settle(it) }
+            follow(e.x - downX)
+        }
+
+        @SuppressLint("ClickableViewAccessibility") // no click here: the tabs do the same by tap
+        override fun onTouchEvent(e: MotionEvent): Boolean {
+            if (!dragging) return false
+            velocity?.addMovement(e)
+            when (e.actionMasked) {
+                MotionEvent.ACTION_MOVE -> follow(e.x - downX)
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> release(e)
+            }
+            return true
+        }
+
+        private fun follow(dx: Float) {
+            val index = when {
+                dx < 0 -> current + 1
+                dx > 0 -> current - 1
+                else -> next
+            }
+            if (index != next) {
+                leave(next)
+                next = if (index in pages.indices) index else -1
+                if (next >= 0) page(next).let { it.root.visibility = View.VISIBLE; it.onShow() }
+            }
+            // At Home and Data there is nothing further: the page stays.
+            val x = if (next >= 0) dx.coerceIn(-width.toFloat(), width.toFloat()) else 0f
+            place(x)
+        }
+
+        private fun place(x: Float) {
+            pages[current]?.root?.translationX = x
+            if (next >= 0) pages[next]?.root?.translationX = x + if (next > current) width else -width
+        }
+
+        private fun leave(index: Int) {
+            if (index < 0) return
+            pages[index]?.let {
+                it.root.visibility = View.GONE
+                it.root.translationX = 0f
+                it.onHide()
+            }
+        }
+
+        private fun release(e: MotionEvent) {
+            // A quick flick can end well past the last move the page followed.
+            if (e.actionMasked == MotionEvent.ACTION_UP) follow(e.x - downX)
+            dragging = false
+            val v = velocity?.run { computeCurrentVelocity(1000); xVelocity } ?: 0f
+            velocity?.recycle()
+            velocity = null
+            if (next < 0) return place(0f)
+            val x = pages[current]?.root?.translationX ?: 0f
+            val towards = if (next > current) -1 else 1
+            val flick = abs(v) > ui.dpf(FLICK_DP)
+            val go = e.actionMasked == MotionEvent.ACTION_UP &&
+                if (flick) v * towards > 0 else abs(x) > width / 3f
+            val end = if (go) towards * width.toFloat() else 0f
+            val done = { finish(go) }
+            if (!ValueAnimator.areAnimatorsEnabled()) return done()
+            slide = ValueAnimator.ofFloat(x, end).apply {
+                duration = 220L
+                interpolator = DecelerateInterpolator(1.6f)
+                addUpdateListener { place(it.animatedValue as Float) }
+                addListener(object : AnimatorListenerAdapter() {
+                    override fun onAnimationEnd(animation: Animator) { slide = null; done() }
+                })
+                start()
+            }
+        }
+
+        private fun finish(go: Boolean) {
+            val old = current
+            val target = next
+            next = -1
+            pages[old]?.root?.translationX = 0f
+            if (!go) return leave(target)
+            current = target
+            pages[target]?.root?.translationX = 0f
+            leave(old)
+            tabViews.forEachIndexed { i, t -> t.setSelected(i == target, animate = true) }
+        }
+
+        /** True when the finger is on something that moves sideways itself. */
+        private fun ownsSideways(group: ViewGroup, x: Float, y: Float): Boolean {
+            for (i in group.childCount - 1 downTo 0) {
+                val v = group.getChildAt(i)
+                val cx = x + group.scrollX - v.left - v.translationX
+                val cy = y + group.scrollY - v.top - v.translationY
+                if (v.visibility != View.VISIBLE || cx < 0 || cy < 0 || cx >= v.width || cy >= v.height) continue
+                // Not canScrollHorizontally: one-line labels wrongly say they scroll.
+                if (v is CompoundButton || v is HorizontalScrollView || v is EditText) return true
+                if (v is ViewGroup && ownsSideways(v, cx, cy)) return true
+            }
+            return false
+        }
     }
 
     private fun buildNav(): LinearLayout {
@@ -458,6 +609,8 @@ class MainActivity : AppCompatActivity() {
     companion object {
         /** Lives as long as the app process, so sending settings survives a screen restart. */
         private val settingsScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+        private const val FLICK_DP = 500f
 
         const val TAB_HOME = 0
         const val TAB_FACE = 1

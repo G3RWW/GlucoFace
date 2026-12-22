@@ -4,7 +4,8 @@ A battery-friendly Wear OS watch face that shows your CGM glucose from **xDrip+*
 **Nightscout**, with selectable clock styles, custom backgrounds (photos / animated GIF),
 accent colours and extra complications (battery, steps, next calendar event, weather, heart rate).
 It also has a glucose graph, low/high/no-data alerts with your own vibration patterns, tiles,
-built-in battery tracking and settings backup.
+built-in battery tracking, settings backup, phone home-screen widgets and three app looks (light or
+dark), in English, Lithuanian and Russian.
 
 > ⚠️ **Not a medical device.** GlucoFace only displays what your CGM app or Nightscout reports,
 > and can be late, wrong or silent (for example when the phone and watch lose their connection).
@@ -270,7 +271,8 @@ Four tabs at the bottom (dot-matrix icons, an orbit marks the open tab):
   export / import of all settings, the theme, the app language (Auto · English · Lietuvių · Русский) and
   versions.
 
-Tabs open with a circle growing from the tab you tapped; with Android's *Remove animations* on,
+Swipe left or right to move between the tabs, or tap one: it opens with a circle growing from it.
+With Android's *Remove animations* on,
 screens switch at once. Fonts: Space Grotesk, Space Mono and Doto (SIL Open Font License).
 
 ### Themes
@@ -291,7 +293,7 @@ alerts, charging and always-on stay black.
 ### Home-screen widget (3.0)
 
 Long-press the home screen → Widgets → GlucoFace. Three sizes: **small 2×1** (value and arrow),
-**medium 2×2** (adds the change and time in range) and **wide 4×2** (adds a 3 h graph). They
+**medium 2×2** (adds a small 3 h graph) and **wide 4×2** (adds a larger graph, the range tag and time in range). They
 redraw only when a new reading arrives (and once when it turns old), so they cost no battery
 in between. Tap a widget to open the app.
 
@@ -385,7 +387,7 @@ Open **GlucoFace** on the phone:
 1. In GlucoFace select *xDrip+*, then save.
 2. In xDrip+ go to Settings → Inter-app settings, then:
    - turn on **Broadcast locally**
-   - set **Identify receiver** to `com.g3rww.glucoface`
+   - set **Identify receiver** to `com.g3rww.glucoface` (the phone app's Data tab has a Copy button for it)
 
    Android 8+ blocks implicit broadcasts to manifest receivers, so the receiver name is needed.
 
@@ -454,7 +456,7 @@ each change is on the watch a moment later.
 | Font | System · Digital · Tall · Mono · Rounded · **Dot matrix** · **Pixel** · **Brutal** · **Neon (cosmic)** · **Wide (space)** · **Hairline**: the time, and also GlucoFace's own texts (glucose number, delta / age, date) unless you switch that off on the Glucose tab |
 | Hands | Classic · Slim · Outline · Lollipop · **Dot matrix** (hands made of dots) · **Brutal slab** (square blocks, cut-out window, square cap) · **Comet** (fading tail, glowing head) · **Orbit** (no hands: hour and minute are planets on two orbits) · **Orbit · dots** (Orbit drawn in dots: dotted orbits, dot clusters for hour and minute) (analog styles) |
 | Colours | 16 preset accents (Mint · Ice · Amber · Rose · Violet · White · Cosmic fox · Coral · Orange · Lemon · Lime · Teal · Sky · Periwinkle · Orchid · Sand), or **any colour** with the **RGB** wheel: set the accent (time, minute hand, markers), the seconds and the hour hand separately. **Colours from my photo** offers 3–5 palettes taken from your photo. Glucose colours never follow the photo |
-| Background | Black (best battery) · Gradient · **My photo** (pick any photo on the phone) · **Animated** · **Cosmic fox** (starfield with a fox constellation) · **Cosmic fox (animated)** (the constellation draws itself when the watch wakes, then holds still) |
+| Background | Black (best battery) · Gradient · **My photo** (turn it on here, then pick the photo on the watch, see *Your own background photo*) · **Animated** · **Cosmic fox** (starfield with a fox constellation) · **Cosmic fox (animated)** (the constellation draws itself when the watch wakes, then holds still) |
 | Glucose number | **Large** · **Large + range bar** (red/green/amber bar with a dot showing where you are) · **Compact** (value and delta on one line) |
 | Glucose colours | Classic (red/green/amber) · Colour-blind friendly · Soft · White in range · Night (dimmed) · Cosmic fox (red / cyan / yellow) |
 | Glucose ring | Off · **Top gauge** (arc along the top edge with a marker in the current colour) · **Halo** (thin ring round the edge in the current glucose colour). Hidden in always-on. |
@@ -534,10 +536,18 @@ out-of-range values. *Night* is dimmed. Under the value you see the delta and th
 e.g. `+0.2 3m`.
 
 ### Your own background photo
-In the phone app's Face tab pick **Background → My photo** and choose a photo. The phone then
-builds the watch face with your photo inside and sends it to the watch (about a minute). This is
-how watch face store apps do it:
+1. In the phone app's Face tab, turn on **Background → My photo**.
+2. Pick the photo on the watch: long-press the face → **Customise** → **Background photos**. Or on
+   the phone in Samsung's **Galaxy Wearable** app: Watch faces → GlucoFace → Customise.
 
+You can pick several: a tap or waking the watch shows the next one, every third time.
+
+**Choose a photo for the preview** in GlucoFace is for the live preview and *Colours from my
+photo*. GlucoFace also builds that photo into the face (about a minute), but it may not show on your
+watch, so pick it on the watch too. Photos picked on
+the watch always come first.
+
+For developers, the build does what watch face store apps do:
 1. it takes the face this app carries and swaps its built-in photo (`bg_photo`) for yours;
 2. signs it with a key made on your phone (kept in the app's private files);
 3. runs Google's Watch Face Push validator on the phone, which issues the install token;
@@ -546,15 +556,12 @@ how watch face store apps do it:
 Only a new photo (or a new face version) does this; colours, clock and hands still change
 instantly. The first photo face replaces the stock face, which is signed with another key, so the
 watch reinstalls the face once: complications you changed go back to their defaults, and you may
-have to pick GlucoFace again (long-press the face). Later photos update it in place. If the phone
-app is reinstalled it makes a new key, and the same one-time reinstall happens.
-
-You can also pick photos on the watch: long-press the face → **Customise** → **Background
-photos** (or the same screen in your watch's companion app, if it has one). While those are set they show
-instead of the phone's photo; a tap or waking the watch shows the next one, every third time.
+have to pick GlucoFace again (long-press the face). If the phone app is reinstalled it makes a
+new key, and the same one-time reinstall happens.
 
 History: 2.6–2.8.4 sent the photo through a hidden complication, which the Galaxy Watch renderer never
-drew; 2.8.5 went back to the editor's photos only; 2.8.6 adds the photo from the app.
+drew; 2.8.5 went back to the editor's photos only; 2.8.6 also builds the app's photo in; 3.3 points to
+the editor first.
 
 ### Fonts
 The time fonts are Google Fonts under the SIL Open Font License: Orbitron, Bebas Neue, Space

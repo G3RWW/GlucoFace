@@ -1,5 +1,7 @@
 package com.g3rww.glucoface.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.net.Uri
 import android.view.Gravity
 import android.view.View
@@ -32,7 +34,7 @@ class DataPage(host: MainActivity) : Page(host) {
     private val xdripChip = ui.chip("xDrip+") { setSource(DataSource.XDRIP) }
     private val nsChip = ui.chip("Nightscout") { setSource(DataSource.NIGHTSCOUT) }
     private val sourceInfo = ui.text("", 13f, color = Pal.MUTED)
-    private val xdripHelp = ui.text("", 13f, color = Pal.MUTED)
+    private val xdripHelp = ui.column(10)
     private val nsUrl = ui.input("", number = false).apply { hint = "https://…" }
     private val nsToken = ui.input("", number = false).apply { hint = "optional" }
     private var nsFallback = false
@@ -59,7 +61,9 @@ class DataPage(host: MainActivity) : Page(host) {
     init {
         add(header(tr("Data")))
 
-        xdripHelp.setText(R.string.xdrip_help)
+        xdripHelp.addView(ui.text(host.getString(R.string.xdrip_help), 13f, color = Pal.MUTED))
+        xdripHelp.addView(copyRow(host.packageName))
+        xdripHelp.addView(ui.text(host.getString(R.string.xdrip_help_sync), 13f, color = Pal.MUTED))
         nsBox.addView(ui.field(tr("Nightscout URL"), nsUrl))
         nsBox.addView(ui.field(tr("Access token or API secret"), nsToken))
         nsBox.addView(ui.switchRow(tr("Watch fetches by itself"), tr("When the phone is out of reach (uses more watch battery)"), false) {
@@ -202,6 +206,38 @@ class DataPage(host: MainActivity) : Page(host) {
         high.setText(AlertsPage.fmt(s.highMgdl, s.unit))
         renderSource()
         renderUnit()
+    }
+
+    /** [value] with a Copy button; it says Copied for 2 seconds (design "xDrip+ receiver: copy button"). */
+    private fun copyRow(value: String): View = LinearLayout(host).apply {
+        background = ui.box(Pal.LINE, Pal.CARD)
+        setPadding(ui.dp(2), ui.dp(2), ui.dp(2), ui.dp(2))
+        addView(ui.text(value, 14f, ui.mono).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(ui.dp(12), ui.dp(12), ui.dp(8), ui.dp(12))
+        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+        val button = ui.label("", 12f, bold = true).apply {
+            gravity = Gravity.CENTER
+            minWidth = ui.dp(104)
+            minHeight = ui.dp(48)
+            setPadding(ui.dp(10), 0, ui.dp(10), 0)
+            isClickable = true
+            isFocusable = true
+        }
+        fun show(copied: Boolean) {
+            button.text = tr(if (copied) "Copied" else "Copy").uppercase()
+            button.setBackgroundColor(if (copied) Pal.TEXT else Pal.ACCENT)
+            button.setTextColor(if (copied) Pal.BG else Pal.ON_ACCENT)
+        }
+        show(false)
+        val reset = Runnable { show(false) }
+        button.setOnClickListener {
+            host.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("GlucoFace", value))
+            show(true)
+            button.removeCallbacks(reset)
+            button.postDelayed(reset, 2_000L)
+        }
+        addView(button, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.MATCH_PARENT))
     }
 
     private fun setSource(s: DataSource) {
