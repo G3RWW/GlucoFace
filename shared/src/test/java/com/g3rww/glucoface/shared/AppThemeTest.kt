@@ -10,6 +10,21 @@ class AppThemeTest {
     @Test fun autoLightIsDawn() = assertEquals(AppTheme.DAWN, AppTheme.resolve(AppTheme.AUTO, false))
     @Test fun explicitKept() = assertEquals(AppTheme.ORRERY_WHITE, AppTheme.resolve(AppTheme.ORRERY_WHITE, true))
     @Test fun unknownIsCosmic() = assertEquals(AppTheme.COSMIC, AppTheme.resolve(99, false))
+    @Test fun orreryAutoFollowsThePhone() {
+        assertEquals(AppTheme.ORRERY_BLACK, AppTheme.resolve(AppTheme.ORRERY_AUTO, true))
+        assertEquals(AppTheme.ORRERY_WHITE, AppTheme.resolve(AppTheme.ORRERY_AUTO, false))
+    }
+    @Test fun lookAndModeGiveEveryThemeOnce() {
+        val all = AppTheme.Family.entries.flatMap { f -> AppTheme.Mode.entries.map { m -> AppTheme.of(f, m) } }
+        assertEquals(AppTheme.ALL.sorted(), all.sorted())
+        for (t in AppTheme.ALL) assertEquals(t, AppTheme.of(AppTheme.family(t), AppTheme.mode(t)))
+    }
+    @Test fun modeMatchesTheLook() {
+        for (f in AppTheme.Family.entries) {
+            assertFalse(AppTheme.isLight(AppTheme.of(f, AppTheme.Mode.DARK)))
+            assertTrue(AppTheme.isLight(AppTheme.of(f, AppTheme.Mode.LIGHT)))
+        }
+    }
     @Test fun lightThemes() {
         assertTrue(AppTheme.isLight(AppTheme.DAWN))
         assertTrue(AppTheme.isLight(AppTheme.ORRERY_WHITE))

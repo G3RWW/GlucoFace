@@ -9,8 +9,8 @@ import kotlin.random.Random
 
 /**
  * Small picture of a theme for the picker (design "Theme picker"): its page colour with a few
- * stars or orbit lines, and the glucose card as a little dark window with its shadow. Auto shows
- * Cosmic and Dawn side by side.
+ * stars or orbit lines, and the glucose card as a little window with its shadow. Auto shows
+ * the dark and light looks side by side.
  */
 class ThemeSwatch(context: Context, private val theme: Int) : View(context) {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -19,13 +19,11 @@ class ThemeSwatch(context: Context, private val theme: Int) : View(context) {
     override fun onDraw(canvas: Canvas) {
         val w = width.toFloat()
         val h = height.toFloat()
-        if (theme == AppTheme.AUTO) {
-            canvas.save(); canvas.clipRect(0f, 0f, w / 2, h); look(canvas, AppTheme.COSMIC, w, h); canvas.restore()
-            canvas.save(); canvas.clipRect(w / 2, 0f, w, h); look(canvas, AppTheme.DAWN, w, h); canvas.restore()
-        } else if (theme == AppTheme.SIMPLE_AUTO) {
-            canvas.save(); canvas.clipRect(0f, 0f, w / 2, h); look(canvas, AppTheme.SIMPLE_DARK, w, h); canvas.restore()
-            canvas.save(); canvas.clipRect(w / 2, 0f, w, h); look(canvas, AppTheme.SIMPLE_LIGHT, w, h); canvas.restore()
-        } else look(canvas, theme, w, h)
+        val dark = AppTheme.resolve(theme, systemDark = true)
+        val light = AppTheme.resolve(theme, systemDark = false)
+        if (dark == light) return look(canvas, theme, w, h)
+        canvas.save(); canvas.clipRect(0f, 0f, w / 2, h); look(canvas, dark, w, h); canvas.restore()
+        canvas.save(); canvas.clipRect(w / 2, 0f, w, h); look(canvas, light, w, h); canvas.restore()
     }
 
     private fun look(c: Canvas, t: Int, w: Float, h: Float) {
@@ -46,7 +44,7 @@ class ThemeSwatch(context: Context, private val theme: Int) : View(context) {
             p.color = Pal.colorsOf(t).line.toInt()
             c.drawRect(x, y, x + 26 * d, y + 16 * d, p)
             p.style = Paint.Style.FILL
-            p.color = Pal.IN_RANGE
+            p.color = Pal.rangeOf(t).inRange
             c.drawRect(x + 5 * d, y + 5 * d, x + 16 * d, y + 11 * d, p)
             return
         }
@@ -79,7 +77,7 @@ class ThemeSwatch(context: Context, private val theme: Int) : View(context) {
         p.color = if (AppTheme.isLight(t)) shadow else ink
         c.drawRect(x, y, x + 26 * d, y + 16 * d, p)
         p.style = Paint.Style.FILL
-        p.color = Pal.IN_RANGE
+        p.color = Pal.rangeOf(t).inRange
         c.drawRect(x + 5 * d, y + 5 * d, x + 16 * d, y + 11 * d, p)
     }
 }

@@ -40,6 +40,9 @@ import com.g3rww.glucoface.sync.WearSync
 import com.g3rww.glucoface.update.PhoneUpdater
 import com.google.android.gms.wearable.MessageClient
 import com.google.android.gms.wearable.Wearable
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import java.io.IOException
 import kotlin.math.hypot
@@ -208,9 +211,11 @@ class MainActivity : AppCompatActivity() {
 
     private fun buildNav(): LinearLayout {
         val bar = object : LinearLayout(this) {
-            private val dot = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = Pal.TEXT }
+            private val dot = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = if (Pal.simple) Pal.LINE else Pal.TEXT }
             override fun dispatchDraw(canvas: android.graphics.Canvas) {
                 super.dispatchDraw(canvas)
+                // Simple has no decoration: a plain line.
+                if (Pal.simple) return canvas.drawRect(0f, 0f, width.toFloat(), ui.dpf(1f), dot)
                 var x = ui.dpf(2f)
                 while (x < width) { canvas.drawCircle(x, ui.dpf(1f), ui.dpf(1f), dot); x += ui.dpf(5f) }
             }
@@ -315,15 +320,17 @@ class MainActivity : AppCompatActivity() {
     fun applySettings(settings: GlucoseSettings, quiet: Boolean = false) {
         store.saveSettings(settings)
         runCatching { GlucoseWidget.updateAll(applicationContext) } // unit, range or theme changed
-        lifecycleScope.launch {
-            if (settings.source == DataSource.NIGHTSCOUT) NightscoutPoller.pollNow(applicationContext)
-            else NightscoutPoller.cancel(applicationContext)
-            val sent = runCatching { WearSync.sendSettings(applicationContext, settings) }.isSuccess
-            if (!quiet || !sent) {
-                Toast.makeText(
-                    this@MainActivity, if (sent) R.string.saved else R.string.saved_watch_offline, Toast.LENGTH_SHORT,
-                ).show()
-            }
+        // Not lifecycleScope: a theme change recreates this screen at once, which cancelled the
+        // send while it waited for Nightscout, so the watch kept the old theme. Send first, too:
+        // the watch should not wait for the network.
+        val app = applicationContext
+        val savedText = getString(R.string.saved)
+        val offlineText = getString(R.string.saved_watch_offline)
+        settingsScope.launch {
+            val sent = runCatching { WearSync.sendSettings(app, settings) }.isSuccess
+            if (!quiet || !sent) Toast.makeText(app, if (sent) savedText else offlineText, Toast.LENGTH_SHORT).show()
+            if (settings.source == DataSource.NIGHTSCOUT) NightscoutPoller.pollNow(app)
+            else NightscoutPoller.cancel(app)
         }
     }
 
@@ -449,6 +456,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     companion object {
+        /** Lives as long as the app process, so sending settings survives a screen restart. */
+        private val settingsScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
         const val TAB_HOME = 0
         const val TAB_FACE = 1
         const val TAB_ALERTS = 2

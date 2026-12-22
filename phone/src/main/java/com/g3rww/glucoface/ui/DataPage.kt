@@ -45,7 +45,7 @@ class DataPage(host: MainActivity) : Page(host) {
     private val high: EditText = dialField { tr("High") }
     private var shownUnit = GlucoseUnit.MMOL
 
-    private val batteryGraph = BatteryGraphView(host).apply { hours = 72 }
+    private val batteryGraph = BatteryGraphView(host).apply { hours = 72; colors = Pal.graph() }
     private val batteryInfo = ui.text("", 13f, color = Pal.WIN_MUTED)
     private val about = ui.text("", 13f, color = Pal.MUTED)
 
@@ -116,27 +116,37 @@ class DataPage(host: MainActivity) : Page(host) {
     }
 
     /**
-     * Design "Theme picker (Data page)": Auto, Cosmic, Dawn, Orrery black and white, three per
-     * row, each with a small picture of the look. The watch app and the widget follow.
+     * Two choices (3.2): the look (Simple, Cosmic, Orrery), each with a small picture, then
+     * Auto / Dark / Light, which stays as it is when the look changes. The watch app and the
+     * widgets follow.
      */
     private fun themePicker(): View = ui.column(10).apply {
         addView(ui.h2(tr("Theme")))
         val current = store.settings().theme
-        // Grouped by family (design "Theme picker, grouped"): Simple, Cosmic, Orrery.
-        val groups = listOf(
-            tr("Simple") to listOf(AppTheme.SIMPLE_AUTO to tr("Auto"), AppTheme.SIMPLE_DARK to tr("Dark"), AppTheme.SIMPLE_LIGHT to tr("Light")),
-            tr("Cosmic") to listOf(AppTheme.AUTO to tr("Auto"), AppTheme.COSMIC to tr("Cosmic"), AppTheme.DAWN to tr("Dawn")),
-            tr("Orrery") to listOf(AppTheme.ORRERY_BLACK to tr("Orrery ●"), AppTheme.ORRERY_WHITE to tr("Orrery ○")),
+        val family = AppTheme.family(current)
+        val mode = AppTheme.mode(current)
+        val families = listOf(
+            AppTheme.Family.SIMPLE to tr("Simple"),
+            AppTheme.Family.COSMIC to tr("Cosmic"),
+            AppTheme.Family.ORRERY to tr("Orrery"),
         )
-        for ((group, row) in groups) {
-            addView(ui.label(group.uppercase(), 11f, Pal.MUTED))
-            addView(ui.row(10).apply {
-                gravity = Gravity.TOP
-                for ((t, name) in row) addView(themeCell(t, name, t == current), ui.weight())
-                repeat(3 - row.size) { addView(View(host), ui.weight()) }
-            })
-        }
-        addView(ui.text(tr("Same layout in every theme. Simple has no decoration; Auto follows the phone's dark mode. The watch app and the home-screen widgets follow, the watch on a black background."), 13f, color = Pal.MUTED))
+        addView(ui.row(10).apply {
+            gravity = Gravity.TOP
+            for ((f, name) in families) addView(themeCell(AppTheme.of(f, mode), name, f == family), ui.weight())
+        })
+        val modes = listOf(
+            AppTheme.Mode.AUTO to tr("Auto"),
+            AppTheme.Mode.DARK to tr("Dark"),
+            AppTheme.Mode.LIGHT to tr("Light"),
+        )
+        addView(ui.row(8).apply {
+            for ((m, name) in modes) {
+                val chip = ui.chip(name) { if (m != mode) chooseTheme(AppTheme.of(family, m)) }
+                ui.setChip(chip, m == mode)
+                addView(chip, ui.weight())
+            }
+        })
+        addView(ui.text(tr("Auto follows the phone's dark mode. The watch app and the home-screen widgets follow the theme; the watch always keeps a black background."), 13f, color = Pal.MUTED))
     }
 
     private fun themeCell(theme: Int, name: String, selected: Boolean): View = LinearLayout(host).apply {
@@ -151,6 +161,7 @@ class DataPage(host: MainActivity) : Page(host) {
             if (selected) setBackgroundColor(Pal.ACCENT)
         }, ui.matchWrap())
         contentDescription = name
+        isSelected = selected
         isClickable = true
         isFocusable = true
         Motion.pressable(this)
