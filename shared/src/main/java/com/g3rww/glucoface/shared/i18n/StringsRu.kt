@@ -510,6 +510,8 @@ object StringsRu {
         "APP" to "ПРИЛОЖЕНИЕ",
         "Backup" to "Резервная копия",
         "In this app, its widgets and the watch app. The watch face keeps its own (Face → Glucose)." to "В этом приложении, его виджетах и приложении на часах. У циферблата свои цвета (Циферблат → Глюкоза).",
+        "App icon follows the theme" to "Значок приложения по теме",
+        "On some phones you may need to put the icon back on the home screen after it changes." to "На некоторых телефонах после смены значок, возможно, придётся вернуть на главный экран.",
         "Theme" to "Тема",
         "Dark" to "Тёмная",
         "Light" to "Светлая",

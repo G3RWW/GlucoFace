@@ -96,6 +96,11 @@ class AppPage(host: MainActivity) : Page(host) {
                 addView(chip, ui.weight())
             }
         })
+        addView(ui.switchRow(
+            tr("App icon follows the theme"),
+            tr("On some phones you may need to put the icon back on the home screen after it changes."),
+            LauncherIcon.follows(host),
+        ) { LauncherIcon.setFollows(host, it) }) // the icon changes when the app is left
         addView(ui.text(tr("Auto follows the phone's dark mode. The watch app and the home-screen widgets follow the theme; the watch always keeps a black background."), 13f, color = Pal.MUTED))
     }
 

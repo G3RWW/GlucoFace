@@ -12,7 +12,7 @@
       dark / light / auto.
 - [x] **xDrip receiver: clipboard text.** Add copyable text (to the clipboard) of what has to be
       inserted, so it can be pasted instead of typed.
-- [ ] **Logo variations per theme.** If possible the launcher icon changes with the theme too, not
+- [x] **Logo variations per theme.** If possible the launcher icon changes with the theme too, not
       only the logo inside the app.
 - [x] **Icons follow the theme** (in-app icons too).
 - [x] **Glucose colours** selectable in the app, not only on the watch face.

@@ -257,8 +257,8 @@ Notes:
 
 ## The phone app
 
-A short launch animation plays when the app starts (the fox's dots fly together; tap to skip).
-Four tabs at the bottom (dot-matrix icons, an orbit marks the open tab):
+A short launch animation plays when the app starts (the theme's fox comes together from dots; tap to skip).
+Five tabs at the bottom:
 - **Home**: the current reading, a graph (3 / 6 / 12 / 24 h), time in range for 24 h, the
   watch's battery and connection, and **Style watch face** / **Sync now**.
 - **Face**: the watch face builder (see below), the 8 complication slots and their limits, a
@@ -278,6 +278,11 @@ screens switch at once. Fonts: Space Grotesk, Space Mono and Doto (SIL Open Font
 ### Themes
 
 **App → Theme** picks the look; only colours, icons and the background art change, never the layout.
+The logo follows the theme as well: a curled fox, flat on Simple, in dots on Cosmic, in lines on
+Orrery. Turn on **App → App icon follows the theme** to give the home-screen icon the same look. It
+is off at first, because some launchers drop the icon from the home screen when it changes; it
+changes when you leave the app, one icon per look. Android's themed (one-colour) icons work too.
+The watch app always has the Cosmic icon.
 **App → Glucose colours** picks one of four sets (Cosmic fox, Classic, Colour-blind, Soft) for the app,
 its widgets and the watch app; light themes use darker versions. The watch face keeps its own
 (Face → Glucose).
