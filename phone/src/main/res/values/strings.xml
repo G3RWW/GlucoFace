@@ -1,6 +1,7 @@
 <resources>
     <string name="app_name">GlucoFace</string>
-    <string name="xdrip_help">In xDrip+: Settings → Inter-app settings → enable “Broadcast locally” and set “Identify receiver” to com.g3rww.glucoface. Readings are pushed to the watch as soon as xDrip+ gets them, with no polling.\n\nFor the “Sync now” button, also turn on “xDrip Web Service” in the same screen.</string>
+    <string name="xdrip_help">In xDrip+: Settings → Inter-app settings. Turn on “Broadcast locally”, then paste this into “Identify receiver”:</string>
+    <string name="xdrip_help_sync">For the “Sync now” button, also turn on “xDrip Web Service” in the same screen.</string>
     <string name="saved">Saved and sent to watch</string>
     <string name="saved_watch_offline">Saved. The watch will update when it reconnects.</string>
     <string name="sync_new_reading">New reading received</string>
